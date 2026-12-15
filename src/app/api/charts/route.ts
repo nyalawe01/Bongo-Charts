@@ -1,34 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { getTrackingWeekEndingThursday } from "@/lib/normalize";
 import { hasSpotifyCredentials } from "@/lib/connectors/spotify";
 import { hasYouTubeApiKey } from "@/lib/connectors/youtube";
+import {
+  ChartScope,
+  getChartPageData,
+  getNavigationShellData,
+  PeriodType,
+} from "@/lib/queries";
 
 export async function GET(req: NextRequest) {
   const db = getDb();
   const { searchParams } = new URL(req.url);
-  const chartSlug = searchParams.get("chart") || "overall_songs";
-  const scope = searchParams.get("scope") === "all_tz" ? "all_tz" : "tanzanian";
+  const chartSlug = searchParams.get("chart") || "all_dsp_songs";
+  const scope: ChartScope = searchParams.get("scope") === "all_tz" ? "all_tz" : "tanzanian";
+  const periodType: PeriodType =
+    searchParams.get("periodType") === "monthly" ? "monthly" : "weekly";
+  const periodKey = searchParams.get("week") || searchParams.get("edition") || undefined;
 
-  const weeksRows = db
-    .prepare("SELECT DISTINCT tracking_week FROM chart_entries ORDER BY tracking_week DESC")
-    .all() as Array<{ tracking_week: string }>;
-  const availableWeeks = weeksRows.map((w) => w.tracking_week);
-
-  const defaultWeek = availableWeeks[0] || getTrackingWeekEndingThursday(new Date());
-  const week = searchParams.get("week") || defaultWeek;
-
-  const entries = db
-    .prepare(
-      `SELECT * FROM chart_entries
-       WHERE tracking_week = ? AND chart_slug = ? AND scope = ?
-       ORDER BY rank ASC`
-    )
-    .all(week, chartSlug, scope)
-    .map((row) => ({
-      ...row,
-      dsp_breakdown: JSON.parse(String(row.dsp_breakdown_json || "{}")),
-    }));
+  const pageData = getChartPageData({
+    chartSlug,
+    periodType,
+    periodKey,
+    scope,
+  });
+  const nav = getNavigationShellData();
 
   const latestSync = db
     .prepare("SELECT * FROM sync_runs ORDER BY id DESC LIMIT 1")
@@ -58,11 +54,15 @@ export async function GET(req: NextRequest) {
     .get() as { tz_artists: number | null; unverified_artists: number | null };
 
   return NextResponse.json({
-    trackingWeek: week,
-    availableWeeks,
-    chartSlug,
-    scope,
-    entries,
+    trackingWeek: pageData.edition.period_key,
+    periodType: pageData.periodType,
+    edition: pageData.edition,
+    availableEditions: pageData.availableEditions,
+    availableWeeks: pageData.availableEditions.map((e) => e.period_key),
+    chartSlug: pageData.chartSlug,
+    scope: pageData.scope,
+    entries: pageData.entries,
+    enabledDsps: nav.enabledDsps,
     stats: {
       pendingMatches: counts?.pending_matches ?? 0,
       approvedMatches: counts?.approved_matches ?? 0,

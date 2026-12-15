@@ -4,9 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import { normalizeArtistName, slugify } from "./normalize";
 import { SEED_ARTISTS } from "./seed-artists";
+import { seedDspRegistry } from "./dsp-registry";
 
 const BUNDLED_DATA_DIR = path.join(process.cwd(), "data");
 const SEED_DB_PATH = path.join(BUNDLED_DATA_DIR, "seed-charts.sqlite");
+const SCHEMA_VERSION = "v2_cobalt";
 
 function resolveRuntimeDbPath(): string {
   if (process.env.BONGO_DB_PATH) {
@@ -29,7 +31,7 @@ function resolveRuntimeDbPath(): string {
     }
   }
 
-  const tmpDbPath = path.join(os.tmpdir(), "bongo-charts.sqlite");
+  const tmpDbPath = path.join(os.tmpdir(), `bongo-charts-${SCHEMA_VERSION}.sqlite`);
   if (!fs.existsSync(tmpDbPath) && fs.existsSync(SEED_DB_PATH)) {
     try {
       fs.copyFileSync(SEED_DB_PATH, tmpDbPath);
@@ -55,10 +57,52 @@ export function getDb(): DatabaseSync {
   db.exec("PRAGMA foreign_keys = ON;");
 
   initSchema(db);
+  runSafeColumnMigrations(db);
   seedInitialArtists(db);
+  seedDspRegistry(db);
 
   singletonDb = db;
   return db;
+}
+
+function ensureColumn(
+  db: DatabaseSync,
+  table: string,
+  column: string,
+  definition: string
+): void {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
+function runSafeColumnMigrations(db: DatabaseSync): void {
+  ensureColumn(db, "artists", "bio", "TEXT");
+  ensureColumn(db, "artists", "deezer_artist_id", "TEXT");
+  ensureColumn(db, "artists", "deezer_fans", "INTEGER");
+
+  ensureColumn(db, "albums", "featured_artist_names", "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, "albums", "edition_tag", "TEXT");
+  ensureColumn(db, "albums", "album_type", "TEXT NOT NULL DEFAULT 'Album'");
+  ensureColumn(db, "albums", "track_count", "INTEGER");
+  ensureColumn(db, "albums", "tracks_json", "TEXT NOT NULL DEFAULT '[]'");
+
+  ensureColumn(db, "dsp_observations", "upstream_peak", "INTEGER");
+  ensureColumn(db, "dsp_observations", "upstream_weeks", "INTEGER");
+
+  ensureColumn(db, "chart_entries", "period_type", "TEXT NOT NULL DEFAULT 'weekly'");
+  ensureColumn(db, "chart_entries", "main_artist", "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, "chart_entries", "featured_artists_json", "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, "chart_entries", "primary_artist_id", "TEXT");
+  ensureColumn(db, "chart_entries", "has_history", "INTEGER NOT NULL DEFAULT 0");
+
+  db.exec(
+    "CREATE INDEX IF NOT EXISTS idx_chart_entity ON chart_entries(entity_type, canonical_id, tracking_week);"
+  );
+  db.exec(
+    "CREATE INDEX IF NOT EXISTS idx_chart_period ON chart_entries(period_type, tracking_week, chart_slug, scope);"
+  );
 }
 
 function initSchema(db: DatabaseSync): void {
@@ -73,7 +117,10 @@ function initSchema(db: DatabaseSync): void {
       apple_artist_id TEXT,
       youtube_channel_id TEXT,
       youtube_handle TEXT,
+      deezer_artist_id TEXT,
+      deezer_fans INTEGER,
       image_url TEXT,
+      bio TEXT,
       spotify_followers INTEGER,
       spotify_popularity INTEGER,
       genres TEXT NOT NULL DEFAULT '[]',
@@ -92,6 +139,11 @@ function initSchema(db: DatabaseSync): void {
       normalized_title TEXT NOT NULL,
       primary_artist_id TEXT NOT NULL REFERENCES artists(id),
       artist_credit TEXT NOT NULL,
+      featured_artist_names TEXT NOT NULL DEFAULT '[]',
+      edition_tag TEXT,
+      album_type TEXT NOT NULL DEFAULT 'Album',
+      track_count INTEGER,
+      tracks_json TEXT NOT NULL DEFAULT '[]',
       is_tanzanian INTEGER NOT NULL DEFAULT 1,
       upc TEXT,
       spotify_album_id TEXT,
@@ -131,6 +183,43 @@ function initSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_songs_norm_title ON songs(normalized_title);
     CREATE INDEX IF NOT EXISTS idx_songs_isrc ON songs(isrc);
 
+    CREATE TABLE IF NOT EXISTS dsp_integrations (
+      dsp_slug TEXT PRIMARY KEY,
+      route_slug TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      short_label TEXT NOT NULL,
+      accent_hex TEXT NOT NULL DEFAULT '#0756C9',
+      status TEXT NOT NULL DEFAULT 'unsupported',
+      api_source_type TEXT NOT NULL,
+      country_coverage TEXT NOT NULL,
+      supported_categories_json TEXT NOT NULL DEFAULT '[]',
+      available_metrics_json TEXT NOT NULL DEFAULT '[]',
+      unavailable_metrics_note TEXT NOT NULL DEFAULT '',
+      historical_available INTEGER NOT NULL DEFAULT 0,
+      update_frequency TEXT NOT NULL DEFAULT '',
+      platform_weight REAL NOT NULL DEFAULT 0.0,
+      is_discovery_platform INTEGER NOT NULL DEFAULT 0,
+      include_in_aggregate INTEGER NOT NULL DEFAULT 0,
+      contribution_policy TEXT NOT NULL DEFAULT '',
+      last_sync_at TEXT,
+      error_status TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 99
+    );
+
+    CREATE TABLE IF NOT EXISTS chart_editions (
+      id TEXT PRIMARY KEY,
+      period_type TEXT NOT NULL,
+      period_key TEXT NOT NULL,
+      reporting_start TEXT NOT NULL,
+      reporting_end TEXT NOT NULL,
+      publication_date TEXT NOT NULL,
+      last_updated_at TEXT NOT NULL,
+      edition_status TEXT NOT NULL DEFAULT 'preliminary',
+      has_prior_edition INTEGER NOT NULL DEFAULT 0,
+      notes TEXT,
+      UNIQUE(period_type, period_key)
+    );
+
     CREATE TABLE IF NOT EXISTS dsp_mappings (
       id TEXT PRIMARY KEY,
       dsp TEXT NOT NULL,
@@ -165,6 +254,8 @@ function initSchema(db: DatabaseSync): void {
       movement TEXT,
       metric_value REAL,
       metric_delta REAL,
+      upstream_peak INTEGER,
+      upstream_weeks INTEGER,
       raw_artist TEXT NOT NULL,
       raw_title TEXT NOT NULL,
       artwork_url TEXT,
@@ -179,6 +270,7 @@ function initSchema(db: DatabaseSync): void {
 
     CREATE TABLE IF NOT EXISTS chart_entries (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      period_type TEXT NOT NULL DEFAULT 'weekly',
       tracking_week TEXT NOT NULL,
       chart_slug TEXT NOT NULL,
       scope TEXT NOT NULL,
@@ -186,12 +278,16 @@ function initSchema(db: DatabaseSync): void {
       last_week_rank INTEGER,
       peak_rank INTEGER NOT NULL,
       weeks_on_chart INTEGER NOT NULL DEFAULT 1,
-      movement_type TEXT NOT NULL DEFAULT 'new',
+      movement_type TEXT NOT NULL DEFAULT 'inaugural',
       movement_delta INTEGER,
+      has_history INTEGER NOT NULL DEFAULT 0,
       entity_type TEXT NOT NULL,
       canonical_id TEXT NOT NULL,
+      primary_artist_id TEXT,
       display_title TEXT NOT NULL,
       display_artist TEXT NOT NULL,
+      main_artist TEXT NOT NULL DEFAULT '',
+      featured_artists_json TEXT NOT NULL DEFAULT '[]',
       artwork_url TEXT,
       is_tanzanian INTEGER NOT NULL DEFAULT 1,
       verified_match INTEGER NOT NULL DEFAULT 0,

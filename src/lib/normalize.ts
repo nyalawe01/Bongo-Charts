@@ -52,6 +52,70 @@ export function normalizeTitle(title: string): string {
     .trim();
 }
 
+const ALBUM_EDITION_PATTERNS: Array<{ tag: string; regex: RegExp }> = [
+  { tag: "deluxe", regex: /\b(deluxe(?:\s+edition|\s+version)?)\b/i },
+  { tag: "expanded", regex: /\b(expanded(?:\s+edition)?)\b/i },
+  { tag: "remastered", regex: /\b(remaster(?:ed)?(?:\s+\d{4})?)\b/i },
+  { tag: "live", regex: /\b(live(?:\s+in\s+[a-z]+|\s+at\s+[a-z]+|\s+album|\s+session)?)\b/i },
+  { tag: "acoustic", regex: /\b(acoustic(?:\s+version|\s+sessions?)?)\b/i },
+  { tag: "reloaded", regex: /\b(reloaded|reissue|special\s+edition|anniversary\s+edition|collector'?s\s+edition|bonus\s+track\s+version)\b/i },
+  { tag: "instrumental", regex: /\b(instrumentals?)\b/i },
+];
+
+/**
+ * Extracts explicit edition / re-release markers so distinct album editions
+ * (e.g., Standard vs Deluxe vs Live vs Remastered) are never falsely merged.
+ */
+export function extractAlbumEditionTag(rawTitle: string): string | null {
+  for (const { tag, regex } of ALBUM_EDITION_PATTERNS) {
+    if (regex.test(rawTitle)) {
+      return tag;
+    }
+  }
+  const volMatch = rawTitle.match(/\b(?:vol(?:ume)?\.?|part|pt\.?)\s*(\d+|[ivx]+)\b/i);
+  if (volMatch) {
+    return `vol_${volMatch[1].toLowerCase()}`;
+  }
+  return null;
+}
+
+export function inferAlbumFormat(rawTitle: string, trackCount?: number | null): "EP" | "Album" {
+  if (/\bep\b|-\s*ep$/i.test(rawTitle)) return "EP";
+  if (typeof trackCount === "number" && trackCount >= 3 && trackCount <= 6) return "EP";
+  return "Album";
+}
+
+export function cleanAlbumDisplayTitle(rawTitle: string): string {
+  return stripTitleNoise(rawTitle)
+    .replace(/\s*-\s*Single$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Edition-preserving normalized album key:
+ * Keeps Deluxe, Live, Remastered, Acoustic, Volume numbers, and EP editions distinct.
+ */
+export function normalizeAlbumTitle(rawTitle: string): string {
+  const edition = extractAlbumEditionTag(rawTitle);
+  const isEp = /\bep\b|-\s*ep$/i.test(rawTitle);
+  const base = cleanAlbumDisplayTitle(rawTitle)
+    .replace(/\s*-\s*EP$/i, "")
+    .replace(/\((?:deluxe|expanded|remaster(?:ed)?|special|bonus\s+track)[^)]*\)/gi, " ")
+    .replace(/\[(?:deluxe|expanded|remaster(?:ed)?|special|bonus\s+track)[^\]]*\]/gi, " ")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/['’`]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+  const qualifiers: string[] = [];
+  if (isEp) qualifiers.push("ep");
+  if (edition) qualifiers.push(edition);
+  return qualifiers.length > 0 ? `${base} [${qualifiers.join(":")}]` : base;
+}
+
 export interface ParsedArtistTitle {
   leadArtist: string;
   featuredArtists: string[];
@@ -66,7 +130,6 @@ export function extractArtistsFromCredit(artistCredit: string, title = ""): {
   featuredArtists: string[];
   allArtists: string[];
 } {
-  // Extract feat from title too, e.g. "Wewe (feat. Diamond Platnumz)"
   const featMatches: string[] = [];
   const featRegex = /(?:\(|\[|\b)(?:feat\.?|ft\.?|featuring)\s+([^)\]]+)/gi;
   let match: RegExpExecArray | null;
@@ -110,7 +173,6 @@ export function extractArtistsFromCredit(artistCredit: string, title = ""): {
 }
 
 export function splitCombinedArtistTitle(combined: string): ParsedArtistTitle {
-  // Standard Kworb & YouTube format: "Artist - Title"
   const dashIdx = combined.indexOf(" - ");
   let rawArtist = "Unknown Artist";
   let rawTitle = combined.trim();
@@ -135,13 +197,33 @@ export function splitCombinedArtistTitle(combined: string): ParsedArtistTitle {
  */
 export function getTrackingWeekEndingThursday(dateInput: Date | string = new Date()): string {
   const d = typeof dateInput === "string" ? new Date(dateInput) : new Date(dateInput.getTime());
-  // UTC day: 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
   const day = d.getUTCDay();
-  // Distance forward to Thursday (4):
-  // Fri(5)->+6, Sat(6)->+5, Sun(0)->+4, Mon(1)->+3, Tue(2)->+2, Wed(3)->+1, Thu(4)->0
   const daysUntilThursday = (4 - day + 7) % 7;
   const thursday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + daysUntilThursday));
   return thursday.toISOString().slice(0, 10);
+}
+
+export function getWeekStartFriday(weekEndingThursday: string): string {
+  const end = new Date(`${weekEndingThursday}T00:00:00Z`);
+  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate() - 6));
+  return start.toISOString().slice(0, 10);
+}
+
+export function getMonthlyPeriodKey(dateInput: Date | string = new Date()): string {
+  const d = typeof dateInput === "string" ? new Date(dateInput) : new Date(dateInput.getTime());
+  return d.toISOString().slice(0, 7);
+}
+
+export function getMonthBounds(monthKey: string): { start: string; end: string } {
+  const [yStr, mStr] = monthKey.split("-");
+  const year = parseInt(yStr, 10) || 2026;
+  const monthIdx = (parseInt(mStr, 10) || 1) - 1;
+  const start = new Date(Date.UTC(year, monthIdx, 1));
+  const end = new Date(Date.UTC(year, monthIdx + 1, 0));
+  return {
+    start: start.toISOString().slice(0, 10),
+    end: end.toISOString().slice(0, 10),
+  };
 }
 
 export function tokenSimilarity(a: string, b: string): number {

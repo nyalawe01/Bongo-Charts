@@ -9,6 +9,8 @@ export interface KworbRow {
   combinedText: string;
   metricValue?: number;
   metricDelta?: number;
+  upstreamWeeks?: number;
+  upstreamPeak?: number;
 }
 
 export interface KworbChartResult {
@@ -123,6 +125,8 @@ function parseYouTubeWeeklyTable(html: string, limit = 100): {
 
       const movement = cells[1] || "=";
       const combinedText = cells[2];
+      const wks = parseInt(cells[3] || "", 10);
+      const pk = parseInt(cells[4] || "", 10);
       const streams = parseFloat((cells[6] || "").replace(/,/g, ""));
       const delta = parseFloat((cells[7] || "").replace(/[,+]/g, ""));
       const parsed = splitCombinedArtistTitle(combinedText);
@@ -135,6 +139,8 @@ function parseYouTubeWeeklyTable(html: string, limit = 100): {
         combinedText,
         metricValue: Number.isFinite(streams) ? streams : undefined,
         metricDelta: Number.isFinite(delta) ? delta : undefined,
+        upstreamWeeks: Number.isFinite(wks) && wks > 0 ? wks : undefined,
+        upstreamPeak: Number.isFinite(pk) && pk > 0 ? pk : undefined,
       });
     });
 

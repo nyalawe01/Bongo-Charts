@@ -48,11 +48,13 @@ interface ArtistRecord {
 
 export function AdminStudio({
   initialIntegrations,
+  hideMasthead = false,
 }: {
   initialIntegrations: {
     spotifyApiConfigured: boolean;
     youtubeApiConfigured: boolean;
   };
+  hideMasthead?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<"matches" | "artists">("matches");
   const [statusFilter, setStatusFilter] = useState<string>("pending");
@@ -244,11 +246,13 @@ export function AdminStudio({
 
   return (
     <>
-      <Masthead
-        pendingMatches={statusFilter === "pending" ? totalMatches : 0}
-        isSyncing={isSyncing}
-        onSyncClick={handleSync}
-      />
+      {!hideMasthead && (
+        <Masthead
+          pendingMatches={statusFilter === "pending" ? totalMatches : 0}
+          isSyncing={isSyncing}
+          onSyncClick={handleSync}
+        />
+      )}
 
       <main className="page-shell">
         <section className="editorial-header">

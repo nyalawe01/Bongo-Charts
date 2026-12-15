@@ -1,0 +1,95 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ChartTablePage } from "@/components/ChartTablePage";
+import type { ChartCategorySlug } from "@/lib/dsp-registry";
+import {
+  ChartScope,
+  getChartPageData,
+  getNavigationShellData,
+  PeriodType,
+} from "@/lib/queries";
+
+export const dynamic = "force-dynamic";
+
+const ALL_DSP_META: Record<
+  ChartCategorySlug,
+  { chartSlug: string; title: string; subtitle: string }
+> = {
+  songs: {
+    chartSlug: "all_dsp_songs",
+    title: "All-DSP Top 100 Songs",
+    subtitle:
+      "Tanzania's flagship aggregate song ranking calculated from normalized platform ranking performance across verified digital streaming and discovery platforms.",
+  },
+  albums: {
+    chartSlug: "all_dsp_albums",
+    title: "All-DSP Top 50 Albums / EPs",
+    subtitle:
+      "Tanzania's flagship Top 50 full-length albums and EPs matched across verified DSPs with edition-preserving release normalization.",
+  },
+  artists: {
+    chartSlug: "all_dsp_artists",
+    title: "All-DSP Top 50 Artists",
+    subtitle:
+      "Tanzania's flagship Top 50 recording artists scored from lead song credits, featured artist contributions, and charting albums/EPs.",
+  },
+};
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ category: string }>;
+}): Promise<Metadata> {
+  const { category } = await params;
+  const meta = ALL_DSP_META[category as ChartCategorySlug];
+  if (!meta) return { title: "Chart Not Found — Bongo Charts" };
+  return {
+    title: `${meta.title} — All Platforms | Bongo Charts Tanzania`,
+    description: meta.subtitle,
+  };
+}
+
+export default async function AllDspChartRoute({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ category: string }>;
+  searchParams: Promise<{ period?: string; edition?: string; scope?: string }>;
+}) {
+  const { category } = await params;
+  if (category !== "songs" && category !== "albums" && category !== "artists") {
+    notFound();
+  }
+
+  const sp = await searchParams;
+  const periodType: PeriodType = sp.period === "monthly" ? "monthly" : "weekly";
+  const scope: ChartScope = sp.scope === "all_tz" ? "all_tz" : "tanzanian";
+  const meta = ALL_DSP_META[category];
+
+  const chartData = getChartPageData({
+    chartSlug: meta.chartSlug,
+    periodType,
+    periodKey: sp.edition,
+    scope,
+  });
+  const nav = getNavigationShellData();
+
+  return (
+    <ChartTablePage
+      mode="all-dsp"
+      category={category}
+      title={meta.title}
+      subtitle={meta.subtitle}
+      basePath={`/charts/all-dsp/${category}`}
+      periodType={periodType}
+      scope={scope}
+      edition={chartData.edition}
+      availableEditions={chartData.availableEditions}
+      entries={chartData.entries}
+      nav={{
+        enabledDsps: nav.enabledDsps,
+        pendingMatches: nav.pendingMatches,
+      }}
+    />
+  );
+}
