@@ -149,47 +149,40 @@ export function ChartTablePage({
     return null;
   };
 
-  const categoriesToShow: ChartCategorySlug[] =
-    mode === "all-dsp"
-      ? ["songs", "albums", "artists"]
-      : dsp?.supported_categories ?? ["songs"];
+  const formatChartDate = (isoDate: string): string => {
+    const parsed = new Date(`${isoDate}T00:00:00Z`);
+    if (Number.isNaN(parsed.getTime())) return isoDate;
+    return parsed.toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  };
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
       <main className="page-shell" style={{ flex: 1 }}>
-        {/* Clean Chart Header */}
-        <section className="chart-header">
-          <div className="chart-header-top">
-            <div>
-              {mode === "all-dsp" ? (
-                <div className="all-platforms-badge">ALL PLATFORMS</div>
-              ) : (
-                dsp && (
-                  <div className="all-platforms-badge" style={{ gap: 8 }}>
-                    <DspLogo slug={dsp.dsp_slug} size={15} />
-                    <span>{dsp.name} TANZANIA</span>
-                  </div>
-                )
-              )}
-              <h1 className="chart-title">{title}</h1>
-              <p className="chart-subtitle">{subtitle}</p>
-            </div>
-
-            <div className="edition-meta-bar">
-              <span>
-                Week of <strong>{edition.publication_date}</strong>
-              </span>
-              <span>•</span>
-              <span>
-                {entries.length} {category === "songs" ? "songs" : category === "albums" ? "releases" : "artists"}
-              </span>
-            </div>
+        {/* Clean Billboard-Style Centered Chart Header */}
+        <section className="chart-header" style={{ textAlign: "center" }}>
+          <h1 className="chart-title" style={{ marginBottom: 6 }}>
+            {title}
+          </h1>
+          <div
+            style={{
+              fontSize: "0.95rem",
+              fontWeight: 600,
+              color: "var(--ink-soft)",
+              letterSpacing: "0.02em",
+            }}
+          >
+            Week of {formatChartDate(edition.publication_date)}
           </div>
 
           {/* Scope & Edition Row */}
-          <div className="chart-controls-bar">
+          <div className="chart-controls-bar" style={{ justifyContent: "center" }}>
             <div className="control-group">
               <Link
                 href={buildUrl({ scope: "tanzanian" })}
