@@ -175,7 +175,7 @@ export function ChartTablePage({
             </div>
           </div>
 
-          {/* Scope, Period, Edition & Search Row */}
+          {/* Scope & Edition Row */}
           <div className="chart-controls-bar">
             <div className="control-group">
               <Link
@@ -189,18 +189,6 @@ export function ChartTablePage({
                 className={`pill-btn ${scope === "all_tz" ? "active" : ""}`}
               >
                 All in TZ
-              </Link>
-              <Link
-                href={buildUrl({ period: "weekly" })}
-                className={`pill-btn ${periodType === "weekly" ? "active" : ""}`}
-              >
-                Weekly
-              </Link>
-              <Link
-                href={buildUrl({ period: "monthly" })}
-                className={`pill-btn ${periodType === "monthly" ? "active" : ""}`}
-              >
-                Monthly
               </Link>
 
               {availableEditions.length > 1 && (
@@ -218,15 +206,6 @@ export function ChartTablePage({
                 </select>
               )}
             </div>
-
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Filter ${category}...`}
-              className="editorial-input"
-              style={{ minWidth: 200 }}
-            />
           </div>
         </section>
 
