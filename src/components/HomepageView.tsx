@@ -335,42 +335,6 @@ export function HomepageView({ data }: HomepageProps) {
             )}
           </div>
         </section>
-
-        {/* DSP OVERVIEW */}
-        <section className="section-block">
-          <div className="section-header-row">
-            <div>
-              <h2 className="section-heading">Platform Data Coverage</h2>
-              <p className="section-sub">
-                Transparent status of Tanzania digital streaming integrations
-              </p>
-            </div>
-            <Link href="/methodology#dsp-registry-table" className="editorial-link">
-              Full Methodology →
-            </Link>
-          </div>
-
-          <div className="dsp-overview-grid">
-            {nav.allDsps.map((dsp) => (
-              <div key={dsp.dsp_slug} className="dsp-card">
-                <div className="dsp-card-top">
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <DspLogo slug={dsp.dsp_slug} size={18} />
-                    <span className="dsp-card-name">{dsp.name}</span>
-                  </div>
-                  <span className={`status-pill ${dsp.status}`}>{dsp.status}</span>
-                </div>
-                <div className="dsp-card-meta">
-                  <span>
-                    {dsp.supported_categories.length > 0
-                      ? dsp.supported_categories.join(" · ")
-                      : "No TZ feed"}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
       </main>
 
       <Footer enabledDsps={nav.enabledDsps} />
