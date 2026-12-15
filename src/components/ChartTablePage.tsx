@@ -290,33 +290,54 @@ export function ChartTablePage({
                       </div>
                     </div>
 
-                    {/* Score / Metric + Expand Breakdown */}
-                    {(metricBadge || hasBreakdown) && (
-                      <div className="billboard-actions-col">
-                        {metricBadge && (
-                          <span className="billboard-pts-badge">{metricBadge}</span>
-                        )}
-                        {hasBreakdown && (
-                          <button
-                            type="button"
-                            className="billboard-expand-btn"
-                            aria-label="Toggle platform breakdown"
-                            aria-expanded={isExpanded}
-                            onClick={() =>
-                              setExpandedId(isExpanded ? null : entry.id)
-                            }
-                          >
-                            {isExpanded ? "−" : "+"}
-                          </button>
-                        )}
-                      </div>
-                    )}
+                    {/* Score / Metric + Expand Details */}
+                    <div className="billboard-actions-col">
+                      {metricBadge && (
+                        <span className="billboard-pts-badge">{metricBadge}</span>
+                      )}
+                      <button
+                        type="button"
+                        className="billboard-expand-btn"
+                        aria-label="Toggle chart details"
+                        aria-expanded={isExpanded}
+                        onClick={() =>
+                          setExpandedId(isExpanded ? null : entry.id)
+                        }
+                      >
+                        <span
+                          style={{
+                            display: "inline-block",
+                            transition: "transform 0.2s ease",
+                            transform: isExpanded ? "rotate(45deg)" : "rotate(0deg)",
+                            lineHeight: 1,
+                          }}
+                        >
+                          +
+                        </span>
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Expandable All-DSP Platform Breakdown */}
-                  {isExpanded && hasBreakdown && (
+                  {/* Expandable Chart Details: Peak Position, First Entry Date, Weeks + Platform Breakdown */}
+                  {isExpanded && (
                     <div className="billboard-breakdown">
-                      {entry.dsp_breakdown.apple_music && (
+                      <div className="breakdown-chip">
+                        <span style={{ color: "var(--ink-soft)" }}>Peak Position</span>
+                        <strong>#{entry.peak_rank}</strong>
+                      </div>
+                      <div className="breakdown-chip">
+                        <span style={{ color: "var(--ink-soft)" }}>First Entry Date</span>
+                        <strong>{entry.tracking_week || edition.publication_date}</strong>
+                      </div>
+                      <div className="breakdown-chip">
+                        <span style={{ color: "var(--ink-soft)" }}>Weeks on Chart</span>
+                        <strong>
+                          {entry.weeks_on_chart}{" "}
+                          {entry.weeks_on_chart === 1 ? "week" : "weeks"}
+                        </strong>
+                      </div>
+
+                      {hasBreakdown && entry.dsp_breakdown.apple_music && (
                         <div className="breakdown-chip">
                           <DspLogo slug="apple_music" size={16} />
                           <span>
@@ -324,7 +345,7 @@ export function ChartTablePage({
                           </span>
                         </div>
                       )}
-                      {entry.dsp_breakdown.youtube && (
+                      {hasBreakdown && entry.dsp_breakdown.youtube && (
                         <div className="breakdown-chip">
                           <DspLogo slug="youtube" size={16} />
                           <span>
@@ -335,7 +356,7 @@ export function ChartTablePage({
                           </span>
                         </div>
                       )}
-                      {entry.dsp_breakdown.shazam && (
+                      {hasBreakdown && entry.dsp_breakdown.shazam && (
                         <div className="breakdown-chip">
                           <DspLogo slug="shazam" size={16} />
                           <span>
@@ -343,7 +364,7 @@ export function ChartTablePage({
                           </span>
                         </div>
                       )}
-                      {entry.dsp_breakdown.spotify && (
+                      {hasBreakdown && entry.dsp_breakdown.spotify && (
                         <div className="breakdown-chip">
                           <DspLogo slug="spotify" size={16} />
                           <span>
