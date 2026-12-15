@@ -175,26 +175,8 @@ export function ChartTablePage({
             </div>
           </div>
 
-          {/* Category Switcher (Each has its own individual page) */}
+          {/* Scope, Period, Edition & Search Row */}
           <div className="chart-controls-bar">
-            <div className="control-group">
-              {categoriesToShow.map((cat) => {
-                const href =
-                  mode === "all-dsp"
-                    ? `/charts/all-dsp/${cat}?period=${periodType}&scope=${scope}`
-                    : `/charts/dsp/${dsp?.route_slug}/${cat}?period=${periodType}&scope=${scope}`;
-                return (
-                  <Link
-                    key={cat}
-                    href={href}
-                    className={`pill-btn ${cat === category ? "active" : ""}`}
-                  >
-                    {CATEGORY_TITLES[cat]}
-                  </Link>
-                );
-              })}
-            </div>
-
             <div className="control-group">
               <Link
                 href={buildUrl({ scope: "tanzanian" })}
@@ -208,12 +190,6 @@ export function ChartTablePage({
               >
                 All in TZ
               </Link>
-            </div>
-          </div>
-
-          {/* Period, Edition & Search Row */}
-          <div className="chart-controls-bar" style={{ marginTop: 10 }}>
-            <div className="control-group">
               <Link
                 href={buildUrl({ period: "weekly" })}
                 className={`pill-btn ${periodType === "weekly" ? "active" : ""}`}
