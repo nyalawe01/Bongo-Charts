@@ -1,23 +1,57 @@
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { normalizeArtistName, slugify } from "./normalize";
 import { SEED_ARTISTS } from "./seed-artists";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "charts.sqlite");
+const BUNDLED_DATA_DIR = path.join(process.cwd(), "data");
+const SEED_DB_PATH = path.join(BUNDLED_DATA_DIR, "seed-charts.sqlite");
+
+function resolveRuntimeDbPath(): string {
+  if (process.env.BONGO_DB_PATH) {
+    return process.env.BONGO_DB_PATH;
+  }
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  if (!isServerless) {
+    try {
+      if (!fs.existsSync(BUNDLED_DATA_DIR)) {
+        fs.mkdirSync(BUNDLED_DATA_DIR, { recursive: true });
+      }
+      fs.accessSync(BUNDLED_DATA_DIR, fs.constants.W_OK);
+      const localPath = path.join(BUNDLED_DATA_DIR, "charts.sqlite");
+      if (!fs.existsSync(localPath) && fs.existsSync(SEED_DB_PATH)) {
+        fs.copyFileSync(SEED_DB_PATH, localPath);
+      }
+      return localPath;
+    } catch {
+      // Fall through to writable tmpdir
+    }
+  }
+
+  const tmpDbPath = path.join(os.tmpdir(), "bongo-charts.sqlite");
+  if (!fs.existsSync(tmpDbPath) && fs.existsSync(SEED_DB_PATH)) {
+    try {
+      fs.copyFileSync(SEED_DB_PATH, tmpDbPath);
+    } catch {
+      // Ignore copy failure; fresh schema will initialize
+    }
+  }
+  return tmpDbPath;
+}
 
 let singletonDb: DatabaseSync | null = null;
 
 export function getDb(): DatabaseSync {
   if (singletonDb) return singletonDb;
 
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  const runtimePath = resolveRuntimeDbPath();
+  const db = new DatabaseSync(runtimePath);
+  try {
+    db.exec("PRAGMA journal_mode = WAL;");
+  } catch {
+    // Fallback to default journal mode if tmpfs does not support WAL
   }
-
-  const db = new DatabaseSync(DB_PATH);
-  db.exec("PRAGMA journal_mode = WAL;");
   db.exec("PRAGMA foreign_keys = ON;");
 
   initSchema(db);

@@ -24,7 +24,8 @@ export function upgradeAppleArtwork(url?: string | null): string | null {
 export async function fetchAppleTanzaniaRss(
   kind: "songs" | "albums"
 ): Promise<AppleRssItem[]> {
-  const url = `https://rss.marketingtools.apple.com/api/v2/tz/music/most-played/50/${kind}.json`;
+  const limit = kind === "albums" ? 25 : 50;
+  const url = `https://rss.marketingtools.apple.com/api/v2/tz/music/most-played/${limit}/${kind}.json`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
