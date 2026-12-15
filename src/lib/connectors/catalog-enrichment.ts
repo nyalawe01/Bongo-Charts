@@ -196,3 +196,131 @@ export async function fetchAlbumTracklistEnrichment(
     return null;
   }
 }
+
+
+/**
+ * Fetches high-resolution song cover art from Deezer (primary) or iTunes Search (fallback).
+ */
+export async function fetchSongArtworkEnrichment(
+  artistName: string,
+  songTitle: string
+): Promise<string | null> {
+  const cleanArtist = artistName.split(/feat\.|ft\.|,/i)[0]?.trim() || artistName.trim();
+  const cleanTitle = songTitle.replace(/\([^)]*\)|\[[^\]]*\]/g, "").trim();
+  if (!cleanTitle) return null;
+
+  // 1. Deezer track search (high-res album.cover_big / cover_xl)
+  try {
+    const q = `${cleanArtist} ${cleanTitle}`.trim();
+    const res = await fetch(
+      `https://api.deezer.com/search/track?q=${encodeURIComponent(q)}&limit=5`,
+      {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(6000),
+        cache: "no-store",
+      }
+    );
+    if (res.ok) {
+      const json = (await res.json()) as {
+        data?: Array<{
+          title?: string;
+          album?: { cover_big?: string; cover_xl?: string; cover_medium?: string };
+        }>;
+      };
+      const first = json.data?.[0];
+      const art = first?.album?.cover_big || first?.album?.cover_xl || first?.album?.cover_medium;
+      if (art) return art;
+    }
+  } catch {
+    // Fallback to iTunes
+  }
+
+  // 2. iTunes Search API (600x600bb)
+  try {
+    const q = `${cleanArtist} ${cleanTitle}`.trim();
+    const res = await fetch(
+      `https://itunes.apple.com/search?${new URLSearchParams({
+        term: q,
+        entity: "song",
+        limit: "5",
+      }).toString()}`,
+      {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(6000),
+        cache: "no-store",
+      }
+    );
+    if (res.ok) {
+      const json = (await res.json()) as {
+        results?: Array<{ artworkUrl100?: string }>;
+      };
+      const raw = json.results?.[0]?.artworkUrl100;
+      if (raw) return raw.replace("100x100bb", "600x600bb");
+    }
+  } catch {
+    // Ignore
+  }
+
+  return null;
+}
+
+/**
+ * Fetches high-resolution album/EP cover art from Deezer or iTunes Search.
+ */
+export async function fetchAlbumArtworkEnrichment(
+  artistName: string,
+  albumTitle: string
+): Promise<string | null> {
+  const cleanArtist = artistName.split(/feat\.|ft\.|,/i)[0]?.trim() || artistName.trim();
+  const cleanTitle = albumTitle.replace(/\([^)]*\)|\[[^\]]*\]/g, "").trim();
+  if (!cleanTitle) return null;
+
+  try {
+    const q = `${cleanArtist} ${cleanTitle}`.trim();
+    const res = await fetch(
+      `https://api.deezer.com/search/album?q=${encodeURIComponent(q)}&limit=5`,
+      {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(6000),
+        cache: "no-store",
+      }
+    );
+    if (res.ok) {
+      const json = (await res.json()) as {
+        data?: Array<{ cover_big?: string; cover_xl?: string; cover_medium?: string }>;
+      };
+      const first = json.data?.[0];
+      const art = first?.cover_big || first?.cover_xl || first?.cover_medium;
+      if (art) return art;
+    }
+  } catch {
+    // Fallback to iTunes
+  }
+
+  try {
+    const q = `${cleanArtist} ${cleanTitle}`.trim();
+    const res = await fetch(
+      `https://itunes.apple.com/search?${new URLSearchParams({
+        term: q,
+        entity: "album",
+        limit: "5",
+      }).toString()}`,
+      {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(6000),
+        cache: "no-store",
+      }
+    );
+    if (res.ok) {
+      const json = (await res.json()) as {
+        results?: Array<{ artworkUrl100?: string }>;
+      };
+      const raw = json.results?.[0]?.artworkUrl100;
+      if (raw) return raw.replace("100x100bb", "600x600bb");
+    }
+  } catch {
+    // Ignore
+  }
+
+  return null;
+}
