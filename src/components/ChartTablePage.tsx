@@ -119,8 +119,12 @@ export function ChartTablePage({
       return `${entry.total_points.toFixed(1)} pts`;
     }
     if (dsp?.dsp_slug === "youtube") {
-      const views = entry.dsp_breakdown.youtube?.streams;
-      if (views && views > 0) return `${formatNumber(views)} weekly views`;
+      const yt = entry.dsp_breakdown.youtube;
+      if (yt?.streams && yt.streams > 0) {
+        return yt.trendingRank != null
+          ? `${formatNumber(yt.streams)} views`
+          : `${formatNumber(yt.streams)} weekly views`;
+      }
     }
     if (dsp?.dsp_slug === "spotify") {
       const pop = entry.dsp_breakdown.spotify?.popularity;

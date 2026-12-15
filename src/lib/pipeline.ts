@@ -34,6 +34,7 @@ import {
   fetchAlbumTracklistEnrichment,
   fetchArtistPhotoEnrichment,
 } from "./connectors/catalog-enrichment";
+import { fetchYouTubeOfficialTanzaniaPlaylist } from "./connectors/youtube-playlist";
 
 interface ArtistRow {
   id: string;
@@ -1041,6 +1042,63 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
       });
     }
 
+    // D2. Direct YouTube Official "Trending 20 Tanzania" Playlist (live today's chart + views)
+    const ytPlaylistItems = await fetchYouTubeOfficialTanzaniaPlaylist();
+    if (ytPlaylistItems.length > 0) {
+      const fetchedAt = new Date().toISOString();
+      for (const item of ytPlaylistItems) {
+        const externalKey = `youtube_official_tz::songs::${item.videoId}`;
+        const { song, confidence, reason } = resolveSongCandidate(db, item.artist, item.title, {
+          artworkUrl: item.artworkUrl,
+        });
+        const mapRes = upsertDspMapping(db, {
+          dsp: "youtube_trending",
+          entityType: "song",
+          externalKey,
+          externalId: item.videoId,
+          externalTitle: item.title,
+          externalArtist: item.artist,
+          externalUrl: item.externalUrl,
+          artworkUrl: item.artworkUrl,
+          canonicalId: song.id,
+          confidence,
+          reason,
+        });
+        if (mapRes.isNew) newMatchesQueued++;
+
+        insertObs.run(
+          observedDate,
+          trackingWeek,
+          "youtube_trending",
+          "songs",
+          externalKey,
+          item.rank,
+          "=",
+          item.views,
+          null,
+          null,
+          null,
+          item.artist,
+          item.title,
+          item.artworkUrl,
+          item.externalUrl,
+          "https://www.youtube.com/playlist?list=OLAK5uy_lC2yo7wWtJy0Cq1WFPuApx-1Qb2KVTHUg",
+          "YouTube Official Trending 20 Tanzania (Live)",
+          fetchedAt
+        );
+        itemsIngested++;
+      }
+      db.prepare(
+        "UPDATE dsp_integrations SET status = 'operational', last_sync_at = ?, error_status = NULL WHERE dsp_slug = 'youtube'"
+      ).run(fetchedAt);
+      sources.push({
+        name: "YouTube Official Trending 20 Tanzania (Live)",
+        count: ytPlaylistItems.length,
+        note: "Fetched directly from YouTube",
+        isStaleWarning: false,
+      });
+    }
+
     // E. Artwork enrichment via iTunes TZ Search API
     const missingArtSongs = db
       .prepare(
@@ -1744,20 +1802,25 @@ export function recomputeChartEdition(
     saveChart("apple_music_songs", scope, "song", 100, appleSongs);
 
     const ytRaw = songCandidates.filter((c) => Boolean((c.breakdown as DspScoreDetail).youtube));
-    const ytWithWeeklyViews = ytRaw.filter(
+    const ytWithViews = ytRaw.filter(
       (c) => ((c.breakdown as DspScoreDetail).youtube?.streams ?? 0) > 0
     );
-    const ytPool = ytWithWeeklyViews.length >= 20 ? ytWithWeeklyViews : ytRaw;
+    const ytPool = ytWithViews.length >= 15 ? ytWithViews : ytRaw;
     const ytSeenKeys = new Set<string>();
     const ytSongs = ytPool
       .sort((a, b) => {
-        const aViews = (a.breakdown as DspScoreDetail).youtube?.streams ?? 0;
-        const bViews = (b.breakdown as DspScoreDetail).youtube?.streams ?? 0;
+        const aYt = (a.breakdown as DspScoreDetail).youtube;
+        const bYt = (b.breakdown as DspScoreDetail).youtube;
+        const aIsLive = aYt?.trendingRank != null ? 1 : 0;
+        const bIsLive = bYt?.trendingRank != null ? 1 : 0;
+        if (bIsLive !== aIsLive) return bIsLive - aIsLive;
+        if (aIsLive && bIsLive) {
+          return (aYt?.trendingRank ?? 999) - (bYt?.trendingRank ?? 999);
+        }
+        const aViews = aYt?.streams ?? 0;
+        const bViews = bYt?.streams ?? 0;
         if (bViews !== aViews) return bViews - aViews;
-        return (
-          ((b.breakdown as DspScoreDetail).youtube?.points ?? 0) -
-          ((a.breakdown as DspScoreDetail).youtube?.points ?? 0)
-        );
+        return (bYt?.points ?? 0) - (aYt?.points ?? 0);
       })
       .filter((c) => {
         const key = `${normalizeTitle(c.displayTitle)}::${normalizeArtistName(c.displayArtist.split(/feat\.|ft\.|,/i)[0] || c.displayArtist)}`;

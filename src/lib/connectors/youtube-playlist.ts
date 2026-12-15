@@ -1,4 +1,4 @@
-import { parseArtistAndTitle } from "../normalize";
+import { splitCombinedArtistTitle, stripTitleNoise } from "../normalize";
 
 export interface YouTubePlaylistEntry {
   rank: number;
@@ -14,7 +14,7 @@ export interface YouTubePlaylistEntry {
 const DEFAULT_TZ_PLAYLIST_ID = "OLAK5uy_lC2yo7wWtJy0Cq1WFPuApx-1Qb2KVTHUg";
 
 function parseCompactViews(text: string): number | null {
-  const m = text.match(/([\d.,]+)\s*([KMB])?\s*views/i);
+  const m = text.match(/([\d.,]+)\s*([KMB])?(?:\s*views)?/i);
   if (!m) return null;
   const num = parseFloat(m[1].replace(/,/g, ""));
   if (!Number.isFinite(num)) return null;
@@ -54,47 +54,47 @@ export async function fetchYouTubeOfficialTanzaniaPlaylist(
     if (endIdx === -1) return [];
 
     const data = JSON.parse(html.slice(jsonStart, endIdx));
-    const renderers: Array<Record<string, unknown>> = [];
-
-    function walk(node: unknown) {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) {
-        for (const item of node) walk(item);
-        return;
-      }
-      const obj = node as Record<string, unknown>;
-      if (obj.playlistVideoRenderer) {
-        renderers.push(obj.playlistVideoRenderer as Record<string, unknown>);
-      }
-      for (const val of Object.values(obj)) walk(val);
-    }
-    walk(data);
+    const items =
+      data?.contents?.twoColumnBrowseResultsRenderer?.tabs?.[0]?.tabRenderer?.content
+        ?.sectionListRenderer?.contents?.[0]?.itemSectionRenderer?.contents || [];
 
     const results: YouTubePlaylistEntry[] = [];
-    for (let i = 0; i < renderers.length; i++) {
-      const v = renderers[i];
-      const videoId = String(v.videoId || "").trim();
+    let rank = 0;
+
+    for (const item of items) {
+      const lockup = item?.lockupViewModel;
+      if (!lockup) continue;
+
+      const videoId = String(lockup.contentId || "").trim();
       if (!videoId) continue;
 
-      const rawTitle =
-        ((v.title as { runs?: Array<{ text?: string }> })?.runs?.[0]?.text || "").trim();
-      const channelName =
-        ((v.shortBylineText as { runs?: Array<{ text?: string }> })?.runs?.[0]?.text || "")
-          .replace(/\s*-\s*Topic$/i, "")
-          .trim();
-      const infoText = (
-        (v.videoInfo as { runs?: Array<{ text?: string }> })?.runs || []
-      )
-        .map((r) => r.text || "")
-        .join("");
+      const rawTitle = String(
+        lockup.metadata?.lockupMetadataViewModel?.title?.content || ""
+      ).trim();
+      if (!rawTitle) continue;
 
-      const parsed = parseArtistAndTitle(rawTitle);
-      const artist = parsed.artist || channelName || "Unknown Artist";
-      const title = parsed.title || rawTitle;
-      const views = parseCompactViews(infoText);
+      const rows =
+        lockup.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel
+          ?.metadataRows || [];
 
+      const row0Parts: string[] = (rows[0]?.metadataParts || [])
+        .map((p: { text?: { content?: string } }) => p?.text?.content || "")
+        .filter(Boolean);
+      const row1Parts: string[] = (rows[1]?.metadataParts || [])
+        .map((p: { text?: { content?: string } }) => p?.text?.content || "")
+        .filter(Boolean);
+
+      const channelArtist = row0Parts.join(" ").replace(/\s*-\s*Topic$/i, "").trim();
+      const viewsText = row1Parts[0] || "";
+      const views = parseCompactViews(viewsText);
+
+      const parsed = splitCombinedArtistTitle(rawTitle);
+      const artist = parsed.rawArtist || channelArtist || "Unknown Artist";
+      const title = stripTitleNoise(parsed.rawTitle || rawTitle);
+
+      rank += 1;
       results.push({
-        rank: i + 1,
+        rank,
         videoId,
         title,
         artist,
