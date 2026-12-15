@@ -97,22 +97,34 @@ export function ChartTablePage({
 
   const renderMovement = (entry: HydratedChartEntry) => {
     if (!edition.has_prior_edition || entry.movement_type === "inaugural") {
-      return <span className="billboard-move">—</span>;
+      return <span className="billboard-move" title="Inaugural edition">—</span>;
     }
     if (entry.movement_type === "new") {
-      return <span className="billboard-move new">NEW</span>;
+      return <span className="billboard-move new" title="New entry">NEW</span>;
     }
     if (entry.movement_type === "re-entry") {
-      return <span className="billboard-move new">RE</span>;
+      return <span className="billboard-move reentry" title="Re-entry">RE-ENTRY</span>;
     }
     const delta = entry.movement_delta ?? 0;
     if (delta > 0) {
-      return <span className="billboard-move up">↑{delta}</span>;
+      return (
+        <span className="billboard-move up" title={`Up ${delta}`}>
+          ↑ {delta}
+        </span>
+      );
     }
     if (delta < 0) {
-      return <span className="billboard-move down">↓{Math.abs(delta)}</span>;
+      return (
+        <span className="billboard-move down" title={`Down ${Math.abs(delta)}`}>
+          ↓ {Math.abs(delta)}
+        </span>
+      );
     }
-    return <span className="billboard-move">→</span>;
+    return (
+      <span className="billboard-move same" title="Unchanged position">
+        →
+      </span>
+    );
   };
 
   const getNativeMetricLabel = (entry: HydratedChartEntry): string | null => {
@@ -230,7 +242,10 @@ export function ChartTablePage({
                   entry.dsp_breakdown.spotify);
 
               return (
-                <article key={entry.id} className="billboard-card">
+                <article
+                  key={entry.id}
+                  className={`billboard-card ${entry.rank === 1 ? "billboard-card-no1" : ""}`}
+                >
                   <div className="billboard-row">
                     {/* Rank + Movement */}
                     <div className="billboard-rank-col">

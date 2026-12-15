@@ -1208,3 +1208,68 @@ img {
   background: rgba(7, 86, 201, 0.08);
   color: var(--cobalt);
 }
+
+
+/* Movement indicators (NEW, RE-ENTRY, arrows) & No. 1 larger scale */
+.billboard-move.reentry {
+  color: var(--cobalt-deep);
+  font-size: 0.62rem;
+  letter-spacing: 0.02em;
+}
+
+.billboard-move.same {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.billboard-card-no1 {
+  border: 1px solid rgba(7, 86, 201, 0.18);
+  box-shadow: var(--shadow-card);
+}
+
+.billboard-card-no1 .billboard-row {
+  grid-template-columns: 64px 92px minmax(0, 1fr) auto;
+  padding: 22px 22px;
+  gap: 18px;
+}
+
+.billboard-card-no1 .billboard-rank-num {
+  font-size: 2.65rem;
+}
+
+.billboard-card-no1 .billboard-art,
+.billboard-card-no1 .billboard-art-fallback {
+  width: 92px;
+  height: 92px;
+  border-radius: 10px;
+}
+
+.billboard-card-no1 .billboard-title {
+  font-size: 1.32rem;
+}
+
+.billboard-card-no1 .billboard-artist {
+  font-size: 0.98rem;
+}
+
+@media (max-width: 640px) {
+  .billboard-card-no1 .billboard-row {
+    grid-template-columns: 48px 76px minmax(0, 1fr);
+    padding: 16px 14px;
+    gap: 12px;
+  }
+
+  .billboard-card-no1 .billboard-rank-num {
+    font-size: 2.1rem;
+  }
+
+  .billboard-card-no1 .billboard-art,
+  .billboard-card-no1 .billboard-art-fallback {
+    width: 76px;
+    height: 76px;
+  }
+
+  .billboard-card-no1 .billboard-title {
+    font-size: 1.15rem;
+  }
+}
