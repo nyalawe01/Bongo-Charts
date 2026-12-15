@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bongo Charts
+
+**Bongo Charts** is a Billboard-style multi-DSP music chart platform for Tanzania — tracking **Tanzanian Songs, Albums, and Artists** across **Apple Music Tanzania, YouTube Tanzania, Shazam Tanzania, and Spotify**, with a human-in-the-loop **Curator & Match Approval Studio** for accurate cross-DSP entity resolution.
+
+## Core Features
+
+- **Combined Multi-DSP Weekly Charts (Friday–Thursday Tracking Week)**
+  - **Bongo Hot 100** (`overall_songs`) — Composite song chart blending Apple Music TZ, YouTube TZ, Shazam TZ, and Spotify metrics.
+  - **Bongo Albums 100** (`overall_albums`) — Top albums & EPs in Tanzania.
+  - **Bongo Artist 100** (`overall_artists`) — Artist power ranking rolling up lead & featured song credits, album performance, and Spotify popularity.
+- **Individual DSP Charts**
+  - Apple Music Tanzania Top 100 Songs & Top 100 Albums
+  - Shazam Tanzania Top 100 Songs
+  - YouTube Tanzania Top Music & Trending
+  - Spotify Tanzania Catalog Popularity
+- **Dual Eligibility Scope Toggle**
+  - Switch instantaneously between **Tanzanian Artists (Lead or Featured)** and **All Releases Charting in Tanzania**.
+- **Curator & Match Approval Studio (`/admin`)**
+  - Seed canonical artist metadata via **Spotify Artist URLs/IDs** and manually attach official **YouTube channels / `@handles`**.
+  - Review incoming DSP chart strings (`Pending` → `Approve`, `Remap`, or `Reject`) so Official Videos, Lyric Videos, Shazam entries, and Apple Music tracks lock permanently onto one canonical song or album.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` and click **Sync Live DSPs** in the top navigation bar to populate the SQLite database (`data/charts.sqlite`) with live Tanzania chart data.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scheduled Background Syncs
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Run a multi-DSP sync from cron (recommended every **6 hours**):
 
-## Learn More
+```bash
+npm run sync:tz
+```
 
-To learn more about Next.js, take a look at the following resources:
+Example crontab:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```cron
+0 */6 * * * cd /path/to/bongo-charts && npm run sync:tz
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Optional API Credentials
 
-## Deploy on Vercel
+Copy `.env.example` to `.env.local` and provide:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `SPOTIFY_CLIENT_ID` & `SPOTIFY_CLIENT_SECRET` — Enables full Spotify Web API catalog, ISRC, follower, and popularity ingestion for registered Tanzanian artists (without keys, Spotify URLs still resolve via Spotify's public oEmbed endpoint).
+- `YOUTUBE_API_KEY` — Enables direct YouTube Data API v3 `regionCode=TZ` Music chart polling and channel view-count snapshots alongside Kworb YouTube Trending.

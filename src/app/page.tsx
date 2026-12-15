@@ -1,69 +1,86 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import { getDb } from "@/lib/db";
+import { getTrackingWeekEndingThursday } from "@/lib/normalize";
+import { hasSpotifyCredentials } from "@/lib/connectors/spotify";
+import { hasYouTubeApiKey } from "@/lib/connectors/youtube";
+import { ChartsExplorer } from "@/components/ChartsExplorer";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default function HomePage() {
+  const db = getDb();
+  const weeksRows = db
+    .prepare("SELECT DISTINCT tracking_week FROM chart_entries ORDER BY tracking_week DESC")
+    .all() as Array<{ tracking_week: string }>;
+  const availableWeeks = weeksRows.map((w) => w.tracking_week);
+  const trackingWeek = availableWeeks[0] || getTrackingWeekEndingThursday(new Date());
+
+  const entries = db
+    .prepare(
+      `SELECT * FROM chart_entries
+       WHERE tracking_week = ? AND chart_slug = 'overall_songs' AND scope = 'tanzanian'
+       ORDER BY rank ASC`
+    )
+    .all(trackingWeek)
+    .map((row) => ({
+      ...(row as Record<string, unknown>),
+      dsp_breakdown: JSON.parse(String(row.dsp_breakdown_json || "{}")),
+    }));
+
+  const counts = db
+    .prepare(
+      `SELECT
+         SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_matches,
+         SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved_matches,
+         SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected_matches
+       FROM dsp_mappings`
+    )
+    .get() as {
+    pending_matches: number | null;
+    approved_matches: number | null;
+    rejected_matches: number | null;
+  };
+
+  const artistStats = db
+    .prepare(
+      `SELECT
+         SUM(CASE WHEN is_tanzanian = 1 THEN 1 ELSE 0 END) as tz_artists,
+         SUM(CASE WHEN verified_by_admin = 0 THEN 1 ELSE 0 END) as unverified_artists
+       FROM artists`
+    )
+    .get() as { tz_artists: number | null; unverified_artists: number | null };
+
+  const latestSync = db
+    .prepare("SELECT * FROM sync_runs ORDER BY id DESC LIMIT 1")
+    .get() as Record<string, unknown> | undefined;
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <ChartsExplorer
+      initialData={{
+        trackingWeek,
+        availableWeeks,
+        chartSlug: "overall_songs",
+        scope: "tanzanian",
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        entries: entries as any,
+        stats: {
+          pendingMatches: counts?.pending_matches ?? 0,
+          approvedMatches: counts?.approved_matches ?? 0,
+          rejectedMatches: counts?.rejected_matches ?? 0,
+          tanzanianArtists: artistStats?.tz_artists ?? 0,
+          unverifiedArtists: artistStats?.unverified_artists ?? 0,
+        },
+        integrations: {
+          spotifyApiConfigured: hasSpotifyCredentials(),
+          youtubeApiConfigured: hasYouTubeApiKey(),
+        },
+        latestSync: latestSync
+          ? {
+              finished_at: latestSync.finished_at as string | undefined,
+              items_ingested: latestSync.items_ingested as number | undefined,
+              sources: JSON.parse(String(latestSync.sources_json || "[]")),
+            }
+          : null,
+      }}
+    />
   );
 }
