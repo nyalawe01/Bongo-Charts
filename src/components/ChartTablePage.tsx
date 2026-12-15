@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { GlobalNav } from "./GlobalNav";
 import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
+import { AdSlot } from "./AdSlot";
 import type { ChartCategorySlug, DspIntegrationRecord } from "@/lib/dsp-registry";
 import type {
   ChartEditionInfo,
@@ -379,6 +380,8 @@ export function ChartTablePage({
             })}
           </div>
         )}
+
+        <AdSlot slotId="chart-footer-banner" label="Advertisement" format="horizontal" />
       </main>
 
       <Footer enabledDsps={nav.enabledDsps} />

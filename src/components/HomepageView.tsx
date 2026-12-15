@@ -5,6 +5,7 @@ import Link from "next/link";
 import { GlobalNav } from "./GlobalNav";
 import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
+import { AdSlot } from "./AdSlot";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import type { ChartEditionInfo, ChartScope, HydratedChartEntry } from "@/lib/queries";
 
@@ -225,6 +226,8 @@ export function HomepageView({ data }: HomepageProps) {
             </div>
           </div>
         </section>
+
+        <AdSlot slotId="homepage-banner-1" label="Advertisement" format="horizontal" />
 
         {/* INDIVIDUAL DSP EXPLORER */}
         {nav.enabledDsps.length > 0 && (

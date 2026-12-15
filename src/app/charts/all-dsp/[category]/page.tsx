@@ -17,19 +17,19 @@ const ALL_DSP_META: Record<
 > = {
   songs: {
     chartSlug: "all_dsp_songs",
-    title: "All-DSP Top 100 Songs",
+    title: "Bongo Top 100 Songs",
     subtitle:
       "Tanzania's flagship aggregate song ranking calculated from normalized platform ranking performance across verified digital streaming and discovery platforms.",
   },
   albums: {
     chartSlug: "all_dsp_albums",
-    title: "All-DSP Top 50 Albums / EPs",
+    title: "Bongo Top 50 Albums / EPs",
     subtitle:
       "Tanzania's flagship Top 50 full-length albums and EPs matched across verified DSPs with edition-preserving release normalization.",
   },
   artists: {
     chartSlug: "all_dsp_artists",
-    title: "All-DSP Top 50 Artists",
+    title: "Bongo Top 50 Artists",
     subtitle:
       "Tanzania's flagship Top 50 recording artists scored from lead song credits, featured artist contributions, and charting albums/EPs.",
   },

@@ -36,11 +36,11 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
   const navGroups: NavGroup[] = [
     {
       key: "overall",
-      label: "Overall",
+      label: "Bongo Charts",
       links: [
-        { label: "Top 100 Songs", href: "/charts/all-dsp/songs" },
-        { label: "Top 50 Albums / EPs", href: "/charts/all-dsp/albums" },
-        { label: "Top 50 Artists", href: "/charts/all-dsp/artists" },
+        { label: "Bongo Top 100 Songs", href: "/charts/all-dsp/songs" },
+        { label: "Bongo Top 50 Albums / EPs", href: "/charts/all-dsp/albums" },
+        { label: "Bongo Top 50 Artists", href: "/charts/all-dsp/artists" },
       ],
     },
     ...enabledDsps.map((dsp) => ({
