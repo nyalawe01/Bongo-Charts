@@ -1743,13 +1743,28 @@ export function recomputeChartEdition(
       }));
     saveChart("apple_music_songs", scope, "song", 100, appleSongs);
 
-    const ytSongs = songCandidates
-      .filter((c) => Boolean((c.breakdown as DspScoreDetail).youtube))
-      .sort(
-        (a, b) =>
+    const ytRaw = songCandidates.filter((c) => Boolean((c.breakdown as DspScoreDetail).youtube));
+    const ytWithWeeklyViews = ytRaw.filter(
+      (c) => ((c.breakdown as DspScoreDetail).youtube?.streams ?? 0) > 0
+    );
+    const ytPool = ytWithWeeklyViews.length >= 20 ? ytWithWeeklyViews : ytRaw;
+    const ytSeenKeys = new Set<string>();
+    const ytSongs = ytPool
+      .sort((a, b) => {
+        const aViews = (a.breakdown as DspScoreDetail).youtube?.streams ?? 0;
+        const bViews = (b.breakdown as DspScoreDetail).youtube?.streams ?? 0;
+        if (bViews !== aViews) return bViews - aViews;
+        return (
           ((b.breakdown as DspScoreDetail).youtube?.points ?? 0) -
           ((a.breakdown as DspScoreDetail).youtube?.points ?? 0)
-      )
+        );
+      })
+      .filter((c) => {
+        const key = `${normalizeTitle(c.displayTitle)}::${normalizeArtistName(c.displayArtist.split(/feat\.|ft\.|,/i)[0] || c.displayArtist)}`;
+        if (ytSeenKeys.has(key)) return false;
+        ytSeenKeys.add(key);
+        return true;
+      })
       .map((c) => ({
         ...c,
         dspCount: 1,

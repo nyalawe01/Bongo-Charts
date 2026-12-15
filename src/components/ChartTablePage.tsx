@@ -120,7 +120,7 @@ export function ChartTablePage({
     }
     if (dsp?.dsp_slug === "youtube") {
       const views = entry.dsp_breakdown.youtube?.streams;
-      if (views && views > 0) return `${formatNumber(views)} views`;
+      if (views && views > 0) return `${formatNumber(views)} weekly views`;
     }
     if (dsp?.dsp_slug === "spotify") {
       const pop = entry.dsp_breakdown.spotify?.popularity;

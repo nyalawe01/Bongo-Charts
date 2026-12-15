@@ -19,16 +19,16 @@ export function normalizeArtistName(name: string): string {
 }
 
 const VIDEO_NOISE_PATTERNS = [
-  /\((?:official\s*)?(?:music\s*)?video[^)]*\)/gi,
-  /\[(?:official\s*)?(?:music\s*)?video[^\]]*\]/gi,
-  /\((?:official\s*)?(?:lyric|lyrics|letra)\s*(?:video)?[^)]*\)/gi,
-  /\[(?:official\s*)?(?:lyric|lyrics|letra)\s*(?:video)?[^\]]*\]/gi,
-  /\((?:official\s*)?audio[^)]*\)/gi,
-  /\[(?:official\s*)?audio[^\]]*\]/gi,
-  /\((?:official\s*)?visualizer[^)]*\)/gi,
-  /\[(?:official\s*)?visualizer[^\]]*\]/gi,
-  /\((?:feat\.?|ft\.?|featuring)\s+[^)]+\)/gi,
-  /\[(?:feat\.?|ft\.?|featuring)\s+[^\]]+\]/gi,
+  /\(\s*(?:official\s*)?(?:music\s*)?video[^)]*\)/gi,
+  /\[\s*(?:official\s*)?(?:music\s*)?video[^\]]*\]/gi,
+  /\(\s*(?:official\s*)?(?:lyric|lyrics|letra)\s*(?:video)?[^)]*\)/gi,
+  /\[\s*(?:official\s*)?(?:lyric|lyrics|letra)\s*(?:video)?[^\]]*\]/gi,
+  /\(\s*(?:official\s*)?audio[^)]*\)/gi,
+  /\[\s*(?:official\s*)?audio[^\]]*\]/gi,
+  /\(\s*(?:official\s*)?visualizer[^)]*\)/gi,
+  /\[\s*(?:official\s*)?visualizer[^\]]*\]/gi,
+  /\(\s*(?:feat\.?|ft\.?|featuring)\s+[^)]+\)/gi,
+  /\[\s*(?:feat\.?|ft\.?|featuring)\s+[^\]]+\]/gi,
   /\b(?:feat\.?|ft\.?|featuring)\s+.+$/gi,
   /\|\s*official.*$/gi,
 ];
