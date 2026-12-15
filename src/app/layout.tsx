@@ -26,19 +26,6 @@ export const metadata: Metadata = {
     "Discover the songs, albums and artists shaping Tanzania's music industry. Independent All-DSP aggregate rankings and verified individual DSP charts for Tanzania.",
 };
 
-const THEME_INIT_SCRIPT = `
-(function() {
-  try {
-    var saved = localStorage.getItem('bongo-charts-theme');
-    if (saved === 'dark' || saved === 'light') {
-      document.documentElement.setAttribute('data-theme', saved);
-    } else {
-      document.documentElement.setAttribute('data-theme', 'light');
-    }
-  } catch (e) {}
-})();
-`;
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -47,12 +34,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      suppressHydrationWarning
       className={`${barlowCondensed.variable} ${jakartaSans.variable} ${jetbrainsMono.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body>{children}</body>
     </html>
   );

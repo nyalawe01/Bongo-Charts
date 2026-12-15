@@ -47,27 +47,11 @@ function getInitials(text: string): string {
     .toUpperCase();
 }
 
-function renderMovementBadge(entry: HydratedChartEntry) {
-  if (!entry.has_history || entry.movement_type === "inaugural") {
-    return (
-      <span className="move-tag move-same" title="No prior edition snapshot for movement comparison">
-        —
-      </span>
-    );
-  }
-  if (entry.movement_type === "new") {
-    return <span className="move-tag move-new">NEW</span>;
-  }
-  if (entry.movement_type === "re-entry") {
-    return <span className="move-tag move-new">RE</span>;
-  }
-  if (entry.movement_type === "up" && entry.movement_delta) {
-    return <span className="move-tag move-up">▲ +{entry.movement_delta}</span>;
-  }
-  if (entry.movement_type === "down" && entry.movement_delta) {
-    return <span className="move-tag move-down">▼ {entry.movement_delta}</span>;
-  }
-  return <span className="move-tag move-same">=</span>;
+function formatNumber(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return "—";
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return n.toLocaleString();
 }
 
 export function ChartTablePage({
@@ -85,781 +69,339 @@ export function ChartTablePage({
   nav,
 }: ChartTablePageProps) {
   const router = useRouter();
-  const [search, setSearch] = useState("");
-  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
-  const [isSyncing, setIsSyncing] = useState(false);
-
-  const buildUrl = (
-    nextPath: string,
-    overrides: { period?: PeriodType; editionKey?: string; scope?: ChartScope } = {}
-  ) => {
-    const p = overrides.period ?? periodType;
-    const s = overrides.scope ?? scope;
-    const e = overrides.editionKey;
-    const qs = new URLSearchParams();
-    if (p !== "weekly") qs.set("period", p);
-    if (e) qs.set("edition", e);
-    if (s !== "tanzanian") qs.set("scope", s);
-    const qStr = qs.toString();
-    return qStr ? `${nextPath}?${qStr}` : nextPath;
-  };
-
-  const handleSync = async () => {
-    setIsSyncing(true);
-    try {
-      await fetch("/api/sync", { method: "POST" });
-      router.refresh();
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  const toggleExpand = (id: string) => {
-    setExpandedRows((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  const [query, setQuery] = useState("");
+  const [expandedId, setExpandedId] = useState<number | null>(null);
 
   const filteredEntries = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = query.trim().toLowerCase();
     if (!q) return entries;
     return entries.filter(
       (e) =>
         e.display_title.toLowerCase().includes(q) ||
-        e.display_artist.toLowerCase().includes(q) ||
-        e.main_artist.toLowerCase().includes(q) ||
-        e.featured_artists.some((fa) => fa.toLowerCase().includes(q))
+        e.display_artist.toLowerCase().includes(q)
     );
-  }, [entries, search]);
+  }, [entries, query]);
 
-  const numberOne = !search.trim() ? filteredEntries[0] ?? null : null;
-  const currentEdIdx = availableEditions.findIndex((e) => e.period_key === edition.period_key);
-  const olderEdition =
-    currentEdIdx >= 0 && currentEdIdx + 1 < availableEditions.length
-      ? availableEditions[currentEdIdx + 1]
-      : null;
-  const newerEdition = currentEdIdx > 0 ? availableEditions[currentEdIdx - 1] : null;
-
-  const periodUnitLabel = periodType === "monthly" ? "Mos" : "Wks";
-  const prevUnitLabel = periodType === "monthly" ? "Prev Mo" : "Prev";
-
-  // Platform-specific native metric renderer for Individual DSP Pages (Section 4)
-  const renderNativeDspMetricHeader = () => {
-    if (!dsp) return <th className="num-col">Aggregate Points</th>;
-    if (dsp.dsp_slug === "apple_music") {
-      return <th className="center-col">TZ Storefront Pos</th>;
-    }
-    if (dsp.dsp_slug === "youtube") {
-      return (
-        <>
-          <th className="center-col">Feed Rank</th>
-          <th className="num-col">Video Views (Weekly)</th>
-        </>
-      );
-    }
-    if (dsp.dsp_slug === "shazam") {
-      return <th className="center-col">Discovery Ranking</th>;
-    }
-    if (dsp.dsp_slug === "spotify") {
-      return <th className="num-col">Catalog Popularity</th>;
-    }
-    return <th className="num-col">Platform Metric</th>;
+  const buildUrl = (next: {
+    period?: PeriodType;
+    edition?: string;
+    scope?: ChartScope;
+  }) => {
+    const params = new URLSearchParams();
+    params.set("period", next.period ?? periodType);
+    if (next.edition) params.set("edition", next.edition);
+    params.set("scope", next.scope ?? scope);
+    return `${basePath}?${params.toString()}`;
   };
 
-  const renderNativeDspMetricCells = (entry: HydratedChartEntry) => {
-    const b = entry.dsp_breakdown;
-    if (!dsp) {
-      return <td className="num-col points-val">{entry.total_points.toFixed(1)}</td>;
+  const renderMovement = (entry: HydratedChartEntry) => {
+    if (!edition.has_prior_edition || entry.movement_type === "inaugural") {
+      return <span className="billboard-move">—</span>;
     }
-
-    if (dsp.dsp_slug === "apple_music") {
-      const r = b.apple_music?.rank ?? b.bestDspRank;
-      const move = b.apple_music?.upstreamMove;
-      return (
-        <td className="center-col mono-stat">
-          {r ? `#${r}` : "—"}
-          {move && move !== "=" ? (
-            <span style={{ fontSize: "0.72rem", marginLeft: 6, color: "var(--ink-muted)" }}>
-              ({move})
-            </span>
-          ) : null}
-        </td>
-      );
+    if (entry.movement_type === "new") {
+      return <span className="billboard-move new">NEW</span>;
     }
-
-    if (dsp.dsp_slug === "youtube") {
-      const yt = b.youtube;
-      const views = yt?.streams ?? b.youtubeViews;
-      return (
-        <>
-          <td className="center-col mono-stat">
-            {yt?.trendingRank ? `Trend #${yt.trendingRank}` : ""}
-            {yt?.trendingRank && yt?.weeklyRank ? " · " : ""}
-            {yt?.weeklyRank ? `Wk #${yt.weeklyRank}` : ""}
-            {!yt && b.bestDspRank ? `Best #${b.bestDspRank}` : ""}
-          </td>
-          <td className="num-col points-val">
-            {views && views > 0 ? `${views.toLocaleString()} views` : "Trending Only"}
-          </td>
-        </>
-      );
+    if (entry.movement_type === "re-entry") {
+      return <span className="billboard-move new">RE</span>;
     }
-
-    if (dsp.dsp_slug === "shazam") {
-      const r = b.shazam?.rank ?? b.bestDspRank;
-      const move = b.shazam?.upstreamMove;
-      return (
-        <td className="center-col points-val">
-          {r ? `Discovery #${r}` : "—"}
-          {move && move !== "=" ? (
-            <span style={{ fontSize: "0.72rem", marginLeft: 6, color: "var(--ink-muted)" }}>
-              ({move})
-            </span>
-          ) : null}
-        </td>
-      );
+    const delta = entry.movement_delta ?? 0;
+    if (delta > 0) {
+      return <span className="billboard-move up">↑{delta}</span>;
     }
-
-    if (dsp.dsp_slug === "spotify") {
-      const pop = b.spotify?.popularity;
-      return (
-        <td className="num-col points-val">
-          {pop != null ? `${pop} / 100` : `${entry.total_points.toFixed(0)}`}
-        </td>
-      );
+    if (delta < 0) {
+      return <span className="billboard-move down">↓{Math.abs(delta)}</span>;
     }
-
-    return <td className="num-col mono-stat">—</td>;
+    return <span className="billboard-move">→</span>;
   };
+
+  const getNativeMetricLabel = (entry: HydratedChartEntry): string | null => {
+    if (mode === "all-dsp") {
+      return `${entry.total_points.toFixed(1)} pts`;
+    }
+    if (dsp?.dsp_slug === "youtube") {
+      const views = entry.dsp_breakdown.youtube?.streams;
+      if (views && views > 0) return `${formatNumber(views)} views`;
+    }
+    if (dsp?.dsp_slug === "spotify") {
+      const pop = entry.dsp_breakdown.spotify?.popularity;
+      if (pop && pop > 0) return `Pop ${pop}`;
+    }
+    if (category === "artists") {
+      return `${entry.total_points.toFixed(1)} pts`;
+    }
+    return null;
+  };
+
+  const categoriesToShow: ChartCategorySlug[] =
+    mode === "all-dsp"
+      ? ["songs", "albums", "artists"]
+      : dsp?.supported_categories ?? ["songs"];
 
   return (
-    <>
-      <GlobalNav
-        enabledDsps={nav.enabledDsps}
-        pendingMatches={nav.pendingMatches}
-        latestPublicationDate={edition.publication_date}
-        latestEditionStatus={edition.edition_status}
-        onSyncClick={handleSync}
-        isSyncing={isSyncing}
-      />
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <GlobalNav enabledDsps={nav.enabledDsps} />
 
-      <main className="page-shell">
-        {/* Editorial Chart Masthead */}
-        <section
-          className={`editorial-header ${mode === "all-dsp" ? "flagship-header" : ""}`}
-        >
-          <div>
-            <div className="issue-meta">
+      <main className="page-shell" style={{ flex: 1 }}>
+        {/* Clean Chart Header */}
+        <section className="chart-header">
+          <div className="chart-header-top">
+            <div>
               {mode === "all-dsp" ? (
-                <span className="flagship-badge">ALL PLATFORMS</span>
-              ) : dsp ? (
-                <span className="status-badge status-operational">
-                  <DspLogo slug={dsp.dsp_slug} size={13} />
-                  {dsp.name} Tanzania Verified Feed
-                </span>
-              ) : null}
+                <div className="all-platforms-badge">ALL PLATFORMS</div>
+              ) : (
+                dsp && (
+                  <div className="all-platforms-badge" style={{ gap: 8 }}>
+                    <DspLogo slug={dsp.dsp_slug} size={15} />
+                    <span>{dsp.name} TANZANIA</span>
+                  </div>
+                )
+              )}
+              <h1 className="chart-title">{title}</h1>
+              <p className="chart-subtitle">{subtitle}</p>
+            </div>
 
-              <span
-                className={`status-badge ${
-                  edition.edition_status === "finalized"
-                    ? "status-finalized"
-                    : "status-preliminary"
-                }`}
-              >
-                {edition.edition_status === "finalized"
-                  ? "Finalized Edition"
-                  : "Preliminary Active Edition"}
-              </span>
-
+            <div className="edition-meta-bar">
               <span>
-                Reporting: {edition.reporting_start} – {edition.reporting_end}
+                Week of <strong>{edition.publication_date}</strong>
               </span>
-              <span>· Published: {edition.publication_date}</span>
+              <span>•</span>
+              <span>
+                {entries.length} {category === "songs" ? "songs" : category === "albums" ? "releases" : "artists"}
+              </span>
+            </div>
+          </div>
+
+          {/* Category Switcher (Each has its own individual page) */}
+          <div className="chart-controls-bar">
+            <div className="control-group">
+              {categoriesToShow.map((cat) => {
+                const href =
+                  mode === "all-dsp"
+                    ? `/charts/all-dsp/${cat}?period=${periodType}&scope=${scope}`
+                    : `/charts/dsp/${dsp?.route_slug}/${cat}?period=${periodType}&scope=${scope}`;
+                return (
+                  <Link
+                    key={cat}
+                    href={href}
+                    className={`pill-btn ${cat === category ? "active" : ""}`}
+                  >
+                    {CATEGORY_TITLES[cat]}
+                  </Link>
+                );
+              })}
             </div>
 
-            <h1 className="chart-headline">{title}</h1>
-            <p className="chart-subtitle">{subtitle}</p>
-          </div>
-
-          <div className="header-controls">
-            <div className="scope-toggle" role="group" aria-label="Eligibility Scope">
-              <button
-                type="button"
-                id="chart-scope-tz"
-                className={`scope-btn ${scope === "tanzanian" ? "active" : ""}`}
-                onClick={() => router.push(buildUrl(basePath, { scope: "tanzanian" }))}
+            <div className="control-group">
+              <Link
+                href={buildUrl({ scope: "tanzanian" })}
+                className={`pill-btn ${scope === "tanzanian" ? "active" : ""}`}
               >
-                Tanzanian Artists
-              </button>
-              <button
-                type="button"
-                id="chart-scope-all"
-                className={`scope-btn ${scope === "all_tz" ? "active" : ""}`}
-                onClick={() => router.push(buildUrl(basePath, { scope: "all_tz" }))}
+                Tanzanian Only
+              </Link>
+              <Link
+                href={buildUrl({ scope: "all_tz" })}
+                className={`pill-btn ${scope === "all_tz" ? "active" : ""}`}
               >
-                All Charting in TZ
-              </button>
+                All in TZ
+              </Link>
             </div>
-            <span className="mono-stat" style={{ fontSize: "0.72rem" }}>
-              Last Updated: {edition.last_updated_at.replace("T", " ").slice(0, 16)} UTC
-            </span>
-          </div>
-        </section>
-
-        {/* Category Tabs + Period & Historical Edition Switcher */}
-        <div className="chart-controls-toolbar">
-          <div className="toolbar-group">
-            {mode === "all-dsp" ? (
-              (["songs", "albums", "artists"] as ChartCategorySlug[]).map((cat) => (
-                <Link
-                  key={cat}
-                  href={buildUrl(`/charts/all-dsp/${cat}`)}
-                  className={`dsp-switch-btn ${category === cat ? "active" : ""}`}
-                >
-                  All-DSP {CATEGORY_TITLES[cat]}
-                </Link>
-              ))
-            ) : dsp ? (
-              dsp.supported_categories.map((cat) => (
-                <Link
-                  key={cat}
-                  href={buildUrl(`/charts/dsp/${dsp.route_slug}/${cat}`)}
-                  className={`dsp-switch-btn ${category === cat ? "active" : ""}`}
-                >
-                  {dsp.name} {CATEGORY_TITLES[cat]}
-                </Link>
-              ))
-            ) : null}
           </div>
 
-          <div className="toolbar-group">
-            {/* Weekly / Monthly Period Switcher */}
-            <div className="scope-toggle" role="group" aria-label="Chart Period Cadence">
-              <button
-                type="button"
-                id="period-weekly-btn"
-                className={`scope-btn ${periodType === "weekly" ? "active" : ""}`}
-                onClick={() =>
-                  router.push(buildUrl(basePath, { period: "weekly", editionKey: undefined }))
-                }
+          {/* Period, Edition & Search Row */}
+          <div className="chart-controls-bar" style={{ marginTop: 10 }}>
+            <div className="control-group">
+              <Link
+                href={buildUrl({ period: "weekly" })}
+                className={`pill-btn ${periodType === "weekly" ? "active" : ""}`}
               >
                 Weekly
-              </button>
-              <button
-                type="button"
-                id="period-monthly-btn"
-                className={`scope-btn ${periodType === "monthly" ? "active" : ""}`}
-                onClick={() =>
-                  router.push(buildUrl(basePath, { period: "monthly", editionKey: undefined }))
-                }
+              </Link>
+              <Link
+                href={buildUrl({ period: "monthly" })}
+                className={`pill-btn ${periodType === "monthly" ? "active" : ""}`}
               >
                 Monthly
-              </button>
-            </div>
+              </Link>
 
-            {/* Historical Edition Navigator */}
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              {olderEdition && (
-                <Link
-                  href={buildUrl(basePath, { editionKey: olderEdition.period_key })}
-                  className="btn btn-outline"
-                  style={{ padding: "6px 10px", fontSize: "0.8rem" }}
-                  title={`Previous edition: ${olderEdition.period_key}`}
+              {availableEditions.length > 1 && (
+                <select
+                  aria-label="Select chart edition"
+                  className="editorial-input"
+                  value={edition.period_key}
+                  onChange={(e) => router.push(buildUrl({ edition: e.target.value }))}
                 >
-                  ← Prev
-                </Link>
-              )}
-
-              <select
-                id="edition-selector"
-                aria-label="Select Chart Edition"
-                className="select-input"
-                value={edition.period_key}
-                onChange={(e) =>
-                  router.push(buildUrl(basePath, { editionKey: e.target.value }))
-                }
-              >
-                {availableEditions.map((ed) => (
-                  <option key={ed.id} value={ed.period_key}>
-                    {periodType === "monthly" ? `Month ${ed.period_key}` : `Week Ending ${ed.period_key}`}{" "}
-                    ({ed.edition_status === "finalized" ? "Final" : "Prelim"})
-                  </option>
-                ))}
-              </select>
-
-              {newerEdition && (
-                <Link
-                  href={buildUrl(basePath, { editionKey: newerEdition.period_key })}
-                  className="btn btn-outline"
-                  style={{ padding: "6px 10px", fontSize: "0.8rem" }}
-                  title={`Next edition: ${newerEdition.period_key}`}
-                >
-                  Next →
-                </Link>
+                  {availableEditions.map((ed) => (
+                    <option key={ed.period_key} value={ed.period_key}>
+                      {ed.period_key} ({ed.edition_status})
+                    </option>
+                  ))}
+                </select>
               )}
             </div>
 
             <input
               type="search"
-              id="chart-search-input"
-              className="search-input"
-              placeholder="Search title or artist..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`Filter ${category}...`}
+              className="editorial-input"
+              style={{ minWidth: 200 }}
             />
           </div>
-        </div>
+        </section>
 
-        {/* Historical Integrity & DSP Metric Policy Notice */}
-        {!edition.has_prior_edition && (
-          <div className="notice-strip">
-            <span>
-              <strong>Historical Baseline Notice:</strong> This is the inaugural archived{" "}
-              {periodType} edition ({edition.period_key}). Previous positions and rank movement
-              indicators display <strong>—</strong> until a subsequent {periodType} edition is
-              published.
-            </span>
-            <Link href="/methodology" className="featured-more-link" style={{ fontSize: "0.84rem" }}>
-              Methodology →
-            </Link>
-          </div>
-        )}
-
-        {mode === "individual-dsp" && dsp && (
-          <div className="notice-strip">
-            <span>
-              <strong>{dsp.name} Metric Policy:</strong> {dsp.unavailable_metrics_note}
-            </span>
-          </div>
-        )}
-
-        {/* #1 Spotlight Feature */}
-        {numberOne && (
-          <section className="number-one-feature" aria-label="Number One Entry">
-            {numberOne.artwork_url ? (
-              <img
-                src={numberOne.artwork_url}
-                alt={numberOne.display_title}
-                className="feature-artwork"
-                style={category === "artists" ? { borderRadius: "50%" } : undefined}
-              />
-            ) : (
-              <div
-                className="feature-artwork artwork-monogram"
-                style={category === "artists" ? { borderRadius: "50%" } : undefined}
-              >
-                {getInitials(numberOne.display_title)}
-              </div>
-            )}
-
-            <div>
-              <p className="feature-kicker">
-                No. 1 {category === "songs" ? "Song" : category === "albums" ? "Album / EP" : "Artist"} ·{" "}
-                {mode === "all-dsp" ? "All Platforms Aggregate" : `${dsp?.name} Tanzania`}
-              </p>
-
-              <h2 className="feature-title">
-                {category === "albums" ? (
-                  <Link href={`/albums/${numberOne.canonical_id}`}>{numberOne.display_title}</Link>
-                ) : category === "artists" ? (
-                  <Link href={`/artists/${numberOne.canonical_id}`}>{numberOne.display_title}</Link>
-                ) : (
-                  numberOne.display_title
-                )}
-              </h2>
-
-              <p className="feature-artist">
-                {category === "artists" ? (
-                  numberOne.display_artist
-                ) : numberOne.primary_artist_id ? (
-                  <Link href={`/artists/${numberOne.primary_artist_id}`} className="artist-link">
-                    {numberOne.display_artist}
-                  </Link>
-                ) : (
-                  numberOne.display_artist
-                )}
-              </p>
-
-              <div className="feature-stats-strip">
-                <div className="stat-pair">
-                  <span className="stat-label">{prevUnitLabel}</span>
-                  <span className="stat-val">
-                    {numberOne.has_history && numberOne.last_week_rank
-                      ? `#${numberOne.last_week_rank}`
-                      : "—"}
-                  </span>
-                </div>
-                <div className="stat-pair">
-                  <span className="stat-label">Peak Position</span>
-                  <span className="stat-val">#{numberOne.peak_rank}</span>
-                </div>
-                <div className="stat-pair">
-                  <span className="stat-label">{periodUnitLabel} on Chart</span>
-                  <span className="stat-val">{numberOne.weeks_on_chart}</span>
-                </div>
-                {mode === "all-dsp" && (
-                  <div className="stat-pair">
-                    <span className="stat-label">Aggregate Score</span>
-                    <span className="stat-val">{numberOne.total_points.toFixed(1)} pts</span>
-                  </div>
-                )}
-                {mode === "individual-dsp" && dsp?.dsp_slug === "youtube" && (
-                  <div className="stat-pair">
-                    <span className="stat-label">YouTube Views</span>
-                    <span className="stat-val">
-                      {(numberOne.dsp_breakdown.youtube?.streams ??
-                        numberOne.dsp_breakdown.youtubeViews)
-                        ? (
-                            numberOne.dsp_breakdown.youtube?.streams ??
-                            numberOne.dsp_breakdown.youtubeViews ??
-                            0
-                          ).toLocaleString()
-                        : "Trending Feed"}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="feature-rank-stamp">
-              #1
-              <span>{periodType === "monthly" ? "THIS MONTH" : "THIS WEEK"}</span>
-            </div>
-          </section>
-        )}
-
-        {/* Ranking Table */}
+        {/* Billboard-Style Chart List (Zero Horizontal Scroll) */}
         {filteredEntries.length === 0 ? (
-          <div className="panel empty-state">
-            <h3>No entries match this filter</h3>
-            <p>Try clearing your search query or switching eligibility scope.</p>
+          <div className="panel" style={{ padding: 36, textAlign: "center" }}>
+            <p style={{ color: "var(--ink-soft)", margin: 0 }}>
+              No entries match your current filter.
+            </p>
           </div>
         ) : (
-          <div className="ledger-wrap">
-            <table className="chart-ledger">
-              <thead>
-                {category === "artists" ? (
-                  <tr>
-                    <th className="center-col">Pos</th>
-                    <th className="center-col">Move</th>
-                    <th className="center-col">{prevUnitLabel}</th>
-                    <th className="center-col">Peak</th>
-                    <th className="center-col">{periodUnitLabel}</th>
-                    <th>Photo</th>
-                    <th>Artist Name</th>
-                    <th className="center-col">Charting Songs</th>
-                    <th className="center-col">Charting Albums</th>
-                    {mode === "all-dsp" ? (
-                      <>
-                        <th className="num-col">Aggregate Points</th>
-                        <th className="center-col">Breakdown</th>
-                      </>
+          <div className="billboard-chart-list">
+            {filteredEntries.map((entry) => {
+              const isExpanded = expandedId === entry.id;
+              const metricBadge = getNativeMetricLabel(entry);
+              const hasBreakdown =
+                mode === "all-dsp" &&
+                (entry.dsp_breakdown.apple_music ||
+                  entry.dsp_breakdown.youtube ||
+                  entry.dsp_breakdown.shazam ||
+                  entry.dsp_breakdown.spotify);
+
+              return (
+                <article key={entry.id} className="billboard-card">
+                  <div className="billboard-row">
+                    {/* Rank + Movement */}
+                    <div className="billboard-rank-col">
+                      <span className="billboard-rank-num">{entry.rank}</span>
+                      {renderMovement(entry)}
+                    </div>
+
+                    {/* Artwork */}
+                    {entry.artwork_url ? (
+                      <img
+                        src={entry.artwork_url}
+                        alt={entry.display_title}
+                        className="billboard-art"
+                        loading="lazy"
+                      />
                     ) : (
-                      renderNativeDspMetricHeader()
+                      <div className="billboard-art-fallback">
+                        {getInitials(entry.display_title)}
+                      </div>
                     )}
-                  </tr>
-                ) : (
-                  <tr>
-                    <th className="center-col">Pos</th>
-                    <th className="center-col">Move</th>
-                    <th className="center-col">{prevUnitLabel}</th>
-                    <th className="center-col">Peak</th>
-                    <th className="center-col">{periodUnitLabel}</th>
-                    <th>Artwork</th>
-                    <th>{category === "albums" ? "Album / EP Title" : "Song Title"}</th>
-                    <th>Main Artist</th>
-                    <th className="hide-mobile">Featured Artists</th>
-                    {mode === "all-dsp" ? (
-                      <>
-                        <th className="num-col">Aggregate Points</th>
-                        <th className="center-col">Platforms</th>
-                      </>
-                    ) : (
-                      renderNativeDspMetricHeader()
-                    )}
-                  </tr>
-                )}
-              </thead>
 
-              <tbody>
-                {filteredEntries.map((entry) => {
-                  const rowKey = `${entry.chart_slug}-${entry.rank}`;
-                  const isExpanded = Boolean(expandedRows[rowKey]);
-                  const b = entry.dsp_breakdown;
-                  const upstreamYtWeeks =
-                    mode === "individual-dsp" && dsp?.dsp_slug === "youtube"
-                      ? b.youtube?.upstreamWeeks
-                      : undefined;
-                  const upstreamYtPeak =
-                    mode === "individual-dsp" && dsp?.dsp_slug === "youtube"
-                      ? b.youtube?.upstreamPeak
-                      : undefined;
+                    {/* Title, Artist & Inline Stats */}
+                    <div className="billboard-info">
+                      <div className="billboard-title">{entry.display_title}</div>
+                      {category !== "artists" && (
+                        <div className="billboard-artist">{entry.display_artist}</div>
+                      )}
 
-                  return (
-                    <React.Fragment key={rowKey}>
-                      <tr className="ledger-row">
-                        <td className="rank-cell">
-                          <span className="rank-number">{entry.rank}</span>
-                        </td>
-                        <td className="move-cell">{renderMovementBadge(entry)}</td>
-                        <td className="center-col mono-stat">
-                          {entry.has_history && entry.last_week_rank
-                            ? entry.last_week_rank
-                            : "—"}
-                        </td>
-                        <td className="center-col mono-stat">
-                          {upstreamYtPeak ? Math.min(entry.peak_rank, upstreamYtPeak) : entry.peak_rank}
-                        </td>
-                        <td className="center-col mono-stat">
-                          {upstreamYtWeeks ? Math.max(entry.weeks_on_chart, upstreamYtWeeks) : entry.weeks_on_chart}
-                        </td>
-
-                        <td className="artwork-cell">
-                          {entry.artwork_url ? (
-                            <img
-                              src={entry.artwork_url}
-                              alt={entry.display_title}
-                              className={`row-artwork ${
-                                category === "artists" ? "artist-photo" : ""
-                              }`}
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div
-                              className={`row-artwork monogram-sm ${
-                                category === "artists" ? "artist-photo" : ""
-                              }`}
-                            >
-                              {getInitials(entry.display_title)}
-                            </div>
-                          )}
-                        </td>
-
-                        {category === "artists" ? (
+                      <div className="billboard-stats-inline">
+                        <span className="billboard-stat-item">
+                          <span>LW</span>
+                          <strong>
+                            {edition.has_prior_edition && entry.last_week_rank
+                              ? entry.last_week_rank
+                              : "—"}
+                          </strong>
+                        </span>
+                        <span className="billboard-stat-item">
+                          <span>PEAK</span>
+                          <strong>{entry.peak_rank}</strong>
+                        </span>
+                        <span className="billboard-stat-item">
+                          <span>WEEKS</span>
+                          <strong>{entry.weeks_on_chart}</strong>
+                        </span>
+                        {category === "artists" && (
                           <>
-                            <td>
-                              <div className="track-title">
-                                <Link href={`/artists/${entry.canonical_id}`}>
-                                  {entry.display_title}
-                                </Link>
-                                {entry.is_tanzanian === 1 && <span className="tz-tag">TZ</span>}
-                              </div>
-                            </td>
-                            <td className="center-col mono-stat">
-                              {b.chartingSongs ?? 0}
-                            </td>
-                            <td className="center-col mono-stat">
-                              {b.chartingAlbums ?? 0}
-                            </td>
-                            {mode === "all-dsp" ? (
-                              <>
-                                <td className="num-col points-val">
-                                  {entry.total_points.toFixed(1)}
-                                </td>
-                                <td className="center-col">
-                                  <button
-                                    type="button"
-                                    className="expand-btn"
-                                    onClick={() => toggleExpand(rowKey)}
-                                  >
-                                    {entry.dsp_count} DSP{entry.dsp_count === 1 ? "" : "s"}{" "}
-                                    {isExpanded ? "▴" : "▾"}
-                                  </button>
-                                </td>
-                              </>
-                            ) : (
-                              renderNativeDspMetricCells(entry)
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            <td>
-                              <div className="track-title">
-                                {category === "albums" ? (
-                                  <Link href={`/albums/${entry.canonical_id}`}>
-                                    {entry.display_title}
-                                  </Link>
-                                ) : entry.album_id ? (
-                                  <Link href={`/albums/${entry.album_id}`}>
-                                    {entry.display_title}
-                                  </Link>
-                                ) : (
-                                  <span>{entry.display_title}</span>
-                                )}
-                                {b.albumType === "EP" && <span className="tz-tag">EP</span>}
-                                {b.editionTag && (
-                                  <span className="tz-tag">
-                                    {String(b.editionTag).toUpperCase()}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-
-                            <td>
-                              {entry.primary_artist_id ? (
-                                <Link
-                                  href={`/artists/${entry.primary_artist_id}`}
-                                  className="artist-link"
-                                  style={{ fontWeight: 600 }}
-                                >
-                                  {entry.main_artist}
-                                </Link>
-                              ) : (
-                                <span style={{ fontWeight: 600 }}>{entry.main_artist}</span>
-                              )}
-                              {entry.is_tanzanian === 1 && <span className="tz-tag">TZ</span>}
-                            </td>
-
-                            <td className="hide-mobile" style={{ color: "var(--ink-secondary)", fontSize: "0.86rem" }}>
-                              {entry.featured_artists.length > 0
-                                ? entry.featured_artists.join(", ")
-                                : "—"}
-                            </td>
-
-                            {mode === "all-dsp" ? (
-                              <>
-                                <td className="num-col points-val">
-                                  {entry.total_points.toFixed(1)}
-                                </td>
-                                <td className="center-col">
-                                  <button
-                                    type="button"
-                                    className="expand-btn"
-                                    onClick={() => toggleExpand(rowKey)}
-                                  >
-                                    {entry.dsp_count} DSP{entry.dsp_count === 1 ? "" : "s"}{" "}
-                                    {isExpanded ? "▴" : "▾"}
-                                  </button>
-                                </td>
-                              </>
-                            ) : (
-                              renderNativeDspMetricCells(entry)
-                            )}
+                            <span className="billboard-stat-item">
+                              <span>SONGS</span>
+                              <strong>{entry.dsp_breakdown.chartingSongs ?? 0}</strong>
+                            </span>
+                            <span className="billboard-stat-item">
+                              <span>ALBUMS</span>
+                              <strong>{entry.dsp_breakdown.chartingAlbums ?? 0}</strong>
+                            </span>
                           </>
                         )}
-                      </tr>
+                      </div>
+                    </div>
 
-                      {/* Expandable Cross-Platform Performance Breakdown Drawer (All-DSP Charts) */}
-                      {mode === "all-dsp" && isExpanded && (
-                        <tr className="breakdown-drawer-row">
-                          <td colSpan={11}>
-                            <div className="breakdown-cards">
-                              {category === "artists" ? (
-                                <>
-                                  <div className="breakdown-card">
-                                    <div className="breakdown-card-head">
-                                      <span>Charting Songs Rollup</span>
-                                      <span>{b.songPoints?.toFixed(1) ?? 0} pts</span>
-                                    </div>
-                                    <p style={{ fontSize: "0.8rem", color: "var(--ink-secondary)" }}>
-                                      {b.chartingSongs ?? 0} charting songs (1.00× lead credit, 0.35×
-                                      featured artist credit).
-                                    </p>
-                                  </div>
-                                  <div className="breakdown-card">
-                                    <div className="breakdown-card-head">
-                                      <span>Charting Albums / EPs Rollup</span>
-                                      <span>{b.albumPoints?.toFixed(1) ?? 0} pts</span>
-                                    </div>
-                                    <p style={{ fontSize: "0.8rem", color: "var(--ink-secondary)" }}>
-                                      {b.chartingAlbums ?? 0} charting albums/EPs (0.60× lead album
-                                      multiplier).
-                                    </p>
-                                  </div>
-                                  <div className="breakdown-card">
-                                    <div className="breakdown-card-head">
-                                      <span>Verified Active Platforms</span>
-                                      <span>{(b.dsps ?? []).length}</span>
-                                    </div>
-                                    <div className="dsp-pills">
-                                      {(b.dsps ?? []).map((d) => (
-                                        <span key={d} className="dsp-pill">
-                                          {d.replace(/_/g, " ").toUpperCase()}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </div>
-                                </>
-                              ) : (
-                                <>
-                                  {b.apple_music && (
-                                    <div className="breakdown-card">
-                                      <div className="breakdown-card-head">
-                                        <span>Apple Music TZ</span>
-                                        <span>+{b.apple_music.points.toFixed(1)} pts</span>
-                                      </div>
-                                      <p className="mono-stat" style={{ fontSize: "0.78rem" }}>
-                                        Storefront Rank #{b.apple_music.rank} of {b.apple_music.chartSize} ·
-                                        Norm {b.apple_music.normPoints.toFixed(1)} × W{" "}
-                                        {b.apple_music.weight.toFixed(2)}
-                                      </p>
-                                    </div>
-                                  )}
+                    {/* Score / Metric + Expand Breakdown */}
+                    {(metricBadge || hasBreakdown) && (
+                      <div className="billboard-actions-col">
+                        {metricBadge && (
+                          <span className="billboard-pts-badge">{metricBadge}</span>
+                        )}
+                        {hasBreakdown && (
+                          <button
+                            type="button"
+                            className="billboard-expand-btn"
+                            aria-label="Toggle platform breakdown"
+                            aria-expanded={isExpanded}
+                            onClick={() =>
+                              setExpandedId(isExpanded ? null : entry.id)
+                            }
+                          >
+                            {isExpanded ? "−" : "+"}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
 
-                                  {b.youtube && (
-                                    <div className="breakdown-card">
-                                      <div className="breakdown-card-head">
-                                        <span>YouTube TZ</span>
-                                        <span>+{b.youtube.points.toFixed(1)} pts</span>
-                                      </div>
-                                      <p className="mono-stat" style={{ fontSize: "0.78rem" }}>
-                                        {b.youtube.trendingRank
-                                          ? `Trending #${b.youtube.trendingRank}`
-                                          : ""}
-                                        {b.youtube.trendingRank && b.youtube.weeklyRank ? " · " : ""}
-                                        {b.youtube.weeklyRank ? `Weekly #${b.youtube.weeklyRank}` : ""}
-                                        {b.youtube.streams
-                                          ? ` (${b.youtube.streams.toLocaleString()} views)`
-                                          : ""}
-                                        {b.youtube.lagDampened ? " · 0.60× lag policy" : ""}
-                                      </p>
-                                    </div>
-                                  )}
-
-                                  {b.shazam && (
-                                    <div className="breakdown-card">
-                                      <div className="breakdown-card-head">
-                                        <span>Shazam TZ (Discovery)</span>
-                                        <span>
-                                          {b.shazam.includedInAggregate
-                                            ? `+${b.shazam.points.toFixed(1)} pts`
-                                            : "Indicator Only"}
-                                        </span>
-                                      </div>
-                                      <p className="mono-stat" style={{ fontSize: "0.78rem" }}>
-                                        Discovery Rank #{b.shazam.rank} of {b.shazam.chartSize} · Norm{" "}
-                                        {b.shazam.normPoints.toFixed(1)} × W{" "}
-                                        {b.shazam.weight.toFixed(2)}
-                                      </p>
-                                    </div>
-                                  )}
-
-                                  {b.spotify && (
-                                    <div className="breakdown-card">
-                                      <div className="breakdown-card-head">
-                                        <span>Spotify TZ Catalog</span>
-                                        <span>+{b.spotify.points.toFixed(1)} pts</span>
-                                      </div>
-                                      <p className="mono-stat" style={{ fontSize: "0.78rem" }}>
-                                        Popularity {b.spotify.popularity}/100 · Weight{" "}
-                                        {b.spotify.weight.toFixed(2)}
-                                      </p>
-                                    </div>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
+                  {/* Expandable All-DSP Platform Breakdown */}
+                  {isExpanded && hasBreakdown && (
+                    <div className="billboard-breakdown">
+                      {entry.dsp_breakdown.apple_music && (
+                        <div className="breakdown-chip">
+                          <DspLogo slug="apple_music" size={16} />
+                          <span>
+                            Apple Music <strong>#{entry.dsp_breakdown.apple_music.rank}</strong>
+                          </span>
+                        </div>
                       )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
+                      {entry.dsp_breakdown.youtube && (
+                        <div className="breakdown-chip">
+                          <DspLogo slug="youtube" size={16} />
+                          <span>
+                            YouTube <strong>#{entry.dsp_breakdown.youtube.rank}</strong>
+                            {entry.dsp_breakdown.youtube.streams
+                              ? ` · ${formatNumber(entry.dsp_breakdown.youtube.streams)} views`
+                              : ""}
+                          </span>
+                        </div>
+                      )}
+                      {entry.dsp_breakdown.shazam && (
+                        <div className="breakdown-chip">
+                          <DspLogo slug="shazam" size={16} />
+                          <span>
+                            Shazam Discovery <strong>#{entry.dsp_breakdown.shazam.rank}</strong>
+                          </span>
+                        </div>
+                      )}
+                      {entry.dsp_breakdown.spotify && (
+                        <div className="breakdown-chip">
+                          <DspLogo slug="spotify" size={16} />
+                          <span>
+                            Spotify <strong>#{entry.dsp_breakdown.spotify.rank}</strong>
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
       </main>
 
       <Footer enabledDsps={nav.enabledDsps} />
-    </>
+    </div>
   );
 }

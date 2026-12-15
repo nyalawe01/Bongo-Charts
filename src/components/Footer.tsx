@@ -7,24 +7,20 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
     <footer className="site-footer">
       <div className="footer-inner">
         <div>
-          <div className="brand-identity" style={{ marginBottom: 12 }}>
-            <span className="brand-emblem">BC</span>
-            <span>
-              <span className="brand-wordmark" style={{ fontSize: "1.55rem" }}>
-                Bongo Charts
-              </span>
-              <span className="brand-tag">Tanzania Music Publication</span>
+          <div className="brand-identity" style={{ marginBottom: 10 }}>
+            <span className="brand-wordmark" style={{ color: "#FFFFFF", fontSize: "1.6rem" }}>
+              bongo charts
             </span>
           </div>
-          <p style={{ fontSize: "0.86rem", lineHeight: 1.55, color: "#9EB4D4", maxWidth: 340 }}>
+          <p style={{ fontSize: "0.86rem", lineHeight: 1.6, color: "#9EB4D4", maxWidth: 340 }}>
             Independent music-industry chart publication documenting the songs, albums, EPs, and
-            recording artists shaping Tanzania&apos;s streaming and discovery landscape.
+            artists shaping Tanzania&apos;s music landscape.
           </p>
         </div>
 
         <div>
-          <p className="footer-col-title">All-DSP Flagship Charts</p>
-          <ul className="footer-links">
+          <div className="footer-heading">All-DSP Charts</div>
+          <ul className="footer-list">
             <li>
               <Link href="/charts/all-dsp/songs">All-DSP Top 100 Songs</Link>
             </li>
@@ -38,12 +34,12 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
         </div>
 
         <div>
-          <p className="footer-col-title">Verified Individual DSPs</p>
-          <ul className="footer-links">
+          <div className="footer-heading">Verified DSP Charts</div>
+          <ul className="footer-list">
             {enabledDsps.map((dsp) => (
-              <li key={dsp.route_slug}>
+              <li key={dsp.dsp_slug}>
                 <Link href={`/charts/dsp/${dsp.route_slug}/${dsp.supported_categories[0] || "songs"}`}>
-                  {dsp.name} Tanzania Charts
+                  {dsp.name} Tanzania
                 </Link>
               </li>
             ))}
@@ -51,30 +47,21 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
         </div>
 
         <div>
-          <p className="footer-col-title">Editorial &amp; Governance</p>
-          <ul className="footer-links">
+          <div className="footer-heading">Publication</div>
+          <ul className="footer-list">
             <li>
-              <Link href="/artists">Artist Profiles Directory</Link>
-            </li>
-            <li>
-              <Link href="/albums">Album &amp; EP Directory</Link>
-            </li>
-            <li>
-              <Link href="/methodology">Aggregate Chart Methodology</Link>
+              <Link href="/methodology">Methodology</Link>
             </li>
             <li>
               <Link href="/about">About Bongo Charts</Link>
-            </li>
-            <li>
-              <Link href="/admin">Curator &amp; DSP Registry Studio</Link>
             </li>
           </ul>
         </div>
       </div>
 
       <div className="footer-bottom">
-        <span>© {new Date().getUTCFullYear()} BONGO CHARTS TANZANIA · ALL PLATFORMS &amp; VERIFIED DSP RANKINGS</span>
-        <span>NO FABRICATED METRICS · VERIFIED TANZANIA DATA SOURCES ONLY</span>
+        <span>© {new Date().getFullYear()} Bongo Charts Tanzania. All rights reserved.</span>
+        <span>All-DSP &amp; Individual Platform Rankings</span>
       </div>
     </footer>
   );

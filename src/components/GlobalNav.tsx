@@ -11,8 +11,6 @@ export interface GlobalNavProps {
   pendingMatches?: number;
   latestPublicationDate?: string;
   latestEditionStatus?: "preliminary" | "finalized";
-  onSyncClick?: () => void;
-  isSyncing?: boolean;
 }
 
 const CATEGORY_LABELS: Record<ChartCategorySlug, string> = {
@@ -21,25 +19,17 @@ const CATEGORY_LABELS: Record<ChartCategorySlug, string> = {
   artists: "Top 50 Artists",
 };
 
-export function GlobalNav({
-  enabledDsps,
-  pendingMatches = 0,
-  latestPublicationDate,
-  latestEditionStatus = "preliminary",
-  onSyncClick,
-  isSyncing = false,
-}: GlobalNavProps) {
+export function GlobalNav({ enabledDsps }: GlobalNavProps) {
   const pathname = usePathname() || "/";
   const [chartsOpen, setChartsOpen] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerChartsOpen, setDrawerChartsOpen] = useState(true);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const current = document.documentElement.getAttribute("data-theme");
-    if (current === "dark" || current === "light") {
-      setTheme(current);
-    }
-  }, []);
+    setChartsOpen(false);
+    setDrawerOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -51,144 +41,98 @@ export function GlobalNav({
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
-  const toggleTheme = () => {
-    const next = theme === "light" ? "dark" : "light";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      localStorage.setItem("bongo-charts-theme", next);
-    } catch {
-      // ignore storage error
+  useEffect(() => {
+    if (drawerOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
     }
-  };
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [drawerOpen]);
 
-  const isChartsRoute = pathname.startsWith("/charts");
+  const isChartsActive = pathname.startsWith("/charts");
 
   return (
     <header className="site-header">
-      {/* Publication Issue Topbar */}
-      <div className="topbar-strip">
-        <div className="topbar-inner">
-          <div className="topbar-meta">
-            <span className="topbar-dot" />
-            <span>BONGO CHARTS TANZANIA · OFFICIAL MUSIC PUBLICATION</span>
-            {latestPublicationDate && (
-              <span>
-                · EDITION {latestPublicationDate} ({latestEditionStatus.toUpperCase()})
-              </span>
-            )}
-          </div>
-
-          <div className="topbar-actions">
-            <Link href="/admin" id="nav-curator-admin" className="topbar-link">
-              Curator &amp; Registry Studio
-              {pendingMatches > 0 && <span className="queue-count">{pendingMatches}</span>}
-            </Link>
-            {onSyncClick && (
-              <button
-                type="button"
-                id="btn-trigger-dsp-sync"
-                className="theme-toggle-btn"
-                style={{ padding: "3px 9px", fontSize: "0.68rem" }}
-                disabled={isSyncing}
-                onClick={onSyncClick}
-              >
-                {isSyncing ? "Syncing DSPs..." : "Sync Live DSPs"}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Main Navigation Bar */}
-      <div className="nav-main-inner">
-        <Link href="/" id="brand-home-link" className="brand-identity">
-          <span className="brand-emblem">BC</span>
-          <span>
-            <span className="brand-wordmark">Bongo Charts</span>
-            <span className="brand-tag">Tanzania Music Charts</span>
-          </span>
-        </Link>
-
-        <nav className="primary-nav" aria-label="Main Navigation">
-          <Link
-            href="/"
-            id="nav-home"
-            className={`primary-nav-link ${pathname === "/" ? "active" : ""}`}
+      <div className="nav-bar">
+        <div className="nav-left">
+          <button
+            type="button"
+            className="hamburger-btn"
+            aria-label={drawerOpen ? "Close menu" : "Open menu"}
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen((v) => !v)}
           >
+            {drawerOpen ? (
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            ) : (
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            )}
+          </button>
+
+          <Link href="/" className="brand-identity">
+            <span className="brand-wordmark">bongo charts</span>
+          </Link>
+        </div>
+
+        {/* Desktop Inline Navigation */}
+        <nav className="desktop-nav" aria-label="Main navigation">
+          <Link href="/" className={`nav-item ${pathname === "/" ? "active" : ""}`}>
             Home
           </Link>
 
-          <div className="primary-nav-item" ref={dropdownRef}>
+          <div className="nav-dropdown-wrap" ref={dropdownRef}>
             <button
               type="button"
-              id="nav-charts-trigger"
+              className={`nav-item ${isChartsActive ? "active" : ""}`}
+              onClick={() => setChartsOpen((v) => !v)}
               aria-expanded={chartsOpen}
-              className={`primary-nav-link ${isChartsRoute ? "active" : ""}`}
-              onClick={() => setChartsOpen((o) => !o)}
             >
-              Charts ▾
+              Charts
+              <span style={{ fontSize: "0.7rem", marginLeft: 4 }}>
+                {chartsOpen ? "▲" : "▼"}
+              </span>
             </button>
 
             {chartsOpen && (
-              <div className="charts-dropdown" role="menu" aria-label="Charts Navigation">
-                {/* Section A: ALL-DSP CHARTS */}
-                <div>
-                  <div className="dropdown-col-title">
-                    <span>A. All-DSP Charts</span>
-                    <span className="flagship-badge">ALL PLATFORMS</span>
-                  </div>
-                  <div className="dropdown-list">
-                    <Link
-                      href="/charts/all-dsp/songs"
-                      id="menu-all-dsp-songs"
-                      className="dropdown-chart-link"
-                      onClick={() => setChartsOpen(false)}
-                    >
-                      <span>All-DSP Top 100 Songs</span>
-                      <span>→</span>
-                    </Link>
-                    <Link
-                      href="/charts/all-dsp/albums"
-                      id="menu-all-dsp-albums"
-                      className="dropdown-chart-link"
-                      onClick={() => setChartsOpen(false)}
-                    >
-                      <span>All-DSP Top 50 Albums / EPs</span>
-                      <span>→</span>
-                    </Link>
-                    <Link
-                      href="/charts/all-dsp/artists"
-                      id="menu-all-dsp-artists"
-                      className="dropdown-chart-link"
-                      onClick={() => setChartsOpen(false)}
-                    >
-                      <span>All-DSP Top 50 Artists</span>
-                      <span>→</span>
-                    </Link>
-                  </div>
+              <div className="charts-mega-menu">
+                <div className="mega-col">
+                  <div className="mega-col-title">ALL-DSP CHARTS · ALL PLATFORMS</div>
+                  <Link href="/charts/all-dsp/songs" className="mega-link">
+                    All-DSP Top 100 Songs
+                  </Link>
+                  <Link href="/charts/all-dsp/albums" className="mega-link">
+                    All-DSP Top 50 Albums / EPs
+                  </Link>
+                  <Link href="/charts/all-dsp/artists" className="mega-link">
+                    All-DSP Top 50 Artists
+                  </Link>
                 </div>
 
-                {/* Section B: INDIVIDUAL DSP CHARTS (Verified DSPs Only) */}
-                <div>
-                  <div className="dropdown-col-title">
-                    <span>B. Individual DSP Charts</span>
-                    <span>{enabledDsps.length} Verified</span>
-                  </div>
-                  <div>
+                <div className="mega-col">
+                  <div className="mega-col-title">INDIVIDUAL DSP CHARTS</div>
+                  <div className="mega-dsp-groups">
                     {enabledDsps.map((dsp) => (
-                      <div key={dsp.dsp_slug} className="dropdown-dsp-group">
-                        <div className="dropdown-dsp-header">
+                      <div key={dsp.dsp_slug} className="mega-dsp-group">
+                        <div className="mega-dsp-head">
                           <DspLogo slug={dsp.dsp_slug} size={16} />
-                          <span>{dsp.name} Tanzania</span>
+                          <span>{dsp.name}</span>
                         </div>
-                        <div className="dropdown-dsp-cats">
+                        <div className="mega-dsp-links">
                           {dsp.supported_categories.map((cat) => (
                             <Link
-                              key={`${dsp.route_slug}-${cat}`}
+                              key={`${dsp.dsp_slug}-${cat}`}
                               href={`/charts/dsp/${dsp.route_slug}/${cat}`}
-                              className="dropdown-cat-chip"
-                              onClick={() => setChartsOpen(false)}
+                              className="mega-sublink"
                             >
                               {CATEGORY_LABELS[cat]}
                             </Link>
@@ -203,94 +147,95 @@ export function GlobalNav({
           </div>
 
           <Link
-            href="/artists"
-            id="nav-artists"
-            className={`primary-nav-link ${pathname.startsWith("/artists") ? "active" : ""}`}
+            href="/methodology"
+            className={`nav-item ${pathname === "/methodology" ? "active" : ""}`}
           >
-            Artists
-          </Link>
-
-          <Link
-            href="/albums"
-            id="nav-albums"
-            className={`primary-nav-link ${pathname.startsWith("/albums") ? "active" : ""}`}
-          >
-            Albums
+            Methodology
           </Link>
 
           <Link
             href="/about"
-            id="nav-about"
-            className={`primary-nav-link ${pathname.startsWith("/about") ? "active" : ""}`}
+            className={`nav-item ${pathname === "/about" ? "active" : ""}`}
           >
             About
           </Link>
-
-          <Link
-            href="/methodology"
-            id="nav-methodology"
-            className={`primary-nav-link ${pathname.startsWith("/methodology") ? "active" : ""}`}
-          >
-            Methodology
-          </Link>
         </nav>
 
-        <div className="nav-utilities">
-          <button
-            type="button"
-            id="btn-theme-toggle"
-            className="theme-toggle-btn"
-            onClick={toggleTheme}
-            aria-label="Toggle Light or Dark Theme"
-          >
-            {theme === "light" ? "☾ Dark" : "☀ Light"}
-          </button>
+        <div className="nav-right">
+          <Link href="/charts/all-dsp/songs" className="all-charts-cta">
+            ALL CHARTS
+          </Link>
         </div>
       </div>
 
-      {/* Persistent Charts Quick-Bar on Chart Routes */}
-      {isChartsRoute && (
-        <div className="charts-subbar">
-          <div className="charts-subbar-inner">
-            <div className="subbar-section">
-              <span className="all-platforms-pill">ALL PLATFORMS</span>
-              <Link
-                href="/charts/all-dsp/songs"
-                className={`subbar-link ${pathname === "/charts/all-dsp/songs" ? "active" : ""}`}
+      {/* Billboard-style Hamburger Drawer */}
+      {drawerOpen && (
+        <div className="drawer-overlay" role="dialog" aria-modal="true" aria-label="Navigation menu">
+          <div className="drawer-panel">
+            <div className="drawer-section">
+              <button
+                type="button"
+                className={`drawer-accordion-btn ${drawerChartsOpen ? "open" : ""}`}
+                onClick={() => setDrawerChartsOpen((v) => !v)}
+                aria-expanded={drawerChartsOpen}
               >
-                Top 100 Songs
-              </Link>
-              <Link
-                href="/charts/all-dsp/albums"
-                className={`subbar-link ${pathname === "/charts/all-dsp/albums" ? "active" : ""}`}
-              >
-                Top 50 Albums / EPs
-              </Link>
-              <Link
-                href="/charts/all-dsp/artists"
-                className={`subbar-link ${pathname === "/charts/all-dsp/artists" ? "active" : ""}`}
-              >
-                Top 50 Artists
-              </Link>
+                <span>CHARTS</span>
+                <span className="drawer-plus">{drawerChartsOpen ? "−" : "+"}</span>
+              </button>
+
+              {drawerChartsOpen && (
+                <div className="drawer-sublist">
+                  <div className="drawer-subhead">All-DSP Flagship Charts</div>
+                  <Link href="/charts/all-dsp/songs" className="drawer-sublink">
+                    All-DSP Top 100 Songs
+                  </Link>
+                  <Link href="/charts/all-dsp/albums" className="drawer-sublink">
+                    All-DSP Top 50 Albums / EPs
+                  </Link>
+                  <Link href="/charts/all-dsp/artists" className="drawer-sublink">
+                    All-DSP Top 50 Artists
+                  </Link>
+
+                  {enabledDsps.map((dsp) => (
+                    <div key={dsp.dsp_slug}>
+                      <div className="drawer-subhead" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <DspLogo slug={dsp.dsp_slug} size={15} />
+                        <span>{dsp.name} Tanzania</span>
+                      </div>
+                      {dsp.supported_categories.map((cat) => (
+                        <Link
+                          key={`m-${dsp.dsp_slug}-${cat}`}
+                          href={`/charts/dsp/${dsp.route_slug}/${cat}`}
+                          className="drawer-sublink"
+                        >
+                          {dsp.name} {CATEGORY_LABELS[cat]}
+                        </Link>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <div className="subbar-section">
-              <span className="subbar-kicker">Verified DSPs:</span>
-              {enabledDsps.map((dsp) => {
-                const defaultCat = dsp.supported_categories[0] || "songs";
-                const isActive = pathname.startsWith(`/charts/dsp/${dsp.route_slug}`);
-                return (
-                  <Link
-                    key={dsp.route_slug}
-                    href={`/charts/dsp/${dsp.route_slug}/${defaultCat}`}
-                    className={`subbar-link ${isActive ? "active" : ""}`}
-                  >
-                    <DspLogo slug={dsp.dsp_slug} size={14} />
-                    {dsp.name}
-                  </Link>
-                );
-              })}
-            </div>
+            <Link href="/" className="drawer-row-link">
+              <span>HOME</span>
+              <span className="drawer-plus">→</span>
+            </Link>
+
+            <Link href="/methodology" className="drawer-row-link">
+              <span>METHODOLOGY</span>
+              <span className="drawer-plus">→</span>
+            </Link>
+
+            <Link href="/about" className="drawer-row-link">
+              <span>ABOUT</span>
+              <span className="drawer-plus">→</span>
+            </Link>
+
+            <Link href="/admin" className="drawer-row-link drawer-curator-link">
+              <span>CURATOR STUDIO</span>
+              <span className="drawer-plus">→</span>
+            </Link>
           </div>
         </div>
       )}
