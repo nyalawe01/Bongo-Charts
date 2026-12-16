@@ -1273,3 +1273,33 @@ img {
     font-size: 1.15rem;
   }
 }
+
+
+/* Full-bleed edge-to-edge chart item rows (touching screen sides, no curved corners) */
+.billboard-chart-list {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  gap: 0;
+}
+
+.billboard-card,
+.billboard-card-no1 {
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.billboard-card:first-child {
+  border-top: 1px solid var(--border);
+}
+
+.billboard-card .billboard-row,
+.billboard-card-no1 .billboard-row,
+.billboard-card .billboard-breakdown {
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
+}
