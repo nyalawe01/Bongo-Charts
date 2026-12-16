@@ -45,18 +45,6 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
             ))}
           </ul>
         </div>
-
-        <div>
-          <div className="footer-heading">Publication</div>
-          <ul className="footer-list">
-            <li>
-              <Link href="/methodology">Methodology</Link>
-            </li>
-            <li>
-              <Link href="/about">About Bongo Charts</Link>
-            </li>
-          </ul>
-        </div>
       </div>
 
       <div className="footer-bottom">

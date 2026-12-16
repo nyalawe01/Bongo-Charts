@@ -236,16 +236,6 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
               <span className="drawer-plus">→</span>
             </Link>
 
-            <Link href="/methodology" onClick={() => setDrawerOpen(false)} className="drawer-row-link">
-              <span>METHODOLOGY</span>
-              <span className="drawer-plus">→</span>
-            </Link>
-
-            <Link href="/about" onClick={() => setDrawerOpen(false)} className="drawer-row-link">
-              <span>ABOUT</span>
-              <span className="drawer-plus">→</span>
-            </Link>
-
             <Link
               href="/admin"
               onClick={() => setDrawerOpen(false)}

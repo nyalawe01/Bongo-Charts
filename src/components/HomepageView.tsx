@@ -243,7 +243,7 @@ export function HomepageView({ data }: HomepageProps) {
 
             <div className="featured-charts-grid">
               {nav.enabledDsps.map((dsp) => {
-                const preview = dspPreviews[dsp.dsp_slug];
+                const preview = dspPreviews[dsp.route_slug] || dspPreviews[dsp.dsp_slug];
                 if (!preview) return null;
                 const fullHref =
                   dsp.dsp_slug === "youtube"
