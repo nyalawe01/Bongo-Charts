@@ -246,7 +246,7 @@ export function ChartTablePage({
           </div>
         ) : (
           <div className="billboard-chart-list">
-            {filteredEntries.map((entry) => {
+            {filteredEntries.map((entry, idx) => {
               const isExpanded = expandedId === entry.id;
               const metricBadge = getNativeMetricLabel(entry);
               const hasBreakdown =
@@ -255,12 +255,13 @@ export function ChartTablePage({
                   entry.dsp_breakdown.youtube ||
                   entry.dsp_breakdown.shazam ||
                   entry.dsp_breakdown.spotify);
+              const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < filteredEntries.length;
 
               return (
-                <article
-                  key={entry.id}
-                  className={`billboard-card ${entry.rank === 1 ? "billboard-card-no1" : ""}`}
-                >
+                <React.Fragment key={entry.id}>
+                  <article
+                    className={`billboard-card ${entry.rank === 1 ? "billboard-card-no1" : ""}`}
+                  >
                   <div className="billboard-row">
                     {/* Rank + Movement */}
                     <div className="billboard-rank-col">
@@ -405,7 +406,15 @@ export function ChartTablePage({
                       )}
                     </div>
                   )}
-                </article>
+                  </article>
+                  {showAdAfter && (
+                    <AdSlot
+                      slotId={`chart-infeed-${idx + 1}`}
+                      label="Advertisement"
+                      variant="in-feed"
+                    />
+                  )}
+                </React.Fragment>
               );
             })}
           </div>

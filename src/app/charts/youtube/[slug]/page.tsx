@@ -75,10 +75,11 @@ export default async function YouTubeOfficialChartPage({
         </section>
 
         <div className="billboard-chart-list">
-          {chart.entries.map((entry) => {
+          {chart.entries.map((entry, idx) => {
             const delta =
               entry.previousRank != null ? entry.previousRank - entry.rank : null;
             const viewsLabel = formatViews(entry.views);
+            const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < chart.entries.length;
 
             let moveEl: React.ReactNode;
             if (entry.previousRank == null) {
@@ -92,82 +93,90 @@ export default async function YouTubeOfficialChartPage({
             }
 
             return (
-              <article
-                key={`${chart.snapshot.id}-${entry.rank}`}
-                className={`billboard-card ${entry.rank === 1 ? "billboard-card-no1" : ""}`}
-              >
-                <div className="billboard-row">
-                  <div className="billboard-rank-col">
-                    <span className="billboard-rank-num">{entry.rank}</span>
-                    {moveEl}
-                  </div>
-
-                  {entry.thumbnailUrl ? (
-                    <img
-                      src={entry.thumbnailUrl}
-                      alt={entry.title}
-                      className="billboard-art"
-                      style={isArtists ? { borderRadius: "50%" } : undefined}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div
-                      className="billboard-art-fallback"
-                      style={isArtists ? { borderRadius: "50%" } : undefined}
-                    >
-                      {entry.title.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-
-                  <div className="billboard-info">
-                    <div className="billboard-title">
-                      {entry.videoUrl ? (
-                        <a
-                          href={entry.videoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="editorial-link"
-                          style={{ color: "var(--ink)" }}
-                        >
-                          {entry.title}
-                        </a>
-                      ) : (
-                        entry.title
-                      )}
+              <React.Fragment key={`${chart.snapshot.id}-${entry.rank}`}>
+                <article
+                  className={`billboard-card ${entry.rank === 1 ? "billboard-card-no1" : ""}`}
+                >
+                  <div className="billboard-row">
+                    <div className="billboard-rank-col">
+                      <span className="billboard-rank-num">{entry.rank}</span>
+                      {moveEl}
                     </div>
 
-                    {!isArtists && (
-                      <div className="billboard-artist">
-                        {entry.artist}
-                        {entry.featuredArtists.length > 0
-                          ? ` feat. ${entry.featuredArtists.join(", ")}`
-                          : ""}
+                    {entry.thumbnailUrl ? (
+                      <img
+                        src={entry.thumbnailUrl}
+                        alt={entry.title}
+                        className="billboard-art"
+                        style={isArtists ? { borderRadius: "50%" } : undefined}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div
+                        className="billboard-art-fallback"
+                        style={isArtists ? { borderRadius: "50%" } : undefined}
+                      >
+                        {entry.title.slice(0, 2).toUpperCase()}
                       </div>
                     )}
 
-                    <div className="billboard-stats-inline">
-                      <span className="billboard-stat-item">
-                        <span>PREV</span>
-                        <strong>{entry.previousRank ?? "—"}</strong>
-                      </span>
-                      <span className="billboard-stat-item">
-                        <span>PEAK</span>
-                        <strong>{entry.peakRank}</strong>
-                      </span>
-                      <span className="billboard-stat-item">
-                        <span>{periodUnit}</span>
-                        <strong>{entry.periodsOnChart ?? 1}</strong>
-                      </span>
-                    </div>
-                  </div>
+                    <div className="billboard-info">
+                      <div className="billboard-title">
+                        {entry.videoUrl ? (
+                          <a
+                            href={entry.videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="editorial-link"
+                            style={{ color: "var(--ink)" }}
+                          >
+                            {entry.title}
+                          </a>
+                        ) : (
+                          entry.title
+                        )}
+                      </div>
 
-                  {viewsLabel && (
-                    <div className="billboard-actions-col">
-                      <span className="billboard-pts-badge">{viewsLabel}</span>
+                      {!isArtists && (
+                        <div className="billboard-artist">
+                          {entry.artist}
+                          {entry.featuredArtists.length > 0
+                            ? ` feat. ${entry.featuredArtists.join(", ")}`
+                            : ""}
+                        </div>
+                      )}
+
+                      <div className="billboard-stats-inline">
+                        <span className="billboard-stat-item">
+                          <span>PREV</span>
+                          <strong>{entry.previousRank ?? "—"}</strong>
+                        </span>
+                        <span className="billboard-stat-item">
+                          <span>PEAK</span>
+                          <strong>{entry.peakRank}</strong>
+                        </span>
+                        <span className="billboard-stat-item">
+                          <span>{periodUnit}</span>
+                          <strong>{entry.periodsOnChart ?? 1}</strong>
+                        </span>
+                      </div>
                     </div>
-                  )}
-                </div>
-              </article>
+
+                    {viewsLabel && (
+                      <div className="billboard-actions-col">
+                        <span className="billboard-pts-badge">{viewsLabel}</span>
+                      </div>
+                    )}
+                  </div>
+                </article>
+                {showAdAfter && (
+                  <AdSlot
+                    slotId={`yt-infeed-${idx + 1}`}
+                    label="Advertisement"
+                    variant="in-feed"
+                  />
+                )}
+              </React.Fragment>
             );
           })}
         </div>

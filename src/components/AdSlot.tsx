@@ -12,17 +12,19 @@ interface AdSlotProps {
   slotId: string;
   label?: string;
   format?: "horizontal" | "rectangle";
+  variant?: "default" | "in-feed";
 }
 
 /**
  * Non-intrusive manual Google AdSense placement.
- * - When NEXT_PUBLIC_ADSENSE_CLIENT_ID is set in Vercel env vars, renders a live Google AdSense unit.
- * - Otherwise renders a subtle, clean placeholder box so you can verify placement without disturbing readers.
+ * - "default": rounded card between homepage/page sections.
+ * - "in-feed": full-bleed edge-to-edge banner matching chart item rows (116px height).
  */
 export function AdSlot({
   slotId,
   label = "Advertisement",
   format = "horizontal",
+  variant = "default",
 }: AdSlotProps) {
   const clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "";
 
@@ -35,56 +37,32 @@ export function AdSlot({
     }
   }, [clientId, slotId]);
 
-  const minHeight = format === "horizontal" ? 90 : 250;
+  const isInFeed = variant === "in-feed";
+  const minHeight = isInFeed ? 100 : format === "horizontal" ? 90 : 250;
 
   return (
     <aside
       aria-label={label}
-      style={{
-        margin: "24px 0",
-        padding: "10px 14px",
-        borderRadius: 12,
-        background: "rgba(7, 21, 45, 0.025)",
-        border: "1px dashed rgba(7, 21, 45, 0.12)",
-        textAlign: "center",
-      }}
+      className={isInFeed ? "ad-slot-infeed" : "ad-slot-default"}
     >
-      <div
-        style={{
-          fontSize: "0.68rem",
-          fontWeight: 700,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          color: "var(--ink-muted)",
-          marginBottom: 6,
-        }}
-      >
-        {label}
-      </div>
+      <div className="ad-slot-inner">
+        <div className="ad-slot-label">{label}</div>
 
-      {clientId ? (
-        <ins
-          className="adsbygoogle"
-          style={{ display: "block", minHeight }}
-          data-ad-client={clientId}
-          data-ad-slot={slotId}
-          data-ad-format="auto"
-          data-full-width-responsive="true"
-        />
-      ) : (
-        <div
-          style={{
-            minHeight: format === "horizontal" ? 72 : 160,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "0.8rem",
-            color: "var(--ink-muted)",
-          }}
-        >
-          Google AdSense Slot ({slotId}) — Set NEXT_PUBLIC_ADSENSE_CLIENT_ID to activate
-        </div>
-      )}
+        {clientId ? (
+          <ins
+            className="adsbygoogle"
+            style={{ display: "block", minHeight }}
+            data-ad-client={clientId}
+            data-ad-slot={slotId}
+            data-ad-format="auto"
+            data-full-width-responsive="true"
+          />
+        ) : (
+          <div className="ad-slot-placeholder" style={{ minHeight }}>
+            Banner Ad Space ({slotId}) — 728×90 / 320×100
+          </div>
+        )}
+      </div>
     </aside>
   );
 }
