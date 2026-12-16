@@ -23,13 +23,22 @@ export function DspRegistryAdminPanel() {
     const res = await fetch("/api/admin/dsp-registry", { cache: "no-store" });
     if (!res.ok) return;
     const data = (await res.json()) as {
-      integrations: DspIntegrationRecord[];
-      editions: EditionRow[];
+      integrations?: DspIntegrationRecord[];
+      editions?: EditionRow[];
+      weeklyEditions?: EditionRow[];
+      monthlyEditions?: EditionRow[];
     };
-    setIntegrations(data.integrations);
-    setEditions(data.editions);
+    const list = Array.isArray(data.integrations) ? data.integrations : [];
+    const combinedEditions = Array.isArray(data.editions)
+      ? data.editions
+      : [
+          ...(Array.isArray(data.weeklyEditions) ? data.weeklyEditions : []),
+          ...(Array.isArray(data.monthlyEditions) ? data.monthlyEditions : []),
+        ];
+    setIntegrations(list);
+    setEditions(combinedEditions);
     const weights: Record<string, string> = {};
-    for (const d of data.integrations) {
+    for (const d of list) {
       weights[d.dsp_slug] = String(d.platform_weight);
     }
     setWeightEdits(weights);
