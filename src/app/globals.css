@@ -1279,7 +1279,7 @@ img {
 .billboard-chart-list {
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  gap: 0;
+  gap: 10px;
 }
 
 .billboard-card,
