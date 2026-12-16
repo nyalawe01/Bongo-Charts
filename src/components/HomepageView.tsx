@@ -229,66 +229,66 @@ export function HomepageView({ data }: HomepageProps) {
 
         <AdSlot slotId="homepage-banner-1" label="Advertisement" format="horizontal" />
 
-        {/* INDIVIDUAL DSP EXPLORER */}
+        {/* INDIVIDUAL DSP CHARTS (ALL REVEALED AT ONCE) */}
         {nav.enabledDsps.length > 0 && (
           <section className="section-block">
-            <div className="section-header-row">
+            <div className="section-header-row" style={{ marginBottom: 16 }}>
               <div>
                 <h2 className="section-heading">Individual DSP Charts</h2>
                 <p className="section-sub">
                   Verified platform-native rankings for Tanzania
                 </p>
               </div>
-              <div className="control-group">
-                {nav.enabledDsps.map((dsp) => (
-                  <button
-                    key={dsp.dsp_slug}
-                    type="button"
-                    className={`pill-btn ${selectedDspSlug === dsp.dsp_slug ? "active" : ""}`}
-                    onClick={() => setSelectedDspSlug(dsp.dsp_slug)}
-                  >
-                    <DspLogo slug={dsp.dsp_slug} size={15} />
-                    <span>{dsp.name}</span>
-                  </button>
-                ))}
-              </div>
             </div>
 
-            {activeDspPreview && (
-              <div className="panel" style={{ padding: 20 }}>
-                <div className="section-header-row" style={{ marginBottom: 12 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <DspLogo slug={activeDspPreview.dsp.dsp_slug} size={22} />
-                    <h3 className="section-heading" style={{ fontSize: "1.3rem" }}>
-                      {activeDspPreview.dsp.name} Top Songs
-                    </h3>
-                  </div>
-                  <Link
-                    href={`/charts/dsp/${activeDspPreview.dsp.route_slug}/songs?scope=${scope}`}
-                    className="editorial-link"
-                  >
-                    View Full {activeDspPreview.dsp.name} Chart →
-                  </Link>
-                </div>
+            <div className="featured-charts-grid">
+              {nav.enabledDsps.map((dsp) => {
+                const preview = dspPreviews[dsp.dsp_slug];
+                if (!preview) return null;
+                const fullHref =
+                  dsp.dsp_slug === "youtube"
+                    ? "/charts/youtube/songs"
+                    : `/charts/dsp/${dsp.route_slug}/songs?scope=${scope}`;
 
-                <div>
-                  {activeDspPreview.songs.slice(0, 5).map((entry) => (
-                    <div key={entry.id} className="featured-entry-row">
-                      <span className="featured-rank">{entry.rank}</span>
-                      {entry.artwork_url ? (
-                        <img src={entry.artwork_url} alt={entry.display_title} className="featured-art" loading="lazy" />
-                      ) : (
-                        <div className="featured-art" />
-                      )}
-                      <div className="featured-meta">
-                        <div className="featured-title">{entry.display_title}</div>
-                        <div className="featured-artist">{entry.display_artist}</div>
+                return (
+                  <div key={dsp.dsp_slug} className="featured-chart-card">
+                    <div className="section-header-row" style={{ marginBottom: 12 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <DspLogo slug={dsp.dsp_slug} size={20} />
+                        <h3 className="section-heading" style={{ fontSize: "1.3rem" }}>
+                          {dsp.name}
+                        </h3>
                       </div>
+                      <Link href={fullHref} className="editorial-link">
+                        Full Chart →
+                      </Link>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
+
+                    <div>
+                      {preview.songs.slice(0, 5).map((entry) => (
+                        <div key={entry.id} className="featured-entry-row">
+                          <span className="featured-rank">{entry.rank}</span>
+                          {entry.artwork_url ? (
+                            <img
+                              src={entry.artwork_url}
+                              alt={entry.display_title}
+                              className="featured-art"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="featured-art" />
+                          )}
+                          <div className="featured-meta">
+                            <div className="featured-title">{entry.display_title}</div>
+                            <div className="featured-artist">{entry.display_artist}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </section>
         )}
 

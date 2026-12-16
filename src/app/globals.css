@@ -1303,3 +1303,9 @@ img {
   margin-left: auto;
   margin-right: auto;
 }
+
+
+/* Ensure mobile drawer bottom links (Curator Studio) are always scrollable above mobile browser bars */
+.drawer-panel {
+  padding-bottom: 96px;
+}
