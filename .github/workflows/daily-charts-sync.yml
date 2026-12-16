@@ -1,0 +1,24 @@
+name: Daily Charts Sync (Tanzania Midnight + Every 5 Hours)
+
+on:
+  schedule:
+    # 00:00 EAT (saa sita usiku), 05:00 EAT, 10:00 EAT, 15:00 EAT, 20:00 EAT
+    # (EAT = UTC+3 => 21:00, 02:00, 07:00, 12:00, 17:00 UTC)
+    - cron: "0 21,2,7,12,17 * * *"
+  workflow_dispatch:
+
+jobs:
+  sync-daily-dsps:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Bongo Charts Daily DSP Sync (Apple Music, Shazam, All-DSP)
+        env:
+          APP_URL: ${{ secrets.BONGO_APP_URL || 'https://bongocharts.vercel.app' }}
+        run: |
+          echo "Syncing $APP_URL/api/sync ..."
+          HTTP_CODE=$(curl -sS -o sync_response.json -w "%{http_code}" -X POST "$APP_URL/api/sync")
+          echo "HTTP Status: $HTTP_CODE"
+          cat sync_response.json
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            exit 1
+          fi
