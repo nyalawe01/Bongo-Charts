@@ -16,7 +16,7 @@ import { AlbumTrackItem, fetchAlbumTracklistEnrichment, fetchArtistPhotoEnrichme
 import { DspScoreDetail } from "./pipeline";
 
 export type ChartScope = "tanzanian" | "all_tz";
-export type PeriodType = "weekly" | "monthly";
+export type PeriodType = "daily" | "weekly" | "monthly";
 
 export interface HydratedChartEntry {
   id: number;

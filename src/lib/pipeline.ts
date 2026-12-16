@@ -1268,14 +1268,19 @@ function parseJsonStringArray(raw: string | null | undefined): string[] {
  */
 export function recomputeChartsForWeek(
   db: DatabaseSync = getDb(),
-  trackingWeek = getTrackingWeekEndingThursday(new Date())
+  trackingWeek = getTrackingWeekEndingThursday(new Date()),
+  observedDate = new Date().toISOString().slice(0, 10)
 ): void {
+  recomputeChartEdition(db, "daily", observedDate);
   recomputeChartEdition(db, "weekly", trackingWeek);
   const monthKey = trackingWeek.slice(0, 7) || getMonthlyPeriodKey(new Date());
   recomputeChartEdition(db, "monthly", monthKey);
 }
 
 export function recomputeAllEditions(db: DatabaseSync = getDb()): void {
+  const days = db
+    .prepare("SELECT DISTINCT observed_date FROM dsp_observations ORDER BY observed_date ASC")
+    .all() as Array<{ observed_date: string }>;
   const weeks = db
     .prepare("SELECT DISTINCT tracking_week FROM dsp_observations ORDER BY tracking_week ASC")
     .all() as Array<{ tracking_week: string }>;
@@ -1283,6 +1288,10 @@ export function recomputeAllEditions(db: DatabaseSync = getDb()): void {
   if (weeks.length === 0) {
     recomputeChartsForWeek(db);
     return;
+  }
+
+  for (const d of days) {
+    recomputeChartEdition(db, "daily", d.observed_date);
   }
 
   const months = new Set<string>();
@@ -1297,7 +1306,7 @@ export function recomputeAllEditions(db: DatabaseSync = getDb()): void {
 
 export function recomputeChartEdition(
   db: DatabaseSync,
-  periodType: "weekly" | "monthly",
+  periodType: "daily" | "weekly" | "monthly",
   periodKey: string
 ): void {
   const now = new Date().toISOString();
@@ -1323,7 +1332,16 @@ export function recomputeChartEdition(
   const incSpotify = (cfgMap.get("spotify")?.include_in_aggregate ?? 1) === 1;
 
   const obsQuery =
-    periodType === "weekly"
+    periodType === "daily"
+      ? `SELECT o.*, m.canonical_id, m.status as mapping_status, m.entity_type
+         FROM dsp_observations o
+         INNER JOIN dsp_mappings m
+           ON m.dsp = o.dsp AND m.external_key = o.external_key
+         WHERE o.observed_date = ?
+           AND m.status != 'rejected'
+           AND m.canonical_id IS NOT NULL
+         ORDER BY o.fetched_at DESC`
+      : periodType === "weekly"
       ? `SELECT o.*, m.canonical_id, m.status as mapping_status, m.entity_type
          FROM dsp_observations o
          INNER JOIN dsp_mappings m

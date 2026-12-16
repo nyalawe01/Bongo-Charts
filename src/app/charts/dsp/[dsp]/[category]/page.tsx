@@ -50,7 +50,8 @@ export default async function IndividualDspChartRoute({
   }
 
   const sp = await searchParams;
-  const periodType: PeriodType = sp.period === "monthly" ? "monthly" : "weekly";
+  const periodType: PeriodType =
+    sp.period === "daily" ? "daily" : sp.period === "monthly" ? "monthly" : "weekly";
   const scope: ChartScope = sp.scope === "all_tz" ? "all_tz" : "tanzanian";
 
   const result = getDspChartPageData({
