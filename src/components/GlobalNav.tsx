@@ -47,10 +47,18 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
       key: dsp.dsp_slug,
       label: dsp.name,
       dspSlug: dsp.dsp_slug,
-      links: dsp.supported_categories.map((cat) => ({
-        label: CATEGORY_LABELS[cat],
-        href: `/charts/dsp/${dsp.route_slug}/${cat}`,
-      })),
+      links:
+        dsp.dsp_slug === "youtube"
+          ? [
+              { label: "Top 100 Songs (Weekly)", href: "/charts/youtube/songs" },
+              { label: "Top 50 Artists (Weekly)", href: "/charts/youtube/artists" },
+              { label: "Top 100 Music Videos (Daily)", href: "/charts/youtube/videos-daily" },
+              { label: "Top 100 Music Videos (Weekly)", href: "/charts/youtube/videos-weekly" },
+            ]
+          : dsp.supported_categories.map((cat) => ({
+              label: CATEGORY_LABELS[cat],
+              href: `/charts/dsp/${dsp.route_slug}/${cat}`,
+            })),
     })),
   ];
 

@@ -1,0 +1,71 @@
+name: YouTube Charts Tanzania Sync
+
+on:
+  schedule:
+    # Daily Top Music Videos (07:00 UTC = 10:00 AM EAT)
+    - cron: "0 7 * * *"
+    # Weekly Top Songs, Top Artists, Top Music Videos (Fridays 08:00 UTC = 11:00 AM EAT)
+    - cron: "0 8 * * 5"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Which YouTube Tanzania charts to sync"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - daily
+          - weekly
+      force:
+        description: "Force re-import even if reporting date already exists"
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  sync-youtube-charts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine target chart sources
+        id: targets
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            SCOPE="${{ github.event.inputs.scope }}"
+            FORCE="${{ github.event.inputs.force }}"
+          elif [ "${{ github.event.schedule }}" = "0 7 * * *" ]; then
+            SCOPE="daily"
+            FORCE="false"
+          else
+            SCOPE="weekly"
+            FORCE="false"
+          fi
+
+          if [ "$SCOPE" = "daily" ]; then
+            SOURCES='["youtube_videos_daily_tz"]'
+          elif [ "$SCOPE" = "weekly" ]; then
+            SOURCES='["youtube_videos_weekly_tz","youtube_songs_weekly_tz","youtube_artists_weekly_tz"]'
+          else
+            SOURCES='["youtube_videos_daily_tz","youtube_videos_weekly_tz","youtube_songs_weekly_tz","youtube_artists_weekly_tz"]'
+          fi
+
+          echo "sources=$SOURCES" >> $GITHUB_OUTPUT
+          echo "force=$FORCE" >> $GITHUB_OUTPUT
+
+      - name: Trigger Bongo Charts YouTube Ingestion API
+        env:
+          APP_URL: ${{ secrets.BONGO_APP_URL || 'https://bongocharts.vercel.app' }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          PAYLOAD="{\"sources\":${{ steps.targets.outputs.sources }},\"triggerType\":\"github_actions\",\"force\":${{ steps.targets.outputs.force }}}"
+          echo "Calling $APP_URL/api/ingest/youtube ..."
+          HTTP_CODE=$(curl -sS -o response.json -w "%{http_code}" \
+            -X POST "$APP_URL/api/ingest/youtube" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer $INGEST_SECRET" \
+            -d "$PAYLOAD")
+          echo "HTTP Status: $HTTP_CODE"
+          cat response.json
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            exit 1
+          fi

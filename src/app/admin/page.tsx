@@ -1,5 +1,6 @@
 import { AdminStudio } from "@/components/AdminStudio";
 import { DspRegistryAdminPanel } from "@/components/DspRegistryAdminPanel";
+import { YouTubeAdminPanel } from "@/components/YouTubeAdminPanel";
 import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
 import { hasSpotifyCredentials } from "@/lib/connectors/spotify";
@@ -20,6 +21,7 @@ export default function AdminPage() {
         latestEditionStatus={nav.latestEditionStatus}
       />
       <div style={{ flex: 1 }}>
+        <YouTubeAdminPanel />
         <DspRegistryAdminPanel />
         <AdminStudio
           hideMasthead
