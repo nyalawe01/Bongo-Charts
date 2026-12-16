@@ -150,6 +150,7 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
                       <Link
                         key={link.href}
                         href={link.href}
+                        onClick={() => setOpenDesktopKey(null)}
                         className={`mega-link ${pathname === link.href ? "active" : ""}`}
                       >
                         {link.label}
@@ -163,7 +164,14 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
         </nav>
 
         <div className="nav-right">
-          <Link href="/charts/all-dsp/songs" className="all-charts-cta">
+          <Link
+            href="/charts/all-dsp/songs"
+            onClick={() => {
+              setOpenDesktopKey(null);
+              setDrawerOpen(false);
+            }}
+            className="all-charts-cta"
+          >
             ALL CHARTS
           </Link>
         </div>
@@ -171,7 +179,15 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
 
       {/* Mobile & Quick-Access Hamburger Drawer with animated + -> x per DSP */}
       {drawerOpen && (
-        <div className="drawer-overlay" role="dialog" aria-modal="true" aria-label="Navigation menu">
+        <div
+          className="drawer-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDrawerOpen(false);
+          }}
+        >
           <div className="drawer-panel">
             {navGroups.map((group) => {
               const isOpen = openDrawerKey === group.key;
@@ -200,7 +216,12 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
                   {isOpen && (
                     <div className="drawer-sublist">
                       {group.links.map((link) => (
-                        <Link key={link.href} href={link.href} className="drawer-sublink">
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          onClick={() => setDrawerOpen(false)}
+                          className="drawer-sublink"
+                        >
                           {link.label}
                         </Link>
                       ))}
@@ -210,22 +231,26 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
               );
             })}
 
-            <Link href="/" className="drawer-row-link">
+            <Link href="/" onClick={() => setDrawerOpen(false)} className="drawer-row-link">
               <span>HOME</span>
               <span className="drawer-plus">→</span>
             </Link>
 
-            <Link href="/methodology" className="drawer-row-link">
+            <Link href="/methodology" onClick={() => setDrawerOpen(false)} className="drawer-row-link">
               <span>METHODOLOGY</span>
               <span className="drawer-plus">→</span>
             </Link>
 
-            <Link href="/about" className="drawer-row-link">
+            <Link href="/about" onClick={() => setDrawerOpen(false)} className="drawer-row-link">
               <span>ABOUT</span>
               <span className="drawer-plus">→</span>
             </Link>
 
-            <Link href="/admin" className="drawer-row-link drawer-curator-link">
+            <Link
+              href="/admin"
+              onClick={() => setDrawerOpen(false)}
+              className="drawer-row-link drawer-curator-link"
+            >
               <span>CURATOR STUDIO</span>
               <span className="drawer-plus">→</span>
             </Link>
