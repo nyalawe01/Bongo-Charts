@@ -845,6 +845,100 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
+    // B2. Ingest official Apple Music Tanzania RSS v2 Top 50 Songs & Top 25 Albums directly
+    const appleRssFetchedAt = new Date().toISOString();
+    for (let i = 0; i < appleRssSongs.length; i++) {
+      const item = appleRssSongs[i];
+      const externalKey = `apple_rss::songs::${item.id}`;
+      const { song, confidence, reason } = resolveSongCandidate(db, item.artistName, item.name, {
+        appleTrackId: item.id,
+        appleArtistId: item.artistId,
+        artworkUrl: item.artworkUrl,
+        releaseDate: item.releaseDate,
+      });
+      const mapRes = upsertDspMapping(db, {
+        dsp: "apple_music",
+        entityType: "song",
+        externalKey,
+        externalId: item.id,
+        externalTitle: item.name,
+        externalArtist: item.artistName,
+        externalUrl: item.url,
+        artworkUrl: item.artworkUrl,
+        canonicalId: song.id,
+        confidence,
+        reason,
+      });
+      if (mapRes.isNew) newMatchesQueued++;
+      insertObs.run(
+        observedDate,
+        trackingWeek,
+        "apple_music",
+        "songs",
+        externalKey,
+        i + 1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        item.artistName,
+        item.name,
+        item.artworkUrl,
+        item.url,
+        "https://rss.marketingtools.apple.com/api/v2/tz/music/most-played/50/songs.json",
+        "Official Apple Music Tanzania RSS v2",
+        appleRssFetchedAt
+      );
+      itemsIngested++;
+    }
+
+    for (let i = 0; i < appleRssAlbums.length; i++) {
+      const item = appleRssAlbums[i];
+      const externalKey = `apple_rss::albums::${item.id}`;
+      const { album, confidence, reason } = resolveAlbumCandidate(db, item.artistName, item.name, {
+        appleCollectionId: item.id,
+        appleArtistId: item.artistId,
+        artworkUrl: item.artworkUrl,
+        releaseDate: item.releaseDate,
+      });
+      const mapRes = upsertDspMapping(db, {
+        dsp: "apple_music",
+        entityType: "album",
+        externalKey,
+        externalId: item.id,
+        externalTitle: item.name,
+        externalArtist: item.artistName,
+        externalUrl: item.url,
+        artworkUrl: item.artworkUrl,
+        canonicalId: album.id,
+        confidence,
+        reason,
+      });
+      if (mapRes.isNew) newMatchesQueued++;
+      insertObs.run(
+        observedDate,
+        trackingWeek,
+        "apple_music",
+        "albums",
+        externalKey,
+        i + 1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        item.artistName,
+        item.name,
+        item.artworkUrl,
+        item.url,
+        "https://rss.marketingtools.apple.com/api/v2/tz/music/most-played/25/albums.json",
+        "Official Apple Music Tanzania RSS v2",
+        appleRssFetchedAt
+      );
+      itemsIngested++;
+    }
+
     for (const chart of kworbCharts) {
       const fetchedAt = new Date().toISOString();
       for (const row of chart.rows) {
