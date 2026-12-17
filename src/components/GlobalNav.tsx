@@ -58,10 +58,10 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
             ]
           : dsp.dsp_slug === "apple_music"
           ? [
-              { label: "Top 100 Songs (Daily)", href: "/charts/dsp/apple-music/songs?period=daily" },
-              { label: "Top 100 Songs (Weekly)", href: "/charts/dsp/apple-music/songs?period=weekly" },
-              { label: "Top 50 Albums / EPs (Daily)", href: "/charts/dsp/apple-music/albums?period=daily" },
-              { label: "Top 50 Albums / EPs (Weekly)", href: "/charts/dsp/apple-music/albums?period=weekly" },
+              { label: "Top 50 Songs (Daily)", href: "/charts/dsp/apple-music/songs?period=daily" },
+              { label: "Top 50 Songs (Weekly)", href: "/charts/dsp/apple-music/songs?period=weekly" },
+              { label: "Top 25 Albums / EPs (Daily)", href: "/charts/dsp/apple-music/albums?period=daily" },
+              { label: "Top 25 Albums / EPs (Weekly)", href: "/charts/dsp/apple-music/albums?period=weekly" },
               { label: "Top 50 Artists (Weekly)", href: "/charts/dsp/apple-music/artists?period=weekly" },
             ]
           : dsp.dsp_slug === "shazam"

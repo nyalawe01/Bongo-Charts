@@ -96,27 +96,12 @@ export function HomepageView({ data }: HomepageProps) {
           </div>
         </section>
 
-        {/* SCOPE FILTER */}
         <div className="section-header-row" style={{ marginBottom: 20 }}>
           <div>
-            <h2 className="section-heading">All-DSP Flagship Charts</h2>
+            <h2 className="section-heading">Bongo Charts Flagship Rankings</h2>
             <p className="section-sub">
-              Aggregate rankings across verified Tanzania streaming platforms
+              Tanzanian artists ranked across verified official digital platforms
             </p>
-          </div>
-          <div className="control-group">
-            <Link
-              href="/?scope=tanzanian"
-              className={`pill-btn ${scope === "tanzanian" ? "active" : ""}`}
-            >
-              Tanzanian Only
-            </Link>
-            <Link
-              href="/?scope=all_tz"
-              className={`pill-btn ${scope === "all_tz" ? "active" : ""}`}
-            >
-              All in TZ
-            </Link>
           </div>
         </div>
 

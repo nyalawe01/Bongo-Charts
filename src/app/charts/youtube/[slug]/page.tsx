@@ -53,6 +53,29 @@ export default async function YouTubeOfficialChartPage({
   const isArtists = chart.source.chartType === "artists";
   const periodUnit = chart.source.period === "daily" ? "DAYS" : "WEEKS";
 
+  // Filter strictly to Tanzanian artists
+  const { getDb } = await import("@/lib/db");
+  const { normalizeArtistName } = await import("@/lib/normalize");
+  const db = getDb();
+  const tzRows = db
+    .prepare("SELECT normalized_name FROM artists WHERE is_tanzanian = 1")
+    .all() as Array<{ normalized_name: string }>;
+  const tzSet = new Set(tzRows.map((r) => r.normalized_name));
+
+  const tzEntries = chart.entries
+    .filter((entry) => {
+      const candidates = [entry.artist, ...entry.featuredArtists].map((a) =>
+        normalizeArtistName(a)
+      );
+      return candidates.some(
+        (c) => tzSet.has(c) || /\btz$/i.test(c) || c.includes("tanzania")
+      );
+    })
+    .map((entry, i) => ({
+      ...entry,
+      rank: i + 1,
+    }));
+
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
@@ -75,11 +98,11 @@ export default async function YouTubeOfficialChartPage({
         </section>
 
         <div className="billboard-chart-list">
-          {chart.entries.map((entry, idx) => {
+          {tzEntries.map((entry, idx) => {
             const delta =
               entry.previousRank != null ? entry.previousRank - entry.rank : null;
             const viewsLabel = formatViews(entry.views);
-            const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < chart.entries.length;
+            const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < tzEntries.length;
 
             let moveEl: React.ReactNode;
             if (entry.previousRank == null) {

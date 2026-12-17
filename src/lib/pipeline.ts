@@ -834,8 +834,6 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
       }
     }
 
-    // C. Scrape verified Tanzania DSP charts via Kworb.net
-    const kworbCharts = await fetchAllKworbTanzaniaCharts();
     const insertObs = db.prepare(`
       INSERT OR REPLACE INTO dsp_observations (
         observed_date, tracking_week, dsp, chart_kind, external_key,
@@ -939,143 +937,9 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
       itemsIngested++;
     }
 
-    for (const chart of kworbCharts) {
-      const fetchedAt = new Date().toISOString();
-      for (const row of chart.rows) {
-        const normKey =
-          chart.chartKind === "albums"
-            ? `${normalizeArtistName(row.rawArtist)}::${normalizeAlbumTitle(row.rawTitle)}`
-            : `${normalizeArtistName(row.rawArtist)}::${normalizeTitle(row.rawTitle)}`;
-        const externalKey = `${chart.dsp}::${chart.chartKind}::${normKey}`;
-
-        if (chart.chartKind === "songs") {
-          const rssMeta =
-            chart.dsp === "apple_music"
-              ? appleSongMetaMap.get(normKey) ??
-                appleSongMetaMap.get(`title::${normalizeTitle(row.rawTitle)}`)
-              : appleSongMetaMap.get(normKey);
-
-          const { song, confidence, reason } = resolveSongCandidate(
-            db,
-            row.rawArtist,
-            row.rawTitle,
-            {
-              appleTrackId: chart.dsp === "apple_music" ? rssMeta?.id : undefined,
-              appleArtistId: rssMeta?.artistId,
-              artworkUrl: rssMeta?.artworkUrl,
-              releaseDate: rssMeta?.releaseDate,
-            }
-          );
-
-          const mapRes = upsertDspMapping(db, {
-            dsp: chart.dsp,
-            entityType: "song",
-            externalKey,
-            externalId: rssMeta?.id ?? null,
-            externalTitle: row.rawTitle,
-            externalArtist: row.rawArtist,
-            externalUrl: rssMeta?.url ?? chart.sourceUrl,
-            artworkUrl: rssMeta?.artworkUrl ?? song.artwork_url,
-            canonicalId: song.id,
-            confidence,
-            reason,
-          });
-          if (mapRes.isNew) newMatchesQueued++;
-
-          insertObs.run(
-            observedDate,
-            trackingWeek,
-            chart.dsp,
-            "songs",
-            externalKey,
-            row.rank,
-            row.movement,
-            row.metricValue ?? null,
-            row.metricDelta ?? null,
-            row.upstreamPeak ?? null,
-            row.upstreamWeeks ?? null,
-            row.rawArtist,
-            row.rawTitle,
-            rssMeta?.artworkUrl ?? song.artwork_url ?? null,
-            rssMeta?.url ?? null,
-            chart.sourceUrl,
-            chart.inPageNote,
-            fetchedAt
-          );
-          itemsIngested++;
-        } else {
-          const rssMeta =
-            appleAlbumMetaMap.get(normKey) ??
-            appleAlbumMetaMap.get(`title::${normalizeAlbumTitle(row.rawTitle)}`);
-
-          const { album, confidence, reason } = resolveAlbumCandidate(
-            db,
-            row.rawArtist,
-            row.rawTitle,
-            {
-              appleCollectionId: rssMeta?.id,
-              appleArtistId: rssMeta?.artistId,
-              artworkUrl: rssMeta?.artworkUrl,
-              releaseDate: rssMeta?.releaseDate,
-            }
-          );
-
-          const mapRes = upsertDspMapping(db, {
-            dsp: chart.dsp,
-            entityType: "album",
-            externalKey,
-            externalId: rssMeta?.id ?? null,
-            externalTitle: row.rawTitle,
-            externalArtist: row.rawArtist,
-            externalUrl: rssMeta?.url ?? chart.sourceUrl,
-            artworkUrl: rssMeta?.artworkUrl ?? album.artwork_url,
-            canonicalId: album.id,
-            confidence,
-            reason,
-          });
-          if (mapRes.isNew) newMatchesQueued++;
-
-          insertObs.run(
-            observedDate,
-            trackingWeek,
-            chart.dsp,
-            "albums",
-            externalKey,
-            row.rank,
-            row.movement,
-            null,
-            null,
-            null,
-            null,
-            row.rawArtist,
-            row.rawTitle,
-            rssMeta?.artworkUrl ?? album.artwork_url ?? null,
-            rssMeta?.url ?? null,
-            chart.sourceUrl,
-            chart.inPageNote,
-            fetchedAt
-          );
-          itemsIngested++;
-        }
-      }
-
-      const registrySlug =
-        chart.dsp === "youtube_trending" || chart.dsp === "youtube_weekly"
-          ? "youtube"
-          : chart.dsp;
-      db.prepare(
-        "UPDATE dsp_integrations SET status = 'operational', last_sync_at = ?, error_status = NULL WHERE dsp_slug = ?"
-      ).run(fetchedAt, registrySlug);
-
-      sources.push({
-        name: chart.inPageNote || `${chart.dsp} (${chart.chartKind})`,
-        count: chart.rows.length,
-        note: chart.lastModifiedHeader
-          ? `Server Last-Modified: ${chart.lastModifiedHeader}`
-          : "Fetched live",
-        isStaleWarning: chart.isStaleWarning,
-      });
-    }
+    db.prepare("UPDATE dsp_integrations SET status = 'operational', last_sync_at = ?, error_status = NULL WHERE dsp_slug = 'apple_music'").run(appleRssFetchedAt);
+    sources.push({ name: "Official Apple Music Tanzania RSS v2 (Top 50 Songs)", count: appleRssSongs.length, note: "Fetched directly from Apple", isStaleWarning: false });
+    sources.push({ name: "Official Apple Music Tanzania RSS v2 (Top 25 Albums)", count: appleRssAlbums.length, note: "Fetched directly from Apple", isStaleWarning: false });
 
     // D. Optional YouTube Data API v3 live TZ Most Popular Music Videos
     if (hasYouTubeApiKey()) {

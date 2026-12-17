@@ -185,23 +185,9 @@ export function ChartTablePage({
               : `Week of ${formatChartDate(edition.publication_date)}`}
           </div>
 
-          {/* Scope Row */}
-          <div className="chart-controls-bar" style={{ justifyContent: "center" }}>
-            <div className="control-group">
-              <Link
-                href={buildUrl({ scope: "tanzanian" })}
-                className={`pill-btn ${scope === "tanzanian" ? "active" : ""}`}
-              >
-                Tanzanian Only
-              </Link>
-              <Link
-                href={buildUrl({ scope: "all_tz" })}
-                className={`pill-btn ${scope === "all_tz" ? "active" : ""}`}
-              >
-                All in TZ
-              </Link>
-
-              {availableEditions.length > 1 && (
+          {availableEditions.length > 1 && (
+            <div className="chart-controls-bar" style={{ justifyContent: "center" }}>
+              <div className="control-group">
                 <select
                   aria-label="Select chart edition"
                   className="editorial-input"
@@ -214,9 +200,9 @@ export function ChartTablePage({
                     </option>
                   ))}
                 </select>
-              )}
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
         {/* Billboard-Style Chart List (Zero Horizontal Scroll) */}
