@@ -257,7 +257,7 @@ export async function fetchSerpApiYouTubeChart(
         chartType: def.chartType,
         period: def.period,
         reportingDate,
-        entries: def.chartType === "artists" ? entries.slice(0, 50) : entries.slice(0, 100),
+        entries: entries.slice(0, 100),
         warnings,
         responseMetadata: {
           chart_information: chartInfo,

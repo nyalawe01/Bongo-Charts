@@ -24,16 +24,28 @@ export function upgradeAppleArtwork(url?: string | null): string | null {
 export async function fetchAppleTanzaniaRss(
   kind: "songs" | "albums"
 ): Promise<AppleRssItem[]> {
-  const limit = kind === "albums" ? 25 : 50;
-  const url = `https://rss.marketingtools.apple.com/api/v2/tz/music/most-played/${limit}/${kind}.json`;
+  const limits = kind === "albums" ? [50, 25] : [100, 50];
+  let res: Response | null = null;
+  for (const limit of limits) {
+    const url = `https://rss.marketingtools.apple.com/api/v2/tz/music/most-played/${limit}/${kind}.json`;
+    try {
+      const attempt = await fetch(url, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(15000),
+        cache: "no-store",
+      });
+      if (attempt.ok) {
+        res = attempt;
+        break;
+      }
+    } catch {
+      // try smaller fallback limit
+    }
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0" },
-      signal: controller.signal,
-      cache: "no-store",
-    });
+    if (!res) return [];
     clearTimeout(timer);
     if (!res.ok) return [];
     const data = (await res.json()) as {
