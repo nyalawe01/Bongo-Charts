@@ -1340,7 +1340,7 @@ export function recomputeChartEdition(
          WHERE o.observed_date = ?
            AND m.status != 'rejected'
            AND m.canonical_id IS NOT NULL
-         ORDER BY CASE WHEN o.external_key LIKE 'apple_rss::%' THEN 0 ELSE 1 END ASC, o.fetched_at DESC`
+         ORDER BY CASE WHEN o.source_url LIKE '%rss.marketingtools.apple.com%' THEN 0 ELSE 1 END ASC, o.fetched_at DESC`
       : periodType === "weekly"
       ? `SELECT o.*, m.canonical_id, m.status as mapping_status, m.entity_type
          FROM dsp_observations o
@@ -1381,8 +1381,8 @@ export function recomputeChartEdition(
     const prev = dedupedByKey.get(k);
     if (!prev) {
       dedupedByKey.set(k, row);
-    } else if (row.rank && (!prev.rank || row.rank < prev.rank)) {
-      // For monthly aggregation, best peak rank achieved in the month represents the track's standing
+    } else if (periodType !== "daily" && row.rank && (!prev.rank || row.rank < prev.rank)) {
+      // For weekly/monthly aggregation, best peak rank achieved in the period represents standing
       dedupedByKey.set(k, row);
     }
   }
