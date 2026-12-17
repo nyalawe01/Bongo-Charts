@@ -295,10 +295,10 @@ function initSchema(db: DatabaseSync): void {
       total_points REAL NOT NULL,
       dsp_breakdown_json TEXT NOT NULL DEFAULT '{}',
       computed_at TEXT NOT NULL,
-      UNIQUE(tracking_week, chart_slug, scope, rank)
+      UNIQUE(period_type, tracking_week, chart_slug, scope, rank)
     );
 
-    CREATE INDEX IF NOT EXISTS idx_chart_lookup ON chart_entries(tracking_week, chart_slug, scope);
+    CREATE INDEX IF NOT EXISTS idx_chart_lookup ON chart_entries(period_type, tracking_week, chart_slug, scope);
 
     CREATE TABLE IF NOT EXISTS sync_runs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
