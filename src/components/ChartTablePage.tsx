@@ -185,27 +185,9 @@ export function ChartTablePage({
               : `Week of ${formatChartDate(edition.publication_date)}`}
           </div>
 
-          {/* Scope & Version Row */}
+          {/* Scope Row */}
           <div className="chart-controls-bar" style={{ justifyContent: "center" }}>
             <div className="control-group">
-              <Link
-                href={buildUrl({ period: "daily" })}
-                className={`pill-btn ${periodType === "daily" ? "active" : ""}`}
-              >
-                Daily
-              </Link>
-              <Link
-                href={buildUrl({ period: "weekly" })}
-                className={`pill-btn ${periodType === "weekly" ? "active" : ""}`}
-              >
-                Weekly
-              </Link>
-              <Link
-                href={buildUrl({ period: "monthly" })}
-                className={`pill-btn ${periodType === "monthly" ? "active" : ""}`}
-              >
-                Monthly
-              </Link>
               <Link
                 href={buildUrl({ scope: "tanzanian" })}
                 className={`pill-btn ${scope === "tanzanian" ? "active" : ""}`}

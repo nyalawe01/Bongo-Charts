@@ -1340,7 +1340,7 @@ export function recomputeChartEdition(
          WHERE o.observed_date = ?
            AND m.status != 'rejected'
            AND m.canonical_id IS NOT NULL
-         ORDER BY o.fetched_at DESC`
+         ORDER BY CASE WHEN o.external_key LIKE 'apple_rss::%' THEN 0 ELSE 1 END ASC, o.fetched_at DESC`
       : periodType === "weekly"
       ? `SELECT o.*, m.canonical_id, m.status as mapping_status, m.entity_type
          FROM dsp_observations o
