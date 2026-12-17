@@ -53,29 +53,6 @@ export default async function YouTubeOfficialChartPage({
   const isArtists = chart.source.chartType === "artists";
   const periodUnit = chart.source.period === "daily" ? "DAYS" : "WEEKS";
 
-  // Filter strictly to Tanzanian artists
-  const { getDb } = await import("@/lib/db");
-  const { normalizeArtistName } = await import("@/lib/normalize");
-  const db = getDb();
-  const tzRows = db
-    .prepare("SELECT normalized_name FROM artists WHERE is_tanzanian = 1")
-    .all() as Array<{ normalized_name: string }>;
-  const tzSet = new Set(tzRows.map((r) => r.normalized_name));
-
-  const tzEntries = chart.entries
-    .filter((entry) => {
-      const candidates = [entry.artist, ...entry.featuredArtists].map((a) =>
-        normalizeArtistName(a)
-      );
-      return candidates.some(
-        (c) => tzSet.has(c) || /\btz$/i.test(c) || c.includes("tanzania")
-      );
-    })
-    .map((entry, i) => ({
-      ...entry,
-      rank: i + 1,
-    }));
-
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
@@ -98,19 +75,21 @@ export default async function YouTubeOfficialChartPage({
         </section>
 
         <div className="billboard-chart-list">
-          {tzEntries.map((entry, idx) => {
-            const delta =
-              entry.previousRank != null ? entry.previousRank - entry.rank : null;
+          {chart.entries.map((entry, idx) => {
             const viewsLabel = formatViews(entry.views);
-            const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < tzEntries.length;
+            const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < chart.entries.length;
 
             let moveEl: React.ReactNode;
-            if (entry.previousRank == null) {
+            if (entry.movementType === "inaugural") {
+              moveEl = <span className="billboard-move">—</span>;
+            } else if (entry.movementType === "new") {
               moveEl = <span className="billboard-move new">NEW</span>;
-            } else if (delta != null && delta > 0) {
-              moveEl = <span className="billboard-move up">↑ {delta}</span>;
-            } else if (delta != null && delta < 0) {
-              moveEl = <span className="billboard-move down">↓ {Math.abs(delta)}</span>;
+            } else if (entry.movementType === "re-entry") {
+              moveEl = <span className="billboard-move reentry">RE-ENTRY</span>;
+            } else if (entry.movementType === "up" && entry.movementDelta) {
+              moveEl = <span className="billboard-move up">↑ {entry.movementDelta}</span>;
+            } else if (entry.movementType === "down" && entry.movementDelta) {
+              moveEl = <span className="billboard-move down">↓ {Math.abs(entry.movementDelta)}</span>;
             } else {
               moveEl = <span className="billboard-move same">→</span>;
             }

@@ -378,48 +378,144 @@ export function getYouTubeAdminStatus() {
 
 export function getPublishedYouTubeChart(sourceKey: YouTubeSourceKey) {
   const db = getDb();
-  const snapshot = db
+  const snapshots = db
     .prepare(
       `SELECT * FROM youtube_chart_snapshots
        WHERE source_key = ? AND is_published = 1
-       ORDER BY imported_at DESC
-       LIMIT 1`
+       ORDER BY reporting_date ASC, imported_at ASC`
     )
-    .get(sourceKey) as Record<string, unknown> | undefined;
+    .all(sourceKey) as Array<Record<string, unknown>>;
 
-  if (!snapshot) return null;
+  if (snapshots.length === 0) return null;
 
-  const entries = db
-    .prepare(
-      `SELECT * FROM youtube_chart_entries
-       WHERE snapshot_id = ?
-       ORDER BY rank ASC`
-    )
-    .all(String(snapshot.id)) as Array<Record<string, unknown>>;
+  const tzRows = db
+    .prepare("SELECT normalized_name FROM artists WHERE is_tanzanian = 1")
+    .all() as Array<{ normalized_name: string }>;
+  const tzSet = new Set(tzRows.map((r) => r.normalized_name));
+
+  const isTzEntry = (artist: string, featured: string[]) => {
+    const candidates = [artist, ...featured].map((a) => normalizeArtistName(a));
+    return candidates.some(
+      (c) => tzSet.has(c) || /\btz$/i.test(c) || c.includes("tanzania")
+    );
+  };
+
+  // Track TZ-only history across all published snapshots chronologically
+  const historyByEntity = new Map<
+    string,
+    { bestRank: number; firstDate: string; lastSnapshotIdx: number; lastRank: number; appearances: number }
+  >();
+
+  let latestEntries: Array<{
+    rank: number;
+    previousRank: number | null;
+    movementType: "inaugural" | "new" | "re-entry" | "up" | "down" | "same";
+    movementDelta: number | null;
+    title: string;
+    artist: string;
+    featuredArtists: string[];
+    videoId: string | null;
+    videoUrl: string | null;
+    views: number | null;
+    viewsChangePct: number | null;
+    periodsOnChart: number | null;
+    peakRank: number;
+    firstEntryDate: string;
+    thumbnailUrl: string | null;
+  }> = [];
+
+  const hasPriorSnapshot = snapshots.length > 1;
+
+  for (let sIdx = 0; sIdx < snapshots.length; sIdx++) {
+    const snap = snapshots[sIdx];
+    const reportingDate = String(snap.reporting_date);
+    const rawEntries = db
+      .prepare(
+        `SELECT * FROM youtube_chart_entries
+         WHERE snapshot_id = ?
+         ORDER BY rank ASC`
+      )
+      .all(String(snap.id)) as Array<Record<string, unknown>>;
+
+    const tzFiltered = rawEntries.filter((e) => {
+      const featured = JSON.parse(String(e.featured_artists_json || "[]")) as string[];
+      return isTzEntry(String(e.artist), featured);
+    });
+
+    const computed = tzFiltered.map((e, idx) => {
+      const tzRank = idx + 1;
+      const featured = JSON.parse(String(e.featured_artists_json || "[]")) as string[];
+      const title = String(e.title);
+      const artist = String(e.artist);
+      const videoId = e.video_id ? String(e.video_id) : null;
+      const kgmid = e.kgmid ? String(e.kgmid) : null;
+      const entityKey =
+        videoId || kgmid || `${normalizeArtistName(artist)}::${normalizeTitle(title)}`;
+
+      const prevHist = historyByEntity.get(entityKey);
+      const wasInImmediatePrior = prevHist != null && prevHist.lastSnapshotIdx === sIdx - 1;
+      const tzPreviousRank = wasInImmediatePrior ? prevHist.lastRank : null;
+      const tzPeakRank = prevHist ? Math.min(prevHist.bestRank, tzRank) : tzRank;
+      const firstEntryDate = prevHist ? prevHist.firstDate : reportingDate;
+      const appearances = prevHist ? prevHist.appearances + 1 : 1;
+
+      let movementType: "inaugural" | "new" | "re-entry" | "up" | "down" | "same" = "inaugural";
+      let movementDelta: number | null = null;
+      if (hasPriorSnapshot && sIdx > 0) {
+        if (!prevHist) {
+          movementType = "new";
+        } else if (!wasInImmediatePrior) {
+          movementType = "re-entry";
+        } else {
+          movementDelta = prevHist.lastRank - tzRank;
+          movementType = movementDelta > 0 ? "up" : movementDelta < 0 ? "down" : "same";
+        }
+      }
+
+      historyByEntity.set(entityKey, {
+        bestRank: tzPeakRank,
+        firstDate: firstEntryDate,
+        lastSnapshotIdx: sIdx,
+        lastRank: tzRank,
+        appearances,
+      });
+
+      return {
+        rank: tzRank,
+        previousRank: tzPreviousRank,
+        movementType,
+        movementDelta,
+        title,
+        artist,
+        featuredArtists: featured,
+        videoId,
+        videoUrl: e.video_url ? String(e.video_url) : null,
+        views: e.views != null ? Number(e.views) : null,
+        viewsChangePct: e.views_change_pct != null ? Number(e.views_change_pct) : null,
+        periodsOnChart: e.periods_on_chart != null ? Number(e.periods_on_chart) : appearances,
+        peakRank: tzPeakRank,
+        firstEntryDate,
+        thumbnailUrl: e.thumbnail_url ? String(e.thumbnail_url) : null,
+      };
+    });
+
+    if (sIdx === snapshots.length - 1) {
+      latestEntries = computed;
+    }
+  }
+
+  const latestSnap = snapshots[snapshots.length - 1];
 
   return {
     source: YOUTUBE_TZ_SOURCES[sourceKey],
     snapshot: {
-      id: String(snapshot.id),
-      reportingDate: String(snapshot.reporting_date),
-      importedAt: String(snapshot.imported_at),
-      entryCount: Number(snapshot.entry_count),
+      id: String(latestSnap.id),
+      reportingDate: String(latestSnap.reporting_date),
+      importedAt: String(latestSnap.imported_at),
+      entryCount: latestEntries.length,
+      hasPriorSnapshot,
     },
-    entries: entries.map((e) => ({
-      rank: Number(e.rank),
-      previousRank: e.previous_rank != null ? Number(e.previous_rank) : null,
-      title: String(e.title),
-      artist: String(e.artist),
-      featuredArtists: JSON.parse(String(e.featured_artists_json || "[]")) as string[],
-      videoId: e.video_id ? String(e.video_id) : null,
-      videoUrl: e.video_url ? String(e.video_url) : null,
-      views: e.views != null ? Number(e.views) : null,
-      viewsChangePct: e.views_change_pct != null ? Number(e.views_change_pct) : null,
-      periodsOnChart: e.periods_on_chart != null ? Number(e.periods_on_chart) : null,
-      peakRank: e.peak_rank != null ? Number(e.peak_rank) : Number(e.rank),
-      firstEntryDate: e.first_entry_date ? String(e.first_entry_date) : String(snapshot.reporting_date),
-      thumbnailUrl: e.thumbnail_url ? String(e.thumbnail_url) : null,
-    })),
+    entries: latestEntries,
   };
 }
 
