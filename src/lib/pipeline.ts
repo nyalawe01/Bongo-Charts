@@ -1596,7 +1596,7 @@ export function recomputeChartEdition(
     chartSlug: string,
     scope: "tanzanian" | "all_tz",
     entityType: "song" | "album" | "artist",
-    maxLimit: 100 | 50,
+    maxLimit: 100 | 50 | 25,
     items: Array<{
       canonicalId: string;
       primaryArtistId: string | null;
@@ -1765,8 +1765,8 @@ export function recomputeChartEdition(
       .filter((c) => c.totalPoints > 0)
       .sort((a, b) => b.totalPoints - a.totalPoints || b.dspCount - a.dspCount);
 
-    saveChart("all_dsp_songs", scope, "song", 100, allDspSongs);
-    saveChart("overall_songs", scope, "song", 100, allDspSongs);
+    saveChart("all_dsp_songs", scope, "song", 50, allDspSongs);
+    saveChart("overall_songs", scope, "song", 50, allDspSongs);
 
     // Individual DSP Song Charts (Top 100)
     const appleSongs = songCandidates
@@ -1781,7 +1781,7 @@ export function recomputeChartEdition(
         dspCount: 1,
         totalPoints: (c.breakdown as DspScoreDetail).apple_music?.normPoints ?? 0,
       }));
-    saveChart("apple_music_songs", scope, "song", 100, appleSongs);
+    saveChart("apple_music_songs", scope, "song", 50, appleSongs);
 
     const ytRaw = songCandidates.filter((c) => Boolean((c.breakdown as DspScoreDetail).youtube));
     const ytWithViews = ytRaw.filter(
@@ -1815,7 +1815,7 @@ export function recomputeChartEdition(
         dspCount: 1,
         totalPoints: (c.breakdown as DspScoreDetail).youtube?.normPoints ?? 0,
       }));
-    saveChart("youtube_songs", scope, "song", 100, ytSongs);
+    saveChart("youtube_songs", scope, "song", 50, ytSongs);
 
     const shazamSongs = songCandidates
       .filter((c) => Boolean((c.breakdown as DspScoreDetail).shazam))
@@ -1829,7 +1829,7 @@ export function recomputeChartEdition(
         dspCount: 1,
         totalPoints: (c.breakdown as DspScoreDetail).shazam?.normPoints ?? 0,
       }));
-    saveChart("shazam_songs", scope, "song", 100, shazamSongs);
+    saveChart("shazam_songs", scope, "song", 50, shazamSongs);
 
     const spSongs = songCandidates
       .filter((c) => Boolean((c.breakdown as DspScoreDetail).spotify))
@@ -1844,7 +1844,7 @@ export function recomputeChartEdition(
         totalPoints: (c.breakdown as DspScoreDetail).spotify?.normPoints ?? 0,
       }));
     if (spSongs.length > 0) {
-      saveChart("spotify_songs", scope, "song", 100, spSongs);
+      saveChart("spotify_songs", scope, "song", 50, spSongs);
     }
 
     // --- B. ALBUMS / EPs (Top 50) ---
@@ -2092,16 +2092,16 @@ export function recomputeChartEdition(
     };
 
     const allDspArtists = buildArtistChart("all_dsp");
-    saveChart("all_dsp_artists", scope, "artist", 50, allDspArtists);
-    saveChart("overall_artists", scope, "artist", 50, allDspArtists);
+    saveChart("all_dsp_artists", scope, "artist", 25, allDspArtists);
+    saveChart("overall_artists", scope, "artist", 25, allDspArtists);
 
-    saveChart("apple_music_artists", scope, "artist", 50, buildArtistChart("apple_music"));
-    saveChart("youtube_artists", scope, "artist", 50, buildArtistChart("youtube"));
-    saveChart("shazam_artists", scope, "artist", 50, buildArtistChart("shazam"));
+    saveChart("apple_music_artists", scope, "artist", 25, buildArtistChart("apple_music"));
+    saveChart("youtube_artists", scope, "artist", 25, buildArtistChart("youtube"));
+    saveChart("shazam_artists", scope, "artist", 25, buildArtistChart("shazam"));
 
     const spArtists = buildArtistChart("spotify");
     if (spArtists.length > 0) {
-      saveChart("spotify_artists", scope, "artist", 50, spArtists);
+      saveChart("spotify_artists", scope, "artist", 25, spArtists);
     }
   }
 }

@@ -38,10 +38,10 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
       key: "overall",
       label: "Bongo Charts",
       links: [
-        { label: "Bongo Top 100 Songs (Daily)", href: "/charts/all-dsp/songs?period=daily" },
-        { label: "Bongo Top 100 Songs (Weekly)", href: "/charts/all-dsp/songs?period=weekly" },
+        { label: "Bongo Top 50 Songs (Daily)", href: "/charts/all-dsp/songs?period=daily" },
+        { label: "Bongo Top 50 Songs (Weekly)", href: "/charts/all-dsp/songs?period=weekly" },
         { label: "Bongo Top 50 Albums / EPs (Weekly)", href: "/charts/all-dsp/albums?period=weekly" },
-        { label: "Bongo Top 50 Artists (Weekly)", href: "/charts/all-dsp/artists?period=weekly" },
+        { label: "Bongo Top 25 Artists (Weekly)", href: "/charts/all-dsp/artists?period=weekly" },
       ],
     },
     ...enabledDsps.map((dsp) => ({
@@ -51,10 +51,10 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
       links:
         dsp.dsp_slug === "youtube"
           ? [
-              { label: "Top 100 Songs (Weekly)", href: "/charts/youtube/songs" },
-              { label: "Top 50 Artists (Weekly)", href: "/charts/youtube/artists" },
-              { label: "Top 100 Music Videos (Daily)", href: "/charts/youtube/videos-daily" },
-              { label: "Top 100 Music Videos (Weekly)", href: "/charts/youtube/videos-weekly" },
+              { label: "Top 50 Songs (Weekly)", href: "/charts/youtube/songs" },
+              { label: "Top 25 Artists (Weekly)", href: "/charts/youtube/artists" },
+              { label: "Top 50 Music Videos (Daily)", href: "/charts/youtube/videos-daily" },
+              { label: "Top 50 Music Videos (Weekly)", href: "/charts/youtube/videos-weekly" },
             ]
           : dsp.dsp_slug === "apple_music"
           ? [
@@ -62,13 +62,7 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
               { label: "Top 50 Songs (Weekly)", href: "/charts/dsp/apple-music/songs?period=weekly" },
               { label: "Top 25 Albums / EPs (Daily)", href: "/charts/dsp/apple-music/albums?period=daily" },
               { label: "Top 25 Albums / EPs (Weekly)", href: "/charts/dsp/apple-music/albums?period=weekly" },
-              { label: "Top 50 Artists (Weekly)", href: "/charts/dsp/apple-music/artists?period=weekly" },
-            ]
-          : dsp.dsp_slug === "shazam"
-          ? [
-              { label: "Top 100 Songs (Daily)", href: "/charts/dsp/shazam/songs?period=daily" },
-              { label: "Top 100 Songs (Weekly)", href: "/charts/dsp/shazam/songs?period=weekly" },
-              { label: "Top 50 Artists (Weekly)", href: "/charts/dsp/shazam/artists?period=weekly" },
+              { label: "Top 25 Artists (Weekly)", href: "/charts/dsp/apple-music/artists?period=weekly" },
             ]
           : dsp.supported_categories.map((cat) => ({
               label: CATEGORY_LABELS[cat],

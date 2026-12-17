@@ -15,9 +15,9 @@ import {
 export const dynamic = "force-dynamic";
 
 const CAT_HEADINGS: Record<ChartCategorySlug, string> = {
-  songs: "Top 100 Songs",
+  songs: "Top 50 Songs",
   albums: "Top 50 Albums / EPs",
-  artists: "Top 50 Artists",
+  artists: "Top 25 Artists",
 };
 
 export async function generateMetadata({

@@ -500,7 +500,8 @@ export function getPublishedYouTubeChart(sourceKey: YouTubeSourceKey) {
     });
 
     if (sIdx === snapshots.length - 1) {
-      latestEntries = computed;
+      const cap = YOUTUBE_TZ_SOURCES[sourceKey].targetCount;
+      latestEntries = computed.slice(0, cap);
     }
   }
 

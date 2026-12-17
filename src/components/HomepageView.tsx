@@ -107,7 +107,7 @@ export function HomepageView({ data }: HomepageProps) {
 
         {/* FEATURED CHARTS (3 COLUMNS) */}
         <section className="featured-charts-grid">
-          {/* Top 100 Songs */}
+          {/* Top 50 Songs */}
           <div className="featured-chart-card">
             <div className="section-header-row" style={{ marginBottom: 12 }}>
               <div>
@@ -115,7 +115,7 @@ export function HomepageView({ data }: HomepageProps) {
                   ALL PLATFORMS
                 </div>
                 <h3 className="section-heading" style={{ fontSize: "1.35rem" }}>
-                  Top 100 Songs
+                  Top 50 Songs
                 </h3>
               </div>
               <Link href={`/charts/all-dsp/songs?scope=${scope}`} className="editorial-link">
@@ -175,7 +175,7 @@ export function HomepageView({ data }: HomepageProps) {
             </div>
           </div>
 
-          {/* Top 50 Artists */}
+          {/* Top 25 Artists */}
           <div className="featured-chart-card">
             <div className="section-header-row" style={{ marginBottom: 12 }}>
               <div>
@@ -183,7 +183,7 @@ export function HomepageView({ data }: HomepageProps) {
                   ALL PLATFORMS
                 </div>
                 <h3 className="section-heading" style={{ fontSize: "1.35rem" }}>
-                  Top 50 Artists
+                  Top 25 Artists
                 </h3>
               </div>
               <Link href={`/charts/all-dsp/artists?scope=${scope}`} className="editorial-link">

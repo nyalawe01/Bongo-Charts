@@ -22,13 +22,13 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
           <div className="footer-heading">Bongo Charts (Overall)</div>
           <ul className="footer-list">
             <li>
-              <Link href="/charts/all-dsp/songs">Bongo Top 100 Songs</Link>
+              <Link href="/charts/all-dsp/songs">Bongo Top 50 Songs</Link>
             </li>
             <li>
               <Link href="/charts/all-dsp/albums">Bongo Top 50 Albums / EPs</Link>
             </li>
             <li>
-              <Link href="/charts/all-dsp/artists">Bongo Top 50 Artists</Link>
+              <Link href="/charts/all-dsp/artists">Bongo Top 25 Artists</Link>
             </li>
           </ul>
         </div>
