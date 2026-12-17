@@ -135,12 +135,17 @@ export async function persistYouTubeChartSnapshot(
         entry.kgmid ||
         `${normalizeArtistName(entry.artist)}::${normalizeTitle(entry.title)}`;
 
+      const bestKnownRank =
+        entry.previousRank != null && entry.previousRank > 0
+          ? Math.min(entry.rank, entry.previousRank)
+          : entry.rank;
+
       upsertHistory.run(
         result.sourceKey,
         entityKey,
         entry.title,
         entry.artist,
-        entry.rank,
+        bestKnownRank,
         result.reportingDate,
         result.reportingDate,
         now
@@ -150,7 +155,7 @@ export async function persistYouTubeChartSnapshot(
         | { best_rank: number; first_seen_date: string }
         | undefined;
 
-      const peakRank = hist ? Math.min(hist.best_rank, entry.rank) : entry.rank;
+      const peakRank = hist ? Math.min(hist.best_rank, bestKnownRank) : bestKnownRank;
       const firstEntryDate = hist?.first_seen_date || result.reportingDate;
 
       insertEntry.run(
