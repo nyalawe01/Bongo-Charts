@@ -10,18 +10,22 @@ const PNG_LOGOS: Record<string, { src: string; alt: string }> = {
 export function DspLogo({
   slug,
   size = 18,
+  onDark = false,
 }: {
   slug: string;
   size?: number;
+  onDark?: boolean;
 }) {
   const s = slug.toLowerCase().replace(/-/g, "_");
   const normalized = s.startsWith("youtube_") ? "youtube" : s;
 
   if (PNG_LOGOS[normalized]) {
     const { src, alt } = PNG_LOGOS[normalized];
+    const resolvedSrc =
+      onDark && normalized === "youtube" ? "/images/dsp/youtube-white.png" : src;
     return (
       <img
-        src={src}
+        src={resolvedSrc}
         alt={alt}
         width={size}
         height={size}
@@ -29,7 +33,6 @@ export function DspLogo({
           width: size,
           height: size,
           objectFit: "contain",
-          borderRadius: 4,
           display: "inline-block",
           flexShrink: 0,
         }}

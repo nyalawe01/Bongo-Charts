@@ -218,7 +218,7 @@ export function HomepageView({ data }: HomepageProps) {
                   <div key={dsp.dsp_slug} className="featured-chart-card">
                     <div className="featured-chart-header">
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <DspLogo slug={dsp.dsp_slug} size={20} />
+                        <DspLogo slug={dsp.dsp_slug} size={22} onDark />
                         <h3 className="featured-chart-title">{dsp.name}</h3>
                       </div>
                       <Link href={fullHref} className="featured-chart-link">
