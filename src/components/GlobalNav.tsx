@@ -172,18 +172,6 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
           })}
         </nav>
 
-        <div className="nav-right">
-          <Link
-            href="/charts/all-dsp/songs"
-            onClick={() => {
-              setOpenDesktopKey(null);
-              setDrawerOpen(false);
-            }}
-            className="all-charts-cta"
-          >
-            ALL CHARTS
-          </Link>
-        </div>
       </div>
 
       {/* Mobile & Quick-Access Hamburger Drawer with animated + -> x per DSP */}

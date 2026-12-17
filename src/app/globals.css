@@ -588,12 +588,55 @@ img {
 }
 
 .featured-chart-card {
-  background: var(--white);
-  border-radius: var(--radius-md);
-  padding: 20px;
-  box-shadow: var(--shadow-soft);
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
+}
+
+.featured-chart-header {
+  background: var(--cobalt);
+  color: var(--white);
+  border-radius: 0;
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.featured-chart-title {
+  font-family: var(--font-condensed);
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  margin: 0;
+  color: var(--white);
+  text-transform: uppercase;
+}
+
+.featured-chart-link {
+  font-weight: 700;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+}
+
+.featured-chart-link:hover {
+  opacity: 0.78;
+}
+
+@media (max-width: 960px) {
+  .featured-chart-header {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    padding: 13px 20px;
+  }
 }
 
 .featured-entry-row {

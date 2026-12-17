@@ -109,21 +109,14 @@ export function HomepageView({ data }: HomepageProps) {
         <section className="featured-charts-grid">
           {/* Top 50 Songs */}
           <div className="featured-chart-card">
-            <div className="section-header-row" style={{ marginBottom: 12 }}>
-              <div>
-                <div className="all-platforms-badge" style={{ marginBottom: 4 }}>
-                  ALL PLATFORMS
-                </div>
-                <h3 className="section-heading" style={{ fontSize: "1.35rem" }}>
-                  Top 50 Songs
-                </h3>
-              </div>
-              <Link href={`/charts/all-dsp/songs?scope=${scope}`} className="editorial-link">
+            <div className="featured-chart-header">
+              <h3 className="featured-chart-title">Bongo Top 50 Songs</h3>
+              <Link href={`/charts/all-dsp/songs?scope=${scope}`} className="featured-chart-link">
                 Full Chart →
               </Link>
             </div>
 
-            <div>
+            <div className="featured-chart-entries">
               {featured.songs.slice(0, 5).map((entry) => (
                 <div key={entry.id} className="featured-entry-row">
                   <span className="featured-rank">{entry.rank}</span>
@@ -143,21 +136,14 @@ export function HomepageView({ data }: HomepageProps) {
 
           {/* Top 50 Albums */}
           <div className="featured-chart-card">
-            <div className="section-header-row" style={{ marginBottom: 12 }}>
-              <div>
-                <div className="all-platforms-badge" style={{ marginBottom: 4 }}>
-                  ALL PLATFORMS
-                </div>
-                <h3 className="section-heading" style={{ fontSize: "1.35rem" }}>
-                  Top 50 Albums / EPs
-                </h3>
-              </div>
-              <Link href={`/charts/all-dsp/albums?scope=${scope}`} className="editorial-link">
+            <div className="featured-chart-header">
+              <h3 className="featured-chart-title">Bongo Top 50 Albums / EPs</h3>
+              <Link href={`/charts/all-dsp/albums?scope=${scope}`} className="featured-chart-link">
                 Full Chart →
               </Link>
             </div>
 
-            <div>
+            <div className="featured-chart-entries">
               {featured.albums.slice(0, 5).map((entry) => (
                 <div key={entry.id} className="featured-entry-row">
                   <span className="featured-rank">{entry.rank}</span>
@@ -177,21 +163,14 @@ export function HomepageView({ data }: HomepageProps) {
 
           {/* Top 25 Artists */}
           <div className="featured-chart-card">
-            <div className="section-header-row" style={{ marginBottom: 12 }}>
-              <div>
-                <div className="all-platforms-badge" style={{ marginBottom: 4 }}>
-                  ALL PLATFORMS
-                </div>
-                <h3 className="section-heading" style={{ fontSize: "1.35rem" }}>
-                  Top 25 Artists
-                </h3>
-              </div>
-              <Link href={`/charts/all-dsp/artists?scope=${scope}`} className="editorial-link">
+            <div className="featured-chart-header">
+              <h3 className="featured-chart-title">Bongo Top 25 Artists</h3>
+              <Link href={`/charts/all-dsp/artists?scope=${scope}`} className="featured-chart-link">
                 Full Chart →
               </Link>
             </div>
 
-            <div>
+            <div className="featured-chart-entries">
               {featured.artists.slice(0, 5).map((entry) => (
                 <div key={entry.id} className="featured-entry-row">
                   <span className="featured-rank">{entry.rank}</span>
@@ -237,19 +216,17 @@ export function HomepageView({ data }: HomepageProps) {
 
                 return (
                   <div key={dsp.dsp_slug} className="featured-chart-card">
-                    <div className="section-header-row" style={{ marginBottom: 12 }}>
+                    <div className="featured-chart-header">
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <DspLogo slug={dsp.dsp_slug} size={20} />
-                        <h3 className="section-heading" style={{ fontSize: "1.3rem" }}>
-                          {dsp.name}
-                        </h3>
+                        <h3 className="featured-chart-title">{dsp.name}</h3>
                       </div>
-                      <Link href={fullHref} className="editorial-link">
+                      <Link href={fullHref} className="featured-chart-link">
                         Full Chart →
                       </Link>
                     </div>
 
-                    <div>
+                    <div className="featured-chart-entries">
                       {preview.songs.slice(0, 5).map((entry) => (
                         <div key={entry.id} className="featured-entry-row">
                           <span className="featured-rank">{entry.rank}</span>
