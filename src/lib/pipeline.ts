@@ -1424,7 +1424,10 @@ export function recomputeChartEdition(
     if (obs.dsp === "apple_music" && obs.rank) {
       const normPts = normalizedRankingPoints(obs.rank, nAppleSongs);
       const weighted = Number((wApple * normPts).toFixed(2));
-      if (!entry.breakdown.apple_music || obs.rank < entry.breakdown.apple_music.rank) {
+      if (
+        !entry.breakdown.apple_music ||
+        (periodType !== "daily" && obs.rank < entry.breakdown.apple_music.rank)
+      ) {
         entry.breakdown.apple_music = {
           rank: obs.rank,
           chartSize: nAppleSongs,
@@ -1437,7 +1440,10 @@ export function recomputeChartEdition(
     } else if (obs.dsp === "shazam" && obs.rank) {
       const normPts = normalizedRankingPoints(obs.rank, nShazamSongs);
       const weighted = Number((wShazam * normPts).toFixed(2));
-      if (!entry.breakdown.shazam || obs.rank < entry.breakdown.shazam.rank) {
+      if (
+        !entry.breakdown.shazam ||
+        (periodType !== "daily" && obs.rank < entry.breakdown.shazam.rank)
+      ) {
         entry.breakdown.shazam = {
           rank: obs.rank,
           chartSize: nShazamSongs,
