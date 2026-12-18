@@ -1,6 +1,7 @@
 import { AdminStudio } from "@/components/AdminStudio";
 import { DspRegistryAdminPanel } from "@/components/DspRegistryAdminPanel";
 import { YouTubeAdminPanel } from "@/components/YouTubeAdminPanel";
+import { NewsletterAdminPanel } from "@/components/NewsletterAdminPanel";
 import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
 import { hasSpotifyCredentials } from "@/lib/connectors/spotify";
@@ -21,6 +22,9 @@ export default function AdminPage() {
         latestEditionStatus={nav.latestEditionStatus}
       />
       <div style={{ flex: 1 }}>
+        <div className="page-shell" style={{ paddingBottom: 0 }}>
+          <NewsletterAdminPanel />
+        </div>
         <YouTubeAdminPanel />
         <DspRegistryAdminPanel />
         <AdminStudio
