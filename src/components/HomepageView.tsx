@@ -64,12 +64,6 @@ export function HomepageView({ data }: HomepageProps) {
         {/* HERO SECTION */}
         <section className="hero-banner">
           <div>
-            <div
-              className="all-platforms-badge"
-              style={{ background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}
-            >
-              EDITION · {edition.publication_date}
-            </div>
             <h1 className="hero-headline">TANZANIA MUSIC CHARTS</h1>
             <p className="hero-sub">
               Discover the songs, albums and artists shaping Tanzania&apos;s music industry.
@@ -254,52 +248,6 @@ export function HomepageView({ data }: HomepageProps) {
           </section>
         )}
 
-        {/* CHART HIGHLIGHTS */}
-        <section className="section-block">
-          <div className="section-header-row">
-            <div>
-              <h2 className="section-heading">Chart Highlights</h2>
-              <p className="section-sub">
-                Leading performers from the {edition.publication_date} edition
-              </p>
-            </div>
-          </div>
-
-          <div className="highlights-grid">
-            {highlights.numberOneSong && (
-              <div className="highlight-card">
-                <div className="highlight-label">No. 1 Song</div>
-                <div className="highlight-title">{highlights.numberOneSong.display_title}</div>
-                <div className="highlight-sub">{highlights.numberOneSong.display_artist}</div>
-              </div>
-            )}
-            {highlights.numberOneAlbum && (
-              <div className="highlight-card">
-                <div className="highlight-label">No. 1 Album / EP</div>
-                <div className="highlight-title">{highlights.numberOneAlbum.display_title}</div>
-                <div className="highlight-sub">{highlights.numberOneAlbum.display_artist}</div>
-              </div>
-            )}
-            {highlights.numberOneArtist && (
-              <div className="highlight-card">
-                <div className="highlight-label">No. 1 Artist</div>
-                <div className="highlight-title">{highlights.numberOneArtist.display_title}</div>
-                <div className="highlight-sub">
-                  {highlights.numberOneArtist.total_points.toFixed(1)} aggregate pts
-                </div>
-              </div>
-            )}
-            {highlights.mostConsistentArtist && (
-              <div className="highlight-card">
-                <div className="highlight-label">Most Consistent Artist</div>
-                <div className="highlight-title">{highlights.mostConsistentArtist.display_title}</div>
-                <div className="highlight-sub">
-                  {highlights.mostConsistentArtist.dsp_breakdown.chartingSongs ?? 0} charting songs
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
       </main>
 
       <Footer enabledDsps={nav.enabledDsps} />
