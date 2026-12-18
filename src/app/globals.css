@@ -1,15 +1,15 @@
 :root {
   --cobalt: #0756c9;
-  --cobalt-deep: #063b87;
+  --cobalt-deep: #0756c9;
   --cobalt-bright: #1685ff;
-  --navy: #07152d;
+  --navy: #0756c9;
   --white: #ffffff;
   --surface: #ffffff;
   --bg: #f5f8fc;
   --bg-subtle: #edf2f9;
-  --ink: #07152d;
-  --ink-soft: #52637d;
-  --ink-muted: #7b8ba3;
+  --ink: #000000;
+  --ink-soft: #4a5568;
+  --ink-muted: #718096;
   --border: rgba(7, 21, 45, 0.09);
   --border-strong: rgba(7, 21, 45, 0.16);
   --shadow-soft: 0 2px 10px rgba(7, 21, 45, 0.04);
@@ -17,8 +17,8 @@
   --radius-sm: 0px;
   --radius-md: 0px;
   --radius-lg: 0px;
-  --font-condensed: var(--font-display), "Barlow Condensed", sans-serif;
-  --font-body: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-condensed: "Graphik Web", Helvetica, sans-serif;
+  --font-body: "Graphik Web", Helvetica, sans-serif;
   --font-code: var(--font-mono), "JetBrains Mono", monospace;
 }
 
@@ -660,7 +660,7 @@ img {
   position: relative;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: linear-gradient(135deg, #063b87 0%, #0756c9 55%, #07152d 100%);
+  background: var(--cobalt);
   color: var(--white);
   padding: 44px 36px;
   margin-bottom: 32px;
@@ -911,13 +911,13 @@ img {
 }
 
 .chart-title {
-  font-family: var(--font-condensed);
-  font-weight: 800;
-  font-size: clamp(2rem, 4.5vw, 3.2rem);
-  line-height: 1;
+  font-family: "Graphik Web", Helvetica, sans-serif;
+  font-weight: 700;
+  font-size: 45px;
+  line-height: 54px;
+  letter-spacing: -1.12px;
   margin: 0 0 8px;
-  text-transform: uppercase;
-  color: var(--ink);
+  color: #000000;
 }
 
 .chart-subtitle {

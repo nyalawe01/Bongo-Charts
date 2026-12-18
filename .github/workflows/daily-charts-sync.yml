@@ -1,24 +1,59 @@
-name: Daily Charts Sync (Tanzania Midnight + Every 5 Hours)
+name: Daily Charts Sync (Once Every 24 Hours at Tanzania Midnight)
 
 on:
   schedule:
-    # 00:00 EAT (saa sita usiku), 05:00 EAT, 10:00 EAT, 15:00 EAT, 20:00 EAT
-    # (EAT = UTC+3 => 21:00, 02:00, 07:00, 12:00, 17:00 UTC)
-    - cron: "0 21,2,7,12,17 * * *"
+    # 00:00 EAT (saa sita usiku) = 21:00 UTC once every 24 hours
+    - cron: "0 21 * * *"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   sync-daily-dsps:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Bongo Charts Daily DSP Sync (Apple Music, Shazam, All-DSP)
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Tanzania 24-Hour DSP Sync & Checkpoint SQLite
+        run: |
+          ./node_modules/.bin/tsx -e "
+            import { runFullTanzaniaSync } from './src/lib/pipeline';
+            import { getDb } from './src/lib/db';
+            (async () => {
+              const res = await runFullTanzaniaSync();
+              console.log('Sync complete:', res.observedDate, res.sources);
+              const db = getDb();
+              db.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE; VACUUM;');
+            })();
+          "
+          cp data/charts.sqlite data/seed-charts.sqlite
+
+      - name: Commit and push updated daily chart snapshot
+        run: |
+          git config user.name "Bongo Charts Bot"
+          git config user.email "bot@bongocharts.tz"
+          git add data/seed-charts.sqlite
+          if git diff --cached --quiet; then
+            echo "No chart changes to commit."
+          else
+            git commit -m "chore(charts): automated 24h daily Tanzania chart sync ($(date -u +%Y-%m-%d))"
+            git push origin main
+          fi
+
+      - name: Notify live Vercel endpoint
         env:
           APP_URL: ${{ secrets.BONGO_APP_URL || 'https://bongocharts.vercel.app' }}
         run: |
-          echo "Syncing $APP_URL/api/sync ..."
-          HTTP_CODE=$(curl -sS -o sync_response.json -w "%{http_code}" -X POST "$APP_URL/api/sync")
-          echo "HTTP Status: $HTTP_CODE"
-          cat sync_response.json
-          if [ "$HTTP_CODE" -ge 400 ]; then
-            exit 1
-          fi
+          curl -sS -X POST "$APP_URL/api/sync" || true
+
