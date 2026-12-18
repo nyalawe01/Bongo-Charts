@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
+import { MailingListForm } from "./MailingListForm";
 
 export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] }) {
   return (
@@ -16,6 +17,7 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
             Independent music-industry chart publication documenting the songs, albums, EPs, and
             artists shaping Tanzania&apos;s music landscape.
           </p>
+          <MailingListForm />
         </div>
 
         <div>
