@@ -46,8 +46,6 @@ export function AdSlot({
       className={isInFeed ? "ad-slot-infeed" : "ad-slot-default"}
     >
       <div className="ad-slot-inner">
-        <div className="ad-slot-label">{label}</div>
-
         {clientId ? (
           <ins
             className="adsbygoogle"
@@ -58,9 +56,7 @@ export function AdSlot({
             data-full-width-responsive="true"
           />
         ) : (
-          <div className="ad-slot-placeholder" style={{ minHeight }}>
-            Banner Ad Space ({slotId}) — 728×90 / 320×100
-          </div>
+          <div className="ad-slot-placeholder" style={{ minHeight }} />
         )}
       </div>
     </aside>
