@@ -1255,6 +1255,13 @@ export interface DspScoreDetail {
     points: number;
     upstreamMove?: string;
   };
+  audiomack?: {
+    rank: number;
+    chartSize: number;
+    normPoints: number;
+    weight: number;
+    points: number;
+  };
   shazam?: {
     rank: number;
     chartSize: number;
@@ -1470,6 +1477,21 @@ export function recomputeChartEdition(
           weight: wApple,
           points: weighted,
           upstreamMove: obs.movement ?? undefined,
+        };
+      }
+    } else if (obs.dsp === "audiomack" && obs.rank) {
+      const normPts = normalizedRankingPoints(obs.rank, 100);
+      const weighted = Number((0.75 * normPts).toFixed(2));
+      if (
+        !entry.breakdown.audiomack ||
+        (periodType !== "daily" && obs.rank < entry.breakdown.audiomack.rank)
+      ) {
+        entry.breakdown.audiomack = {
+          rank: obs.rank,
+          chartSize: 100,
+          normPoints: normPts,
+          weight: 0.75,
+          points: weighted,
         };
       }
     } else if (obs.dsp === "shazam" && obs.rank) {
@@ -1933,6 +1955,22 @@ export function recomputeChartEdition(
       }));
     if (spSongs.length > 0) {
       saveChart("spotify_songs", scope, "song", 50, spSongs);
+    }
+
+    const audiomackSongs = songCandidates
+      .filter((c) => Boolean((c.breakdown as DspScoreDetail).audiomack))
+      .sort(
+        (a, b) =>
+          ((a.breakdown as DspScoreDetail).audiomack?.rank ?? 999) -
+          ((b.breakdown as DspScoreDetail).audiomack?.rank ?? 999)
+      )
+      .map((c) => ({
+        ...c,
+        dspCount: 1,
+        totalPoints: (c.breakdown as DspScoreDetail).audiomack?.normPoints ?? 0,
+      }));
+    if (audiomackSongs.length > 0) {
+      saveChart("audiomack_songs", scope, "song", 50, audiomackSongs);
     }
 
     // --- B. ALBUMS / EPs (Top 50) ---
