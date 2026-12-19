@@ -22,6 +22,7 @@ import {
   fetchAppleTanzaniaRss,
   searchItunesTanzania,
 } from "./connectors/apple";
+import { fetchAudiomackTanzaniaWeekly100 } from "./connectors/audiomack";
 import {
   fetchSpotifyArtistCatalog,
   hasSpotifyCredentials,
@@ -940,6 +941,82 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
     db.prepare("UPDATE dsp_integrations SET status = 'operational', last_sync_at = ?, error_status = NULL WHERE dsp_slug = 'apple_music'").run(appleRssFetchedAt);
     sources.push({ name: "Official Apple Music Tanzania RSS v2 (Top 50 Songs)", count: appleRssSongs.length, note: "Fetched directly from Apple", isStaleWarning: false });
     sources.push({ name: "Official Apple Music Tanzania RSS v2 (Top 25 Albums)", count: appleRssAlbums.length, note: "Fetched directly from Apple", isStaleWarning: false });
+
+    // C. Official Audiomack Weekly 100: Tanzania (Direct $0)
+    try {
+      const amTracks = await fetchAudiomackTanzaniaWeekly100();
+      const amFetchedAt = new Date().toISOString();
+      for (let i = 0; i < amTracks.length; i++) {
+        const item = amTracks[i];
+        const artistCredit = item.featuring
+          ? `${item.artist} feat. ${item.featuring}`
+          : item.artist;
+        const externalKey = `audiomack::songs::${item.id}`;
+        const { song, confidence, reason } = resolveSongCandidate(db, artistCredit, item.title, {
+          artworkUrl: item.artworkUrl,
+        });
+        upsertDspMapping(db, {
+          dsp: "audiomack",
+          entityType: "song",
+          externalKey,
+          externalId: item.id,
+          externalTitle: item.title,
+          externalArtist: artistCredit,
+          externalUrl: item.urlSlug ? `https://audiomack.com/song/${item.urlSlug}` : "https://audiomack.com/geo-charts/playlist/tanzania",
+          artworkUrl: item.artworkUrl,
+          canonicalId: song.id,
+          confidence,
+          reason,
+        });
+
+        db.prepare(
+          `INSERT OR REPLACE INTO dsp_observations (
+            observed_date, tracking_week, dsp, chart_kind, external_key,
+            rank, movement, metric_value, raw_artist, raw_title,
+            artwork_url, external_url, source_url, source_updated_note, fetched_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          observedDate,
+          trackingWeek,
+          "audiomack",
+          "songs",
+          externalKey,
+          i + 1,
+          null,
+          item.plays,
+          artistCredit,
+          item.title,
+          item.artworkUrl,
+          item.urlSlug ? `https://audiomack.com/song/${item.urlSlug}` : "https://audiomack.com/geo-charts/playlist/tanzania",
+          "https://audiomack.com/geo-charts/playlist/tanzania",
+          "Official Audiomack Weekly 100: Tanzania",
+          amFetchedAt
+        );
+        itemsIngested++;
+      }
+
+      if (amTracks.length > 0) {
+        db.prepare(
+          `UPDATE dsp_integrations
+           SET status = 'operational',
+               supported_categories_json = '["songs","artists"]',
+               platform_weight = 0.75,
+               include_in_aggregate = 1,
+               update_frequency = 'Weekly (Every Friday)',
+               last_sync_at = ?,
+               error_status = NULL
+           WHERE dsp_slug = 'audiomack'`
+        ).run(amFetchedAt);
+      }
+      sources.push({
+        name: "Official Audiomack Weekly 100: Tanzania",
+        count: amTracks.length,
+        note: "Fetched directly from Audiomack",
+        isStaleWarning: false,
+      });
+    } catch (amErr) {
+      console.error("[pipeline] Audiomack Weekly 100 TZ sync warning:", amErr);
+    }
 
     // D. Optional YouTube Data API v3 live TZ Most Popular Music Videos
     if (hasYouTubeApiKey()) {

@@ -45,7 +45,16 @@ function extractTracksFromHtml(html: string): AudiomackTrackItem[] {
     const title = m[2].trim();
     const image = m[3]?.trim() || null;
     const artist = m[4].trim();
-    if (!id || !title || !artist || seen.has(id)) continue;
+    if (
+      !id ||
+      !title ||
+      !artist ||
+      seen.has(id) ||
+      artist.toLowerCase() === "weekly 100 geo charts" ||
+      title.toLowerCase() === "weekly 100: tanzania"
+    ) {
+      continue;
+    }
     seen.add(id);
 
     const chunk = m[0];

@@ -64,6 +64,11 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
               { label: "Top 25 Albums / EPs (Weekly)", href: "/charts/dsp/apple-music/albums?period=weekly" },
               { label: "Top 25 Artists (Weekly)", href: "/charts/dsp/apple-music/artists?period=weekly" },
             ]
+          : dsp.dsp_slug === "audiomack"
+          ? [
+              { label: "Top 50 Songs (Weekly)", href: "/charts/dsp/audiomack/songs?period=weekly" },
+              { label: "Top 25 Artists (Weekly)", href: "/charts/dsp/audiomack/artists?period=weekly" },
+            ]
           : dsp.supported_categories.map((cat) => ({
               label: CATEGORY_LABELS[cat],
               href: `/charts/dsp/${dsp.route_slug}/${cat}`,
