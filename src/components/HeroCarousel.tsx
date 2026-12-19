@@ -16,8 +16,10 @@ export interface HeroSlide {
   dspSlug?: string;
 }
 
+const FALLBACK_ART = "/images/tanzania-music-hero.jpg";
+
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(false);
 
   const count = slides.length;
@@ -25,17 +27,32 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   useEffect(() => {
     if (count <= 1 || paused) return;
     const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % count);
+      setStep((prev) => prev + 1);
     }, 6000);
     return () => clearInterval(timer);
   }, [count, paused]);
 
   if (count === 0) return null;
 
-  const slide = slides[activeIndex % count];
+  const activeIndex = ((step % count) + count) % count;
+  const slide = slides[activeIndex];
 
-  const goPrev = () => setActiveIndex((prev) => (prev - 1 + count) % count);
-  const goNext = () => setActiveIndex((prev) => (prev + 1) % count);
+  const goPrev = () => setStep((prev) => prev - 1);
+  const goNext = () => setStep((prev) => prev + 1);
+  const goTo = (targetIdx: number) => {
+    const diff = targetIdx - activeIndex;
+    if (diff !== 0) setStep((prev) => prev + diff);
+  };
+
+  // Map slides onto the 4 faces of the 3D cube so the active face and its neighbors always show the right artwork
+  const activeFace = ((step % 4) + 4) % 4;
+  const faceSlides: HeroSlide[] = [0, 1, 2, 3].map((faceIdx) => {
+    let delta = faceIdx - activeFace;
+    if (delta > 2) delta -= 4;
+    if (delta < -1) delta += 4;
+    const slideIdx = (((activeIndex + delta) % count) + count) % count;
+    return slides[slideIdx];
+  });
 
   return (
     <section
@@ -70,20 +87,22 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         </div>
       </div>
 
-      <div className="hero-carousel-art-wrap">
-        {slide.artworkUrl ? (
-          <img
-            src={slide.artworkUrl}
-            alt={slide.itemTitle}
-            className="hero-carousel-art"
-          />
-        ) : (
-          <img
-            src="/images/tanzania-music-hero.jpg"
-            alt={slide.itemTitle}
-            className="hero-carousel-art"
-          />
-        )}
+      {/* 3D Turning Cube Artwork */}
+      <div className="hero-cube-scene">
+        <div
+          className="hero-cube"
+          style={{ transform: `rotateY(${-step * 90}deg)` }}
+        >
+          {faceSlides.map((faceSlide, idx) => (
+            <div key={idx} className={`hero-cube-face hero-cube-face-${idx}`}>
+              <img
+                src={faceSlide.artworkUrl || FALLBACK_ART}
+                alt={faceSlide.itemTitle}
+                className="hero-carousel-art"
+              />
+            </div>
+          ))}
+        </div>
       </div>
 
       {count > 1 && (
@@ -97,7 +116,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 aria-selected={idx === activeIndex}
                 aria-label={`Slide ${idx + 1}: ${s.bannerTitle}`}
                 className={`hero-carousel-dot ${idx === activeIndex ? "active" : ""}`}
-                onClick={() => setActiveIndex(idx)}
+                onClick={() => goTo(idx)}
               />
             ))}
           </div>

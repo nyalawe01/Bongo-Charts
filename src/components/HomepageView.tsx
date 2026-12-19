@@ -50,6 +50,31 @@ interface HomepageProps {
   };
 }
 
+function FeaturedMovementArrow({ entry }: { entry: HydratedChartEntry }) {
+  if (entry.last_week_rank == null) {
+    return null;
+  }
+  if (entry.rank < entry.last_week_rank) {
+    return (
+      <span className="featured-arrow up" aria-label="Moved up">
+        ▲
+      </span>
+    );
+  }
+  if (entry.rank > entry.last_week_rank) {
+    return (
+      <span className="featured-arrow down" aria-label="Moved down">
+        ▼
+      </span>
+    );
+  }
+  return (
+    <span className="featured-arrow same" aria-label="Maintained position">
+      →
+    </span>
+  );
+}
+
 export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
   const { nav, scope, featured, dspPreviews } = data;
 
@@ -84,7 +109,10 @@ export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
             <div className="featured-chart-entries">
               {featured.songs.slice(0, 5).map((entry) => (
                 <div key={entry.id} className="featured-entry-row">
-                  <span className="featured-rank">{entry.rank}</span>
+                  <div className="featured-rank-wrap">
+                    <span className="featured-rank">{entry.rank}</span>
+                    <FeaturedMovementArrow entry={entry} />
+                  </div>
                   {entry.artwork_url ? (
                     <img src={entry.artwork_url} alt={entry.display_title} className="featured-art" loading="lazy" />
                   ) : (
@@ -111,7 +139,10 @@ export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
             <div className="featured-chart-entries">
               {featured.albums.slice(0, 5).map((entry) => (
                 <div key={entry.id} className="featured-entry-row">
-                  <span className="featured-rank">{entry.rank}</span>
+                  <div className="featured-rank-wrap">
+                    <span className="featured-rank">{entry.rank}</span>
+                    <FeaturedMovementArrow entry={entry} />
+                  </div>
                   {entry.artwork_url ? (
                     <img src={entry.artwork_url} alt={entry.display_title} className="featured-art" loading="lazy" />
                   ) : (
@@ -138,11 +169,14 @@ export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
             <div className="featured-chart-entries">
               {featured.artists.slice(0, 5).map((entry) => (
                 <div key={entry.id} className="featured-entry-row">
-                  <span className="featured-rank">{entry.rank}</span>
+                  <div className="featured-rank-wrap">
+                    <span className="featured-rank">{entry.rank}</span>
+                    <FeaturedMovementArrow entry={entry} />
+                  </div>
                   {entry.artwork_url ? (
-                    <img src={entry.artwork_url} alt={entry.display_title} className="featured-art" style={{ borderRadius: "50%" }} loading="lazy" />
+                    <img src={entry.artwork_url} alt={entry.display_title} className="featured-art" loading="lazy" />
                   ) : (
-                    <div className="featured-art" style={{ borderRadius: "50%" }} />
+                    <div className="featured-art" />
                   )}
                   <div className="featured-meta">
                     <div className="featured-title">{entry.display_title}</div>
@@ -194,7 +228,10 @@ export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
                     <div className="featured-chart-entries">
                       {preview.songs.slice(0, 5).map((entry) => (
                         <div key={entry.id} className="featured-entry-row">
-                          <span className="featured-rank">{entry.rank}</span>
+                          <div className="featured-rank-wrap">
+                            <span className="featured-rank">{entry.rank}</span>
+                            <FeaturedMovementArrow entry={entry} />
+                          </div>
                           {entry.artwork_url ? (
                             <img
                               src={entry.artwork_url}
