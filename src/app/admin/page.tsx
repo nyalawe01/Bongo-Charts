@@ -2,6 +2,7 @@ import { AdminStudio } from "@/components/AdminStudio";
 import { DspRegistryAdminPanel } from "@/components/DspRegistryAdminPanel";
 import { YouTubeAdminPanel } from "@/components/YouTubeAdminPanel";
 import { NewsletterAdminPanel } from "@/components/NewsletterAdminPanel";
+import { AudiomackAdminPanel } from "@/components/AudiomackAdminPanel";
 import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
 import { hasSpotifyCredentials } from "@/lib/connectors/spotify";
@@ -23,6 +24,7 @@ export default function AdminPage() {
       />
       <div style={{ flex: 1 }}>
         <div className="page-shell" style={{ paddingBottom: 0 }}>
+          <AudiomackAdminPanel />
           <NewsletterAdminPanel />
         </div>
         <YouTubeAdminPanel />
