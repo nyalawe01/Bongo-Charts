@@ -6,10 +6,12 @@ import { GlobalNav } from "./GlobalNav";
 import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
+import { HeroCarousel, type HeroSlide } from "./HeroCarousel";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import type { ChartEditionInfo, ChartScope, HydratedChartEntry } from "@/lib/queries";
 
 interface HomepageProps {
+  heroSlides?: HeroSlide[];
   data: {
     nav: {
       enabledDsps: DspIntegrationRecord[];
@@ -48,47 +50,16 @@ interface HomepageProps {
   };
 }
 
-export function HomepageView({ data }: HomepageProps) {
-  const { nav, scope, edition, featured, dspPreviews, highlights } = data;
-  const [selectedDspSlug, setSelectedDspSlug] = useState<string>(
-    nav.enabledDsps[0]?.dsp_slug || "apple_music"
-  );
-
-  const activeDspPreview = dspPreviews[selectedDspSlug];
+export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
+  const { nav, scope, featured, dspPreviews } = data;
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
       <main className="page-shell" style={{ flex: 1 }}>
-        {/* HERO SECTION */}
-        <section className="hero-banner">
-          <div>
-            <h1 className="hero-headline">TANZANIA MUSIC CHARTS</h1>
-            <p className="hero-sub">
-              Discover the songs, albums and artists shaping Tanzania&apos;s music industry.
-            </p>
-            <div className="hero-actions">
-              <Link href="/charts/all-dsp/songs" className="btn-primary" style={{ background: "#FFFFFF", color: "#0756C9" }}>
-                Explore All-DSP Charts
-              </Link>
-              <Link
-                href={`/charts/dsp/${nav.enabledDsps[0]?.route_slug || "apple-music"}/songs`}
-                className="btn-secondary"
-                style={{ background: "rgba(255,255,255,0.12)", color: "#FFFFFF", borderColor: "rgba(255,255,255,0.28)" }}
-              >
-                View Individual DSP Charts
-              </Link>
-            </div>
-          </div>
-
-          <div className="hero-image-frame">
-            <img
-              src="/images/tanzania-music-hero.jpg"
-              alt="Tanzania Music Industry"
-            />
-          </div>
-        </section>
+        {/* HERO CAROUSEL */}
+        <HeroCarousel slides={heroSlides} />
 
         <div className="section-header-row" style={{ marginBottom: 20 }}>
           <div>
