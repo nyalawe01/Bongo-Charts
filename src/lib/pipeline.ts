@@ -2025,7 +2025,7 @@ export function recomputeChartEdition(
 
     // --- C. ARTISTS (All-DSP Top 50 + Individual DSP Top 50) ---
     const buildArtistChart = (
-      mode: "all_dsp" | "apple_music" | "youtube" | "shazam" | "spotify"
+      mode: "all_dsp" | "apple_music" | "audiomack" | "youtube" | "shazam" | "spotify"
     ) => {
       const artistAgg = new Map<
         string,
@@ -2115,6 +2115,10 @@ export function recomputeChartEdition(
           pts = b.shazam.normPoints;
           dsps = ["shazam"];
           dspRank = b.shazam.rank;
+        } else if (mode === "audiomack" && b.audiomack) {
+          pts = b.audiomack.normPoints;
+          dsps = ["audiomack"];
+          dspRank = b.audiomack.rank;
         } else if (mode === "spotify" && b.spotify) {
           pts = b.spotify.normPoints;
           dsps = ["spotify"];
@@ -2222,6 +2226,7 @@ export function recomputeChartEdition(
     saveChart("overall_artists", scope, "artist", 25, allDspArtists);
 
     saveChart("apple_music_artists", scope, "artist", 25, buildArtistChart("apple_music"));
+    saveChart("audiomack_artists", scope, "artist", 25, buildArtistChart("audiomack"));
     saveChart("youtube_artists", scope, "artist", 25, buildArtistChart("youtube"));
     saveChart("shazam_artists", scope, "artist", 25, buildArtistChart("shazam"));
 
