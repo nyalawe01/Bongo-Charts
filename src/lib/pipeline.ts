@@ -1557,9 +1557,17 @@ export function recomputeChartEdition(
 
   // Upsert chart_editions metadata
   const bounds =
-    periodType === "weekly"
+    periodType === "daily"
+      ? { start: periodKey, end: periodKey }
+      : periodType === "weekly"
       ? { start: getWeekStartFriday(periodKey), end: periodKey }
       : getMonthBounds(periodKey);
+  const publicationDate =
+    periodType === "daily"
+      ? periodKey
+      : periodType === "weekly"
+      ? bounds.start
+      : bounds.end;
   const todayIso = now.slice(0, 10);
   const existingEdition = db
     .prepare("SELECT edition_status FROM chart_editions WHERE period_type = ? AND period_key = ?")
@@ -1577,6 +1585,9 @@ export function recomputeChartEdition(
       publication_date, last_updated_at, edition_status, has_prior_edition
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(period_type, period_key) DO UPDATE SET
+      reporting_start = excluded.reporting_start,
+      reporting_end = excluded.reporting_end,
+      publication_date = excluded.publication_date,
       last_updated_at = excluded.last_updated_at,
       has_prior_edition = excluded.has_prior_edition`
   ).run(
@@ -1585,7 +1596,7 @@ export function recomputeChartEdition(
     periodKey,
     bounds.start,
     bounds.end,
-    bounds.end,
+    publicationDate,
     now,
     defaultStatus,
     globalHasPrior ? 1 : 0
