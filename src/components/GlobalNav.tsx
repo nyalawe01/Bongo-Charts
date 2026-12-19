@@ -42,6 +42,9 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
         { label: "Bongo Top 50 Songs (Weekly)", href: "/charts/all-dsp/songs?period=weekly" },
         { label: "Bongo Top 50 Albums / EPs (Weekly)", href: "/charts/all-dsp/albums?period=weekly" },
         { label: "Bongo Top 25 Artists (Weekly)", href: "/charts/all-dsp/artists?period=weekly" },
+        { label: "Most Streamed Songs (All-Time)", href: "/charts/all-time/all-dsp/songs" },
+        { label: "Most Streamed Albums (All-Time)", href: "/charts/all-time/all-dsp/albums" },
+        { label: "Most Streamed Artists (All-Time)", href: "/charts/all-time/all-dsp/artists" },
       ],
     },
     ...enabledDsps.map((dsp) => ({
@@ -55,6 +58,8 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
               { label: "Top 25 Artists (Weekly)", href: "/charts/youtube/artists" },
               { label: "Top 50 Music Videos (Daily)", href: "/charts/youtube/videos-daily" },
               { label: "Top 50 Music Videos (Weekly)", href: "/charts/youtube/videos-weekly" },
+              { label: "Most Viewed Songs (All-Time)", href: "/charts/all-time/youtube/songs" },
+              { label: "Most Viewed Artists (All-Time)", href: "/charts/all-time/youtube/artists" },
             ]
           : dsp.dsp_slug === "apple_music"
           ? [
@@ -68,6 +73,9 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
           ? [
               { label: "Top 50 Songs (Weekly)", href: "/charts/dsp/audiomack/songs?period=weekly" },
               { label: "Top 25 Artists (Weekly)", href: "/charts/dsp/audiomack/artists?period=weekly" },
+              { label: "Most Streamed Songs (All-Time)", href: "/charts/all-time/audiomack/songs" },
+              { label: "Most Streamed Albums (All-Time)", href: "/charts/all-time/audiomack/albums" },
+              { label: "Most Streamed Artists (All-Time)", href: "/charts/all-time/audiomack/artists" },
             ]
           : dsp.supported_categories.map((cat) => ({
               label: CATEGORY_LABELS[cat],
