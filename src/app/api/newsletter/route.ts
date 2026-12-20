@@ -23,7 +23,7 @@ async function sendWelcomeEmail(to: string): Promise<{ sent: boolean; error?: st
         subject: "Welcome to Bongo Charts — Tanzania's Official Music Charts",
         html: `
           <div style="font-family: Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; color: #000000;">
-            <div style="background: #0756c9; color: #ffffff; padding: 24px 28px;">
+            <div style="background: #0F42C0; color: #ffffff; padding: 24px 28px;">
               <h1 style="margin: 0; font-size: 26px; letter-spacing: -0.5px;">bongo charts</h1>
               <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.9;">Tanzania Music Charts · Official Rankings</p>
             </div>
@@ -32,7 +32,7 @@ async function sendWelcomeEmail(to: string): Promise<{ sent: boolean; error?: st
               <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 18px;">
                 Thank you for subscribing to Bongo Charts. You'll receive Tanzania's latest daily and weekly chart updates, No. 1 debuts, and top Tanzanian artists across Apple Music, YouTube, and All-DSP rankings.
               </p>
-              <a href="https://bongocharts.vercel.app" style="display: inline-block; background: #0756c9; color: #ffffff; text-decoration: none; padding: 12px 22px; font-weight: 700; font-size: 14px; border-radius: 8px;">
+              <a href="https://bongocharts.vercel.app" style="display: inline-block; background: #0F42C0; color: #ffffff; text-decoration: none; padding: 12px 22px; font-weight: 700; font-size: 14px; border-radius: 8px;">
                 View Latest Tanzania Charts →
               </a>
             </div>

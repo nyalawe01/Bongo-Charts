@@ -103,25 +103,25 @@ export async function POST(request: Request) {
 
     const html = `
       <div style="font-family: Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #000000;">
-        <div style="background: #0756c9; color: #ffffff; padding: 24px 28px;">
+        <div style="background: #0F42C0; color: #ffffff; padding: 24px 28px;">
           <h1 style="margin: 0; font-size: 26px; letter-spacing: -0.5px;">bongo charts</h1>
           <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.9;">Weekly Tanzania Music Charts · ${editionDate}</p>
         </div>
         <div style="padding: 28px; background: #ffffff; border: 1px solid #e2e8f0;">
           <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 20px;">${introNote}</p>
-          <div style="background: #0756c9; color: #fff; padding: 10px 14px; font-weight: 700; font-size: 14px; text-transform: uppercase;">
+          <div style="background: #0F42C0; color: #fff; padding: 10px 14px; font-weight: 700; font-size: 14px; text-transform: uppercase;">
             Bongo Top 50 Songs — Top 5
           </div>
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
             ${songsHtml}
           </table>
-          <div style="background: #0756c9; color: #fff; padding: 10px 14px; font-weight: 700; font-size: 14px; text-transform: uppercase;">
+          <div style="background: #0F42C0; color: #fff; padding: 10px 14px; font-weight: 700; font-size: 14px; text-transform: uppercase;">
             Bongo Top 25 Artists — Top 3
           </div>
           <ul style="padding-left: 18px; margin: 12px 0 24px;">
             ${artistsHtml}
           </ul>
-          <a href="https://bongocharts.vercel.app/charts/all-dsp/songs?period=weekly" style="display: inline-block; background: #0756c9; color: #ffffff; text-decoration: none; padding: 12px 22px; font-weight: 700; font-size: 14px; border-radius: 8px;">
+          <a href="https://bongocharts.vercel.app/charts/all-dsp/songs?period=weekly" style="display: inline-block; background: #0F42C0; color: #ffffff; text-decoration: none; padding: 12px 22px; font-weight: 700; font-size: 14px; border-radius: 8px;">
             Explore Full Weekly Charts →
           </a>
         </div>

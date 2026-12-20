@@ -104,7 +104,7 @@ export function AudiomackAdminPanel() {
       </form>
 
       {statusMsg && (
-        <p style={{ margin: "0 0 14px", fontSize: "0.86rem", fontWeight: 600, color: "#0756c9" }}>
+        <p style={{ margin: "0 0 14px", fontSize: "0.86rem", fontWeight: 600, color: "#0F42C0" }}>
           {statusMsg}
         </p>
       )}
