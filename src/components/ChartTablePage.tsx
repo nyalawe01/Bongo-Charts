@@ -70,7 +70,8 @@ export function ChartTablePage({
   nav,
 }: ChartTablePageProps) {
   const router = useRouter();
-  const [query, setQuery] = useState("");
+  const [query] = useState("");
+  const [viewMode, setViewMode] = useState<"list" | "cards">("list");
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
   const filteredEntries = useMemo(() => {
@@ -97,31 +98,31 @@ export function ChartTablePage({
 
   const renderMovement = (entry: HydratedChartEntry) => {
     if (!edition.has_prior_edition || entry.movement_type === "inaugural") {
-      return <span className="billboard-move" title="Inaugural edition">—</span>;
+      return <span className="oc-move-badge oc-move-same" title="Inaugural edition">—</span>;
     }
     if (entry.movement_type === "new") {
-      return <span className="billboard-move new" title="New entry">NEW</span>;
+      return <span className="oc-move-badge oc-move-new" title="New entry">NEW</span>;
     }
     if (entry.movement_type === "re-entry") {
-      return <span className="billboard-move reentry" title="Re-entry">RE-ENTRY</span>;
+      return <span className="oc-move-badge oc-move-re" title="Re-entry">RE</span>;
     }
     const delta = entry.movement_delta ?? 0;
     if (delta > 0) {
       return (
-        <span className="billboard-move up" title={`Up ${delta}`}>
-          ↑ {delta}
+        <span className="oc-move-badge oc-move-up" title={`Up ${delta}`}>
+          ▲ {delta}
         </span>
       );
     }
     if (delta < 0) {
       return (
-        <span className="billboard-move down" title={`Down ${Math.abs(delta)}`}>
-          ↓ {Math.abs(delta)}
+        <span className="oc-move-badge oc-move-down" title={`Down ${Math.abs(delta)}`}>
+          ▼ {Math.abs(delta)}
         </span>
       );
     }
     return (
-      <span className="billboard-move same" title="Unchanged position">
+      <span className="oc-move-badge oc-move-same" title="Unchanged position">
         →
       </span>
     );
@@ -160,34 +161,42 @@ export function ChartTablePage({
     });
   };
 
+  const dateLabel =
+    periodType === "daily"
+      ? `Daily · ${formatChartDate(edition.publication_date)}`
+      : periodType === "monthly"
+      ? `Monthly · ${edition.period_key}`
+      : `Week of ${formatChartDate(edition.publication_date)}`;
+
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
       <main className="page-shell" style={{ flex: 1 }}>
-        {/* Clean Billboard-Style Centered Chart Header */}
-        <section className="chart-header" style={{ textAlign: "center" }}>
-          <h1 className="chart-title" style={{ marginBottom: 6 }}>
-            {title}
-          </h1>
-          <div
-            style={{
-              fontSize: "0.95rem",
-              fontWeight: 600,
-              color: "var(--ink-soft)",
-              letterSpacing: "0.02em",
-            }}
-          >
-            {periodType === "daily"
-              ? `Daily · ${formatChartDate(edition.publication_date)}`
-              : periodType === "monthly"
-              ? `Monthly · ${edition.period_key}`
-              : `Week of ${formatChartDate(edition.publication_date)}`}
+        <section
+          className={`oc-chart-section ${
+            viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"
+          }`}
+        >
+          {/* Sticky Cobalt Header Bar */}
+          <div className="oc-sticky-header">
+            <div className="oc-title-bar">
+              <img
+                src="/images/bongo-charts-logo-white.png"
+                alt="Bongo Charts"
+                className="oc-title-logo"
+              />
+              <h1 className="oc-title-text">
+                <span>{title}</span>
+              </h1>
+            </div>
           </div>
 
-          {availableEditions.length > 1 && (
-            <div className="chart-controls-bar" style={{ justifyContent: "center" }}>
-              <div className="control-group">
+          {/* Toolbar: Date, Edition Selector & List/Cards View Switcher */}
+          <div className="oc-toolbar">
+            <div className="oc-toolbar-date">{dateLabel}</div>
+            <div className="oc-toolbar-actions">
+              {availableEditions.length > 1 && (
                 <select
                   aria-label="Select chart edition"
                   className="editorial-input"
@@ -200,193 +209,232 @@ export function ChartTablePage({
                     </option>
                   ))}
                 </select>
-              </div>
+              )}
+
+              <button
+                type="button"
+                className="oc-view-switcher"
+                onClick={() => setViewMode(viewMode === "list" ? "cards" : "list")}
+              >
+                {viewMode === "list" ? (
+                  <>
+                    <svg viewBox="0 0 512 512" aria-hidden="true">
+                      <path d="M464 224c0-8.8-7.2-16-16-16H64c-8.8 0-16 7.2-16 16v224c0 8.8 7.2 16 16 16h384c8.8 0 16-7.2 16-16V224zm-16-64c35.3 0 64 28.7 64 64v224c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V224c0-35.3 28.7-64 64-64h384zm-8-80c13.3 0 24 10.7 24 24s-10.7 24-24 24H72c-13.3 0-24-10.7-24-24s10.7-24 24-24h368zM392 0c13.3 0 24 10.7 24 24s-10.7 24-24 24H120c-13.3 0-24-10.7-24-24S106.7 0 120 0h272z" />
+                    </svg>
+                    <span>view as cards</span>
+                  </>
+                ) : (
+                  <>
+                    <svg viewBox="0 0 512 512" aria-hidden="true">
+                      <path d="M40 48C26.7 48 16 58.7 16 72v48c0 13.3 10.7 24 24 24h48c13.3 0 24-10.7 24-24V72c0-13.3-10.7-24-24-24H40zm152 16c-17.7 0-32 14.3-32 32s14.3 32 32 32h288c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32h288c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32h288c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zM16 232v48c0 13.3 10.7 24 24 24h48c13.3 0 24-10.7 24-24v-48c0-13.3-10.7-24-24-24H40c-13.3 0-24 10.7-24 24zm24 136c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24h48c13.3 0 24-10.7 24-24v-48c0-13.3-10.7-24-24-24H40z" />
+                    </svg>
+                    <span>view as list</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {filteredEntries.length === 0 ? (
+            <div className="panel" style={{ padding: 36, textAlign: "center" }}>
+              <p style={{ color: "var(--ink-soft)", margin: 0 }}>
+                No entries match your current filter.
+              </p>
+            </div>
+          ) : (
+            <div className="oc-chart-items">
+              {filteredEntries.map((entry, idx) => {
+                const isExpanded = expandedId === entry.id;
+                const metricBadge = getNativeMetricLabel(entry);
+                const hasBreakdown =
+                  mode === "all-dsp" &&
+                  (entry.dsp_breakdown.apple_music ||
+                    entry.dsp_breakdown.youtube ||
+                    entry.dsp_breakdown.shazam ||
+                    entry.dsp_breakdown.spotify);
+                const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < filteredEntries.length;
+
+                return (
+                  <React.Fragment key={entry.id}>
+                    <article
+                      className={`oc-chart-item ${
+                        entry.rank === 1 ? "oc-chart-item-no1" : ""
+                      }`}
+                    >
+                      <div className="oc-item-content">
+                        {/* Rank + Artwork */}
+                        <div className="oc-position">
+                          <span className="oc-rank-num">{entry.rank}</span>
+                          <div className="oc-artwork-wrap">
+                            {entry.artwork_url ? (
+                              <>
+                                <img
+                                  src={entry.artwork_url}
+                                  alt={entry.display_title}
+                                  className="oc-artwork-small"
+                                  loading="lazy"
+                                />
+                                <img
+                                  src={entry.artwork_url}
+                                  alt={entry.display_title}
+                                  className="oc-artwork-large"
+                                  loading="lazy"
+                                />
+                              </>
+                            ) : (
+                              <>
+                                <div className="oc-artwork-small oc-artwork-fallback">
+                                  {getInitials(entry.display_title)}
+                                </div>
+                                <div className="oc-artwork-large oc-artwork-fallback">
+                                  {getInitials(entry.display_title)}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Title, Artist & Inline Stats */}
+                        <div className="oc-description">
+                          <div className="oc-title-row">
+                            {renderMovement(entry)}
+                            <span className="oc-name">{entry.display_title}</span>
+                          </div>
+
+                          {category !== "artists" && (
+                            <div className="oc-artist">{entry.display_artist}</div>
+                          )}
+
+                          <div className="oc-stats-row">
+                            <ol className="oc-stats-list">
+                              <li className="oc-stat-chip">
+                                <span>LW:</span>
+                                <span className="oc-stat-val">
+                                  {edition.has_prior_edition && entry.last_week_rank
+                                    ? entry.last_week_rank
+                                    : "—"}
+                                </span>
+                              </li>
+                              <li className="oc-stat-chip">
+                                <span>Peak:</span>
+                                <span className="oc-stat-val">{entry.peak_rank}</span>
+                              </li>
+                              <li className="oc-stat-chip">
+                                <span>Weeks:</span>
+                                <span className="oc-stat-val">{entry.weeks_on_chart}</span>
+                              </li>
+                              {category === "artists" && (
+                                <>
+                                  <li className="oc-stat-chip">
+                                    <span>Songs:</span>
+                                    <span className="oc-stat-val">
+                                      {entry.dsp_breakdown.chartingSongs ?? 0}
+                                    </span>
+                                  </li>
+                                  <li className="oc-stat-chip">
+                                    <span>Albums:</span>
+                                    <span className="oc-stat-val">
+                                      {entry.dsp_breakdown.chartingAlbums ?? 0}
+                                    </span>
+                                  </li>
+                                </>
+                              )}
+                            </ol>
+
+                            {metricBadge && (
+                              <span className="oc-metric-pill">{metricBadge}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Circular Info Toggle Button */}
+                        <button
+                          type="button"
+                          className="oc-more-btn"
+                          aria-label="Read more data about this item"
+                          aria-expanded={isExpanded}
+                          onClick={() =>
+                            setExpandedId(isExpanded ? null : entry.id)
+                          }
+                        >
+                          {isExpanded ? "×" : "i"}
+                        </button>
+                      </div>
+
+                      {/* Expandable Details Drawer */}
+                      {isExpanded && (
+                        <div className="oc-item-info">
+                          <div className="breakdown-chip">
+                            <span style={{ color: "var(--ink-soft)" }}>Peak Position</span>
+                            <strong>#{entry.peak_rank}</strong>
+                          </div>
+                          <div className="breakdown-chip">
+                            <span style={{ color: "var(--ink-soft)" }}>First Entry Date</span>
+                            <strong>{entry.tracking_week || edition.publication_date}</strong>
+                          </div>
+                          <div className="breakdown-chip">
+                            <span style={{ color: "var(--ink-soft)" }}>Weeks on Chart</span>
+                            <strong>
+                              {entry.weeks_on_chart}{" "}
+                              {entry.weeks_on_chart === 1 ? "week" : "weeks"}
+                            </strong>
+                          </div>
+
+                          {hasBreakdown && entry.dsp_breakdown.apple_music && (
+                            <div className="breakdown-chip">
+                              <DspLogo slug="apple_music" size={16} />
+                              <span>
+                                Apple Music{" "}
+                                <strong>#{entry.dsp_breakdown.apple_music.rank}</strong>
+                              </span>
+                            </div>
+                          )}
+                          {hasBreakdown && entry.dsp_breakdown.youtube && (
+                            <div className="breakdown-chip">
+                              <DspLogo slug="youtube" size={16} />
+                              <span>
+                                YouTube <strong>#{entry.dsp_breakdown.youtube.rank}</strong>
+                                {entry.dsp_breakdown.youtube.streams
+                                  ? ` · ${formatNumber(entry.dsp_breakdown.youtube.streams)} views`
+                                  : ""}
+                              </span>
+                            </div>
+                          )}
+                          {hasBreakdown && entry.dsp_breakdown.shazam && (
+                            <div className="breakdown-chip">
+                              <DspLogo slug="shazam" size={16} />
+                              <span>
+                                Shazam Discovery{" "}
+                                <strong>#{entry.dsp_breakdown.shazam.rank}</strong>
+                              </span>
+                            </div>
+                          )}
+                          {hasBreakdown && entry.dsp_breakdown.spotify && (
+                            <div className="breakdown-chip">
+                              <DspLogo slug="spotify" size={16} />
+                              <span>
+                                Spotify <strong>#{entry.dsp_breakdown.spotify.rank}</strong>
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                    {showAdAfter && (
+                      <div className="oc-ad-span">
+                        <AdSlot
+                          slotId={`chart-infeed-${idx + 1}`}
+                          label="Advertisement"
+                          variant="in-feed"
+                        />
+                      </div>
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </div>
           )}
         </section>
-
-        {/* Billboard-Style Chart List (Zero Horizontal Scroll) */}
-        {filteredEntries.length === 0 ? (
-          <div className="panel" style={{ padding: 36, textAlign: "center" }}>
-            <p style={{ color: "var(--ink-soft)", margin: 0 }}>
-              No entries match your current filter.
-            </p>
-          </div>
-        ) : (
-          <div className="billboard-chart-list">
-            {filteredEntries.map((entry, idx) => {
-              const isExpanded = expandedId === entry.id;
-              const metricBadge = getNativeMetricLabel(entry);
-              const hasBreakdown =
-                mode === "all-dsp" &&
-                (entry.dsp_breakdown.apple_music ||
-                  entry.dsp_breakdown.youtube ||
-                  entry.dsp_breakdown.shazam ||
-                  entry.dsp_breakdown.spotify);
-              const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < filteredEntries.length;
-
-              return (
-                <React.Fragment key={entry.id}>
-                  <article
-                    className={`billboard-card ${entry.rank === 1 ? "billboard-card-no1" : ""}`}
-                  >
-                  <div className="billboard-row">
-                    {/* Rank + Movement */}
-                    <div className="billboard-rank-col">
-                      <span className="billboard-rank-num">{entry.rank}</span>
-                      {renderMovement(entry)}
-                    </div>
-
-                    {/* Artwork */}
-                    {entry.artwork_url ? (
-                      <img
-                        src={entry.artwork_url}
-                        alt={entry.display_title}
-                        className="billboard-art"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="billboard-art-fallback">
-                        {getInitials(entry.display_title)}
-                      </div>
-                    )}
-
-                    {/* Title, Artist & Inline Stats */}
-                    <div className="billboard-info">
-                      <div className="billboard-title">{entry.display_title}</div>
-                      {category !== "artists" && (
-                        <div className="billboard-artist">{entry.display_artist}</div>
-                      )}
-
-                      <div className="billboard-stats-inline">
-                        <span className="billboard-stat-item">
-                          <span>LW</span>
-                          <strong>
-                            {edition.has_prior_edition && entry.last_week_rank
-                              ? entry.last_week_rank
-                              : "—"}
-                          </strong>
-                        </span>
-                        <span className="billboard-stat-item">
-                          <span>PEAK</span>
-                          <strong>{entry.peak_rank}</strong>
-                        </span>
-                        <span className="billboard-stat-item">
-                          <span>WEEKS</span>
-                          <strong>{entry.weeks_on_chart}</strong>
-                        </span>
-                        {category === "artists" && (
-                          <>
-                            <span className="billboard-stat-item">
-                              <span>SONGS</span>
-                              <strong>{entry.dsp_breakdown.chartingSongs ?? 0}</strong>
-                            </span>
-                            <span className="billboard-stat-item">
-                              <span>ALBUMS</span>
-                              <strong>{entry.dsp_breakdown.chartingAlbums ?? 0}</strong>
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Score / Metric + Expand Details */}
-                    <div className="billboard-actions-col">
-                      {metricBadge && (
-                        <span className="billboard-pts-badge">{metricBadge}</span>
-                      )}
-                      <button
-                        type="button"
-                        className="billboard-expand-btn"
-                        aria-label="Toggle chart details"
-                        aria-expanded={isExpanded}
-                        onClick={() =>
-                          setExpandedId(isExpanded ? null : entry.id)
-                        }
-                      >
-                        <span
-                          style={{
-                            display: "inline-block",
-                            transition: "transform 0.2s ease",
-                            transform: isExpanded ? "rotate(45deg)" : "rotate(0deg)",
-                            lineHeight: 1,
-                          }}
-                        >
-                          +
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Expandable Chart Details: Peak Position, First Entry Date, Weeks + Platform Breakdown */}
-                  {isExpanded && (
-                    <div className="billboard-breakdown">
-                      <div className="breakdown-chip">
-                        <span style={{ color: "var(--ink-soft)" }}>Peak Position</span>
-                        <strong>#{entry.peak_rank}</strong>
-                      </div>
-                      <div className="breakdown-chip">
-                        <span style={{ color: "var(--ink-soft)" }}>First Entry Date</span>
-                        <strong>{entry.tracking_week || edition.publication_date}</strong>
-                      </div>
-                      <div className="breakdown-chip">
-                        <span style={{ color: "var(--ink-soft)" }}>Weeks on Chart</span>
-                        <strong>
-                          {entry.weeks_on_chart}{" "}
-                          {entry.weeks_on_chart === 1 ? "week" : "weeks"}
-                        </strong>
-                      </div>
-
-                      {hasBreakdown && entry.dsp_breakdown.apple_music && (
-                        <div className="breakdown-chip">
-                          <DspLogo slug="apple_music" size={16} />
-                          <span>
-                            Apple Music <strong>#{entry.dsp_breakdown.apple_music.rank}</strong>
-                          </span>
-                        </div>
-                      )}
-                      {hasBreakdown && entry.dsp_breakdown.youtube && (
-                        <div className="breakdown-chip">
-                          <DspLogo slug="youtube" size={16} />
-                          <span>
-                            YouTube <strong>#{entry.dsp_breakdown.youtube.rank}</strong>
-                            {entry.dsp_breakdown.youtube.streams
-                              ? ` · ${formatNumber(entry.dsp_breakdown.youtube.streams)} views`
-                              : ""}
-                          </span>
-                        </div>
-                      )}
-                      {hasBreakdown && entry.dsp_breakdown.shazam && (
-                        <div className="breakdown-chip">
-                          <DspLogo slug="shazam" size={16} />
-                          <span>
-                            Shazam Discovery <strong>#{entry.dsp_breakdown.shazam.rank}</strong>
-                          </span>
-                        </div>
-                      )}
-                      {hasBreakdown && entry.dsp_breakdown.spotify && (
-                        <div className="breakdown-chip">
-                          <DspLogo slug="spotify" size={16} />
-                          <span>
-                            Spotify <strong>#{entry.dsp_breakdown.spotify.rank}</strong>
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  </article>
-                  {showAdAfter && (
-                    <AdSlot
-                      slotId={`chart-infeed-${idx + 1}`}
-                      label="Advertisement"
-                      variant="in-feed"
-                    />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
-        )}
 
         <AdSlot slotId="chart-footer-banner" label="Advertisement" format="horizontal" />
       </main>
@@ -395,3 +443,4 @@ export function ChartTablePage({
     </div>
   );
 }
+

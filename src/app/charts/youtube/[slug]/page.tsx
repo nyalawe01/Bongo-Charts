@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
 import { AdSlot } from "@/components/AdSlot";
+import { OfficialChartList, type OfficialChartRowItem } from "@/components/OfficialChartList";
 import { getNavigationShellData } from "@/lib/queries";
 import { getPublishedYouTubeChart } from "@/lib/youtube-ingestion";
 import type { YouTubeSourceKey } from "@/lib/connectors/serpapi-youtube";
@@ -51,137 +52,42 @@ export default async function YouTubeOfficialChartPage({
   }
 
   const isArtists = chart.source.chartType === "artists";
-  const periodUnit = chart.source.period === "daily" ? "DAYS" : "WEEKS";
+  const periodUnit = chart.source.period === "daily" ? "Days" : "Weeks";
+
+  const rows: OfficialChartRowItem[] = chart.entries.map((entry) => ({
+    id: `${chart.snapshot.id}-${entry.rank}`,
+    rank: entry.rank,
+    title: entry.title,
+    artist: !isArtists
+      ? `${entry.artist}${
+          entry.featuredArtists.length > 0 ? ` feat. ${entry.featuredArtists.join(", ")}` : ""
+        }`
+      : undefined,
+    artworkUrl: entry.thumbnailUrl,
+    href: entry.videoUrl,
+    movementType: entry.movementType,
+    movementDelta: entry.movementDelta,
+    lastWeekRank: entry.previousRank,
+    peakRank: entry.peakRank,
+    periodsOnChart: entry.periodsOnChart ?? 1,
+    periodUnit,
+    metricBadge: formatViews(entry.views),
+    metricSubLabel: "YouTube Views",
+    firstEntryDate: chart.snapshot.reportingDate,
+    isArtistChart: isArtists,
+  }));
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
       <main className="page-shell" style={{ flex: 1 }}>
-        <section className="chart-header" style={{ textAlign: "center" }}>
-          <h1 className="chart-title" style={{ marginBottom: 6 }}>
-            {chart.source.displayName}
-          </h1>
-          <div
-            style={{
-              fontSize: "0.95rem",
-              fontWeight: 600,
-              color: "var(--ink-soft)",
-              letterSpacing: "0.02em",
-            }}
-          >
-            {chart.snapshot.reportingDate}
-          </div>
-        </section>
-
-        <div className="billboard-chart-list">
-          {chart.entries.map((entry, idx) => {
-            const viewsLabel = formatViews(entry.views);
-            const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < chart.entries.length;
-
-            let moveEl: React.ReactNode;
-            if (entry.movementType === "inaugural") {
-              moveEl = <span className="billboard-move">—</span>;
-            } else if (entry.movementType === "new") {
-              moveEl = <span className="billboard-move new">NEW</span>;
-            } else if (entry.movementType === "re-entry") {
-              moveEl = <span className="billboard-move reentry">RE-ENTRY</span>;
-            } else if (entry.movementType === "up" && entry.movementDelta) {
-              moveEl = <span className="billboard-move up">↑ {entry.movementDelta}</span>;
-            } else if (entry.movementType === "down" && entry.movementDelta) {
-              moveEl = <span className="billboard-move down">↓ {Math.abs(entry.movementDelta)}</span>;
-            } else {
-              moveEl = <span className="billboard-move same">→</span>;
-            }
-
-            return (
-              <React.Fragment key={`${chart.snapshot.id}-${entry.rank}`}>
-                <article
-                  className={`billboard-card ${entry.rank === 1 ? "billboard-card-no1" : ""}`}
-                >
-                  <div className="billboard-row">
-                    <div className="billboard-rank-col">
-                      <span className="billboard-rank-num">{entry.rank}</span>
-                      {moveEl}
-                    </div>
-
-                    {entry.thumbnailUrl ? (
-                      <img
-                        src={entry.thumbnailUrl}
-                        alt={entry.title}
-                        className="billboard-art"
-                        style={isArtists ? { borderRadius: "50%" } : undefined}
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div
-                        className="billboard-art-fallback"
-                        style={isArtists ? { borderRadius: "50%" } : undefined}
-                      >
-                        {entry.title.slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-
-                    <div className="billboard-info">
-                      <div className="billboard-title">
-                        {entry.videoUrl ? (
-                          <a
-                            href={entry.videoUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="editorial-link"
-                            style={{ color: "var(--ink)" }}
-                          >
-                            {entry.title}
-                          </a>
-                        ) : (
-                          entry.title
-                        )}
-                      </div>
-
-                      {!isArtists && (
-                        <div className="billboard-artist">
-                          {entry.artist}
-                          {entry.featuredArtists.length > 0
-                            ? ` feat. ${entry.featuredArtists.join(", ")}`
-                            : ""}
-                        </div>
-                      )}
-
-                      <div className="billboard-stats-inline">
-                        <span className="billboard-stat-item">
-                          <span>PREV</span>
-                          <strong>{entry.previousRank ?? "—"}</strong>
-                        </span>
-                        <span className="billboard-stat-item">
-                          <span>PEAK</span>
-                          <strong>{entry.peakRank}</strong>
-                        </span>
-                        <span className="billboard-stat-item">
-                          <span>{periodUnit}</span>
-                          <strong>{entry.periodsOnChart ?? 1}</strong>
-                        </span>
-                      </div>
-                    </div>
-
-                    {viewsLabel && (
-                      <div className="billboard-actions-col">
-                        <span className="billboard-pts-badge">{viewsLabel}</span>
-                      </div>
-                    )}
-                  </div>
-                </article>
-                {showAdAfter && (
-                  <AdSlot
-                    slotId={`yt-infeed-${idx + 1}`}
-                    label="Advertisement"
-                    variant="in-feed"
-                  />
-                )}
-              </React.Fragment>
-            );
-          })}
-        </div>
+        <OfficialChartList
+          title={chart.source.displayName}
+          dateLabel={chart.snapshot.reportingDate}
+          adPrefix={`yt-${slug}`}
+          entries={rows}
+        />
 
         <AdSlot slotId="chart-footer-banner" label="Advertisement" format="horizontal" />
       </main>
@@ -190,3 +96,4 @@ export default async function YouTubeOfficialChartPage({
     </div>
   );
 }
+

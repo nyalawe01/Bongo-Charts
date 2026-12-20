@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
 import { AdSlot } from "@/components/AdSlot";
+import { OfficialChartList, type OfficialChartRowItem } from "@/components/OfficialChartList";
 import { getNavigationShellData } from "@/lib/queries";
 import {
   getAllTimeChart,
@@ -61,114 +62,54 @@ export default async function AllTimeChartPage({
   const meta = PLATFORM_META[platform];
   const title = `${meta.label} · ${CATEGORY_LABELS[category]}`;
 
+  const rows: OfficialChartRowItem[] = chart.entries.map((entry) => {
+    let movementType: OfficialChartRowItem["movementType"] = "same";
+    let movementDelta: number | null = null;
+    if (chart.hasPriorSnapshot) {
+      if (entry.previousRank == null) {
+        movementType = "new";
+      } else if (entry.rank < entry.previousRank) {
+        movementType = "up";
+        movementDelta = entry.previousRank - entry.rank;
+      } else if (entry.rank > entry.previousRank) {
+        movementType = "down";
+        movementDelta = entry.rank - entry.previousRank;
+      }
+    }
+
+    return {
+      id: String(entry.id),
+      rank: entry.rank,
+      title: entry.title,
+      artist: category !== "artists" ? entry.artist : undefined,
+      artworkUrl: entry.artworkUrl,
+      movementType,
+      movementDelta,
+      lastWeekRank: entry.previousRank,
+      metricBadge: formatCompact(entry.totalStreams),
+      metricSubLabel: meta.metricLabel,
+      isArtistChart: category === "artists",
+    };
+  });
+
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
       <main className="page-shell" style={{ flex: 1 }}>
-        <header className="chart-header" style={{ textAlign: "center" }}>
-          <h1 className="chart-title" style={{ textAlign: "center" }}>
-            {title}
-          </h1>
-          <p
-            style={{
-              margin: "6px 0 0",
-              fontSize: "0.95rem",
-              fontWeight: 600,
-              color: "var(--ink-soft)",
-              textAlign: "center",
-            }}
-          >
-            Updated {formatDate(chart.snapshotDate)}
-          </p>
-        </header>
+        <OfficialChartList
+          title={title}
+          dateLabel={`Updated ${formatDate(chart.snapshotDate)}`}
+          adPrefix={`all-time-${platform}-${category}`}
+          entries={rows}
+          emptyMessage={`No verified all-time stream entries available yet for ${title}. Run a sync in Curator Studio or wait for the next scheduled update.`}
+        />
 
-        {chart.entries.length === 0 ? (
-          <div className="panel" style={{ padding: 32, textAlign: "center" }}>
-            <p style={{ margin: 0, color: "var(--ink-soft)" }}>
-              No verified all-time stream entries available yet for {title}. Run a sync in Curator
-              Studio or wait for the next scheduled update.
-            </p>
-          </div>
-        ) : (
-          <div className="billboard-chart-list">
-            {chart.entries.map((entry, idx) => {
-              const isNo1 = entry.rank === 1;
-              let moveClass = "same";
-              let moveLabel = "→";
-              if (chart.hasPriorSnapshot) {
-                if (entry.previousRank == null) {
-                  moveClass = "new";
-                  moveLabel = "NEW";
-                } else if (entry.rank < entry.previousRank) {
-                  moveClass = "up";
-                  moveLabel = `▲ ${entry.previousRank - entry.rank}`;
-                } else if (entry.rank > entry.previousRank) {
-                  moveClass = "down";
-                  moveLabel = `▼ ${entry.rank - entry.previousRank}`;
-                }
-              }
-
-              return (
-                <React.Fragment key={entry.id}>
-                  <article className={`billboard-card ${isNo1 ? "billboard-card-no1" : ""}`}>
-                    <div className="billboard-row">
-                      <div className="billboard-rank-col">
-                        <span className="billboard-rank-num">{entry.rank}</span>
-                        <span className={`billboard-move ${moveClass}`}>{moveLabel}</span>
-                      </div>
-
-                      {entry.artworkUrl ? (
-                        <img
-                          src={entry.artworkUrl}
-                          alt={entry.title}
-                          className="billboard-art"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="billboard-art billboard-art-fallback" />
-                      )}
-
-                      <div className="billboard-meta-col">
-                        <div className="billboard-title">{entry.title}</div>
-                        {category !== "artists" && (
-                          <div className="billboard-artist">{entry.artist}</div>
-                        )}
-                      </div>
-
-                      <div className="billboard-actions-col" style={{ gap: 16 }}>
-                        <div style={{ textAlign: "right" }}>
-                          <div
-                            style={{
-                              fontWeight: 800,
-                              fontSize: isNo1 ? "1.2rem" : "1rem",
-                              color: "#000",
-                            }}
-                          >
-                            {formatCompact(entry.totalStreams)}
-                          </div>
-                          <div style={{ fontSize: "0.72rem", color: "var(--ink-soft)" }}>
-                            {meta.metricLabel}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-
-                  {(idx + 1) % 5 === 0 && (
-                    <AdSlot
-                      slotId={`all-time-${platform}-${category}-${idx + 1}`}
-                      variant="in-feed"
-                    />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
-        )}
+        <AdSlot slotId="chart-footer-banner" label="Advertisement" format="horizontal" />
       </main>
 
       <Footer enabledDsps={nav.enabledDsps} />
     </div>
   );
 }
+
