@@ -7,7 +7,6 @@ import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
 import { HeroCarousel, type HeroSlide } from "./HeroCarousel";
-import { CinematicIntro } from "./intro/CinematicIntro";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import type { ChartEditionInfo, ChartScope, HydratedChartEntry } from "@/lib/queries";
 
@@ -79,26 +78,8 @@ function FeaturedMovementArrow({ entry }: { entry: HydratedChartEntry }) {
 export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
   const { nav, scope, featured, dspPreviews } = data;
 
-  const introEntries = featured.songs.slice(0, 5).map((s) => ({
-    rank: s.rank,
-    title: s.display_title,
-    artist: s.display_artist,
-    artworkUrl: s.artwork_url,
-    movement:
-      s.last_week_rank == null
-        ? "NEW"
-        : s.rank < s.last_week_rank
-        ? `▲ ${s.last_week_rank - s.rank}`
-        : s.rank > s.last_week_rank
-        ? `▼ ${s.rank - s.last_week_rank}`
-        : "→",
-  }));
-
   return (
-    <>
-      <CinematicIntro chartTitle="Bongo Top 50 Songs" entries={introEntries} />
-
-      <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <GlobalNav enabledDsps={nav.enabledDsps} />
 
         <main className="page-shell" style={{ flex: 1 }}>
@@ -279,7 +260,6 @@ export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
 
       <Footer enabledDsps={nav.enabledDsps} />
     </div>
-    </>
   );
 }
 
