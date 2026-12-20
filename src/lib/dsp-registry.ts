@@ -233,78 +233,14 @@ export const INITIAL_DSP_REGISTRY: Omit<DspIntegrationRecord, "active_entry_coun
     error_status: "No official Top Tanzania chart on Deezer Charts",
     sort_order: 7,
   },
-  {
-    dsp_slug: "mdundo",
-    route_slug: "mdundo",
-    name: "Mdundo",
-    short_label: "Mdundo",
-    accent_hex: "#E65100",
-    status: "unsupported",
-    api_source_type: "No Public Tanzania Chart API",
-    country_coverage: "Tanzania (Unverified Public Feed)",
-    supported_categories: [],
-    available_metrics: [],
-    unavailable_metrics_note:
-      "Mdundo public chart endpoints (/charts/tz) returned HTTP 404 during verification; disabled until verified.",
-    historical_available: false,
-    update_frequency: "Not Enabled",
-    platform_weight: 0.0,
-    is_discovery_platform: false,
-    include_in_aggregate: false,
-    contribution_policy: "Excluded from rankings until verified data source is available.",
-    last_sync_at: null,
-    error_status: "Public TZ chart URL unavailable (HTTP 404)",
-    sort_order: 8,
-  },
-  {
-    dsp_slug: "soundcloud",
-    route_slug: "soundcloud",
-    name: "SoundCloud",
-    short_label: "SoundCloud",
-    accent_hex: "#FF5500",
-    status: "unsupported",
-    api_source_type: "No Tanzania Country Chart API",
-    country_coverage: "Global Only (No TZ Country Chart)",
-    supported_categories: [],
-    available_metrics: [],
-    unavailable_metrics_note:
-      "SoundCloud does not publish country-level Top 100 charts for Tanzania.",
-    historical_available: false,
-    update_frequency: "Not Enabled",
-    platform_weight: 0.0,
-    is_discovery_platform: false,
-    include_in_aggregate: false,
-    contribution_policy: "Excluded from rankings (no Tanzania country coverage).",
-    last_sync_at: null,
-    error_status: "No Tanzania country chart coverage",
-    sort_order: 9,
-  },
-  {
-    dsp_slug: "lastfm",
-    route_slug: "lastfm",
-    name: "Last.fm",
-    short_label: "Last.fm",
-    accent_hex: "#D51007",
-    status: "unsupported",
-    api_source_type: "Last.fm Scrobble API (Discontinued Geo Charts)",
-    country_coverage: "Insufficient Verified Tanzania Sample",
-    supported_categories: [],
-    available_metrics: [],
-    unavailable_metrics_note:
-      "Last.fm deprecated reliable regional chart feeds and lacks representative scrobble coverage in Tanzania.",
-    historical_available: false,
-    update_frequency: "Not Enabled",
-    platform_weight: 0.0,
-    is_discovery_platform: false,
-    include_in_aggregate: false,
-    contribution_policy: "Excluded from rankings.",
-    last_sync_at: null,
-    error_status: "Geo chart endpoint unverified for TZ",
-    sort_order: 10,
-  },
 ];
 
 export function seedDspRegistry(db: DatabaseSync): void {
+  // Purge retired DSPs that are no longer part of the platform
+  db.prepare(
+    `DELETE FROM dsp_integrations WHERE dsp_slug IN ('mdundo', 'soundcloud', 'lastfm')`
+  ).run();
+
   const upsert = db.prepare(`
     INSERT INTO dsp_integrations (
       dsp_slug, route_slug, name, short_label, accent_hex, status,
