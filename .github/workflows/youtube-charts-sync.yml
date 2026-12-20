@@ -33,7 +33,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             SCOPE="${{ github.event.inputs.scope }}"
             FORCE="${{ github.event.inputs.force }}"
-          elif [ "${{ github.event.schedule }}" = "0 7 * * *" ]; then
+          elif [ "${{ github.event.schedule }}" = "0 21 * * *" ]; then
             SCOPE="daily"
             FORCE="false"
           else
