@@ -218,21 +218,124 @@ img {
 
 .hamburger-btn {
   display: none;
+  position: relative;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: none;
-  background: transparent;
-  color: var(--ink);
-  border-radius: var(--radius-sm);
+  background: var(--cobalt);
+  color: var(--white);
+  border-radius: 9999px;
   cursor: pointer;
   padding: 0;
-  transition: background 0.15s ease;
+  flex-shrink: 0;
+  transition: transform 0.28s ease, background 0.18s ease;
 }
 
 .hamburger-btn:hover {
-  background: var(--bg-subtle);
+  background: var(--indigo);
+}
+
+.oc-mobile-burger.is-open {
+  transform: rotate(180deg);
+}
+
+.oc-burger-bar {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 2px;
+  margin-left: -10px;
+  margin-top: -1px;
+  background: var(--white);
+  border-radius: 2px;
+  transition: transform 0.25s ease, opacity 0.2s ease;
+}
+
+.oc-burger-top {
+  transform: translateY(-6px);
+}
+
+.oc-burger-mid {
+  transform: translateY(0);
+}
+
+.oc-burger-bot {
+  transform: translateY(6px);
+}
+
+.oc-mobile-burger.is-open .oc-burger-top {
+  transform: translateY(0) rotate(45deg);
+}
+
+.oc-mobile-burger.is-open .oc-burger-mid {
+  opacity: 0;
+}
+
+.oc-mobile-burger.is-open .oc-burger-bot {
+  transform: translateY(0) rotate(-45deg);
+}
+
+.oc-mobile-menu {
+  position: fixed;
+  top: 87px;
+  left: 0;
+  width: 100vw;
+  height: calc(100vh - 87px);
+  background: #f5f2e7;
+  color: var(--cobalt);
+  overflow-y: auto;
+  text-align: center;
+  z-index: 90;
+  padding: 36px 24px 64px;
+  animation: ocMenuFadeIn 0.2s ease-out;
+}
+
+@keyframes ocMenuFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.oc-mobile-menu-nav {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.oc-mobile-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oc-mobile-menu-link {
+  display: block;
+  padding: 14px 12px;
+  font-family: var(--font-condensed);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cobalt);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(15, 66, 192, 0.12);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.oc-mobile-menu-link:hover,
+.oc-mobile-menu-link.active {
+  color: var(--indigo);
+  background: rgba(15, 66, 192, 0.06);
 }
 
 .brand-identity {
