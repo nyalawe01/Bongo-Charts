@@ -27,6 +27,14 @@ export const metadata: Metadata = {
   title: "Bongo Charts — Tanzania Music Charts | Official All-DSP & Platform Rankings",
   description:
     "Discover the songs, albums and artists shaping Tanzania's music industry. Independent All-DSP aggregate rankings and verified individual DSP charts for Tanzania.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico?v=2", sizes: "any" },
+      { url: "/images/bongo-charts-logo.png?v=2", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico?v=2",
+    apple: "/images/bongo-charts-logo.png?v=2",
+  },
 };
 
 export default function RootLayout({
