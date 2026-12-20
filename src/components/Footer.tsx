@@ -1,60 +1,88 @@
-import React from "react";
-import Link from "next/link";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import { MailingListForm } from "./MailingListForm";
+import TuckPileFooter, { type TuckColumn, type TuckPhoto } from "./ui/tuck-pile-footer";
+
+const FALLBACK_PHOTOS: TuckPhoto[] = [
+  { src: "/images/tanzania-music-hero.jpg", alt: "#1 Song on Bongo Charts" },
+  { src: "/images/tanzania-music-hero.jpg", alt: "#1 Album on Bongo Charts" },
+  { src: "/images/tanzania-music-hero.jpg", alt: "#1 Artist on Bongo Charts" },
+  { src: "/images/tanzania-music-hero.jpg", alt: "#1 Music Video on YouTube Tanzania" },
+];
 
 export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] }) {
+  const [photos, setPhotos] = useState<TuckPhoto[]>(FALLBACK_PHOTOS);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/footer-covers")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data?.photos) && data.photos.length === 4) {
+          setPhotos(data.photos);
+        }
+      })
+      .catch(() => {
+        // Keep fallback silently
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const dspLinks = enabledDsps.map((dsp) => ({
+    label: `${dsp.name} Tanzania`,
+    href:
+      dsp.dsp_slug === "youtube"
+        ? "/charts/youtube/songs"
+        : `/charts/dsp/${dsp.route_slug}/${dsp.supported_categories[0] || "songs"}`,
+  }));
+
+  const columns: TuckColumn[] = [
+    {
+      title: "Official Charts",
+      links: [
+        { label: "All Charts Directory", href: "/charts" },
+        { label: "Bongo Top 50 Songs", href: "/charts/all-dsp/songs?period=weekly" },
+        { label: "Bongo Top 50 Albums / EPs", href: "/charts/all-dsp/albums?period=weekly" },
+        { label: "Bongo Top 25 Artists", href: "/charts/all-dsp/artists?period=weekly" },
+      ],
+    },
+    {
+      title: "Verified DSPs",
+      links:
+        dspLinks.length > 0
+          ? dspLinks
+          : [
+              { label: "Apple Music Tanzania", href: "/charts/dsp/apple-music/songs?period=daily" },
+              { label: "YouTube Tanzania", href: "/charts/youtube/songs" },
+              { label: "Audiomack Tanzania", href: "/charts/dsp/audiomack/songs?period=weekly" },
+            ],
+    },
+    {
+      title: "All-Time",
+      links: [
+        { label: "Most Streamed Songs", href: "/charts/all-time/all-dsp/songs" },
+        { label: "Most Streamed Albums", href: "/charts/all-time/all-dsp/albums" },
+        { label: "Most Streamed Artists", href: "/charts/all-time/all-dsp/artists" },
+        { label: "Curator Studio", href: "/admin" },
+      ],
+    },
+  ];
+
   return (
-    <footer className="site-footer">
-      <div className="footer-inner">
-        <div>
-          <div className="brand-identity" style={{ marginBottom: 12 }}>
-            <img
-              src="/images/bongo-charts-logo-white.png"
-              alt="Bongo Charts"
-              style={{ height: 44, width: "auto", objectFit: "contain", display: "block" }}
-            />
-          </div>
-          <p style={{ fontSize: "0.86rem", lineHeight: 1.6, color: "#9EB4D4", maxWidth: 340 }}>
-            Independent music-industry chart publication documenting the songs, albums, EPs, and
-            artists shaping Tanzania&apos;s music landscape.
-          </p>
-          <MailingListForm />
-        </div>
-
-        <div>
-          <div className="footer-heading">Bongo Charts (Overall)</div>
-          <ul className="footer-list">
-            <li>
-              <Link href="/charts/all-dsp/songs">Bongo Top 50 Songs</Link>
-            </li>
-            <li>
-              <Link href="/charts/all-dsp/albums">Bongo Top 50 Albums / EPs</Link>
-            </li>
-            <li>
-              <Link href="/charts/all-dsp/artists">Bongo Top 25 Artists</Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <div className="footer-heading">Verified DSP Charts</div>
-          <ul className="footer-list">
-            {enabledDsps.map((dsp) => (
-              <li key={dsp.dsp_slug}>
-                <Link href={`/charts/dsp/${dsp.route_slug}/${dsp.supported_categories[0] || "songs"}`}>
-                  {dsp.name} Tanzania
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} Bongo Charts Tanzania. All rights reserved.</span>
-        <span>All-DSP &amp; Individual Platform Rankings</span>
-      </div>
-    </footer>
+    <TuckPileFooter
+      headline={["Tanzania's Official", "Music Charts."]}
+      intro="Independent music-industry chart publication documenting the songs, albums, EPs, and artists shaping Tanzania's music landscape — updated daily and every Friday."
+      photos={photos}
+      note={["Bongo Charts", "Dar es Salaam, EAT", "Lift me to send", "us a message"]}
+      email="hello@bongocharts.com"
+      columns={columns}
+      tagline={["Verified Rankings.", "Tanzanian Music.", `© ${new Date().getFullYear()} Bongo Charts.`]}
+      height="640px"
+      brandExtra={<MailingListForm />}
+    />
   );
 }
