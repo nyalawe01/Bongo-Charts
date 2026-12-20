@@ -7,6 +7,12 @@ import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
 import { HeroCarousel, type HeroSlide } from "./HeroCarousel";
+import { CinematicIntro } from "./intro/CinematicIntro";
+import {
+  FeaturedMusicProvider,
+  type FeaturedMusicTrack,
+} from "./music/FeaturedMusicProvider";
+import { FeaturedMusicPlayer } from "./music/FeaturedMusicPlayer";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import type { ChartEditionInfo, ChartScope, HydratedChartEntry } from "@/lib/queries";
 
@@ -77,27 +83,66 @@ function FeaturedMovementArrow({ entry }: { entry: HydratedChartEntry }) {
 
 export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
   const { nav, scope, featured, dspPreviews } = data;
+  const no1Song = featured.songs[0] ?? null;
+
+  const initialTrack: FeaturedMusicTrack | null = no1Song
+    ? {
+        id: `no1-${no1Song.id}`,
+        title: no1Song.display_title,
+        artistName: no1Song.display_artist,
+        artworkUrl: no1Song.artwork_url,
+        chartPosition: 1,
+        chartName: "Bongo Top 50 Songs",
+        isCurrentNumberOne: true,
+      }
+    : null;
+
+  const introEntries = featured.songs.slice(0, 5).map((s) => ({
+    rank: s.rank,
+    title: s.display_title,
+    artist: s.display_artist,
+    artworkUrl: s.artwork_url,
+    movement:
+      s.last_week_rank == null
+        ? "NEW"
+        : s.rank < s.last_week_rank
+        ? `▲ ${s.last_week_rank - s.rank}`
+        : s.rank > s.last_week_rank
+        ? `▼ ${s.rank - s.last_week_rank}`
+        : "→",
+  }));
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      <GlobalNav enabledDsps={nav.enabledDsps} />
+    <FeaturedMusicProvider initialTrack={initialTrack}>
+      <CinematicIntro chartTitle="Bongo Top 50 Songs" entries={introEntries} />
 
-      <main className="page-shell" style={{ flex: 1 }}>
-        {/* HERO CAROUSEL */}
-        <HeroCarousel slides={heroSlides} />
+      <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+        <GlobalNav enabledDsps={nav.enabledDsps} />
 
-        <div className="section-header-row" style={{ marginBottom: 20 }}>
-          <div>
-            <h2 className="section-heading">Bongo Charts Flagship Rankings</h2>
-            <p className="section-sub">
-              Tanzanian artists ranked across verified official digital platforms
-            </p>
+        <main className="page-shell" style={{ flex: 1 }}>
+          {/* HERO CAROUSEL */}
+          <HeroCarousel slides={heroSlides} />
+
+          <div className="section-header-row" style={{ marginBottom: 20 }}>
+            <div>
+              <h2 className="section-heading">Bongo Charts Flagship Rankings</h2>
+              <p className="section-sub">
+                Tanzanian artists ranked across verified official digital platforms
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn-subtle"
+              style={{ borderRadius: 8 }}
+              onClick={() => window.dispatchEvent(new Event("bongo:replay-intro"))}
+            >
+              Replay 3D Intro
+            </button>
           </div>
-        </div>
 
-        {/* FEATURED CHARTS (3 COLUMNS) */}
-        <section className="featured-charts-grid">
-          {/* Top 50 Songs */}
+          {/* FEATURED CHARTS (3 COLUMNS) */}
+          <section className="featured-charts-grid">
+            {/* Top 50 Songs */}
           <div className="featured-chart-card">
             <div className="featured-chart-header">
               <h3 className="featured-chart-title">Bongo Top 50 Songs · Weekly</h3>
@@ -259,6 +304,9 @@ export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
       </main>
 
       <Footer enabledDsps={nav.enabledDsps} />
+      <FeaturedMusicPlayer />
     </div>
+    </FeaturedMusicProvider>
   );
 }
+
