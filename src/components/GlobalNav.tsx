@@ -74,7 +74,7 @@ export function GlobalNav(_props: GlobalNavProps) {
             <img
               src="/images/bongo-charts-logo.png"
               alt="Bongo Charts"
-              style={{ height: 46, width: "auto", objectFit: "contain", display: "block" }}
+              style={{ height: 64, width: "auto", objectFit: "contain", display: "block" }}
             />
           </Link>
         </div>

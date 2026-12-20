@@ -144,9 +144,12 @@ export function OfficialChartList({
                   className={`oc-chart-item ${entry.rank === 1 ? "oc-chart-item-no1" : ""}`}
                 >
                   <div className="oc-item-content">
-                    {/* Position + Artwork */}
+                    {/* Position + Movement + Artwork */}
                     <div className="oc-position">
-                      <span className="oc-rank-num">{entry.rank}</span>
+                      <div className="oc-rank-col">
+                        <span className="oc-rank-num">{entry.rank}</span>
+                        {renderMovement(entry)}
+                      </div>
                       <div className="oc-artwork-wrap">
                         {entry.artworkUrl ? (
                           <>
@@ -179,7 +182,6 @@ export function OfficialChartList({
                     {/* Description + Stats */}
                     <div className="oc-description">
                       <div className="oc-title-row">
-                        {renderMovement(entry)}
                         {entry.href ? (
                           <a
                             href={entry.href}

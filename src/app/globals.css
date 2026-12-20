@@ -201,7 +201,7 @@ img {
 .nav-bar {
   max-width: 1240px;
   margin: 0 auto;
-  height: 76px;
+  height: 84px;
   padding: 0 20px;
   display: flex;
   align-items: center;
@@ -2037,8 +2037,17 @@ img {
   flex-shrink: 0;
 }
 
+.oc-rank-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 52px;
+  flex-shrink: 0;
+}
+
 .oc-rank-num {
-  min-width: 44px;
   text-align: center;
   font-family: var(--font-body);
   font-size: 1.85rem;
