@@ -1994,12 +1994,24 @@ img {
   font-size: 0.85rem;
 }
 
+/* Curved Mobile Menu visibility (mobile/tablet only) */
+.curved-mobile-menu-only {
+  display: block;
+}
+
+@media (min-width: 1024px) {
+  .curved-mobile-menu-only {
+    display: none;
+  }
+}
+
 /* ==========================================================================
-   Official Charts–Inspired Chart Page Layout (Bongo Charts Cobalt Identity)
+   Official Charts–Inspired Chart Page Layout (Centered Container, Not Full-Screen)
    ========================================================================== */
 .oc-chart-section {
   width: 100%;
-  margin: 0 auto 32px;
+  max-width: 900px;
+  margin: 0 auto 36px;
 }
 
 .oc-sticky-header {
@@ -2008,20 +2020,20 @@ img {
   z-index: 30;
   background: var(--bg);
   padding-top: 4px;
-  margin: 0 calc(50% - 50vw) 0;
-  width: 100vw;
+  margin: 0;
+  width: 100%;
 }
 
 .oc-title-bar {
   background: var(--cobalt);
   color: var(--white);
-  min-height: 58px;
+  min-height: 54px;
   padding: 12px 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  border-radius: 0;
+  border-radius: 8px 8px 0 0;
   text-align: center;
 }
 
@@ -2039,7 +2051,7 @@ img {
   justify-content: center;
   gap: 8px;
   font-family: var(--font-body);
-  font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+  font-size: clamp(1.1rem, 2.2vw, 1.5rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -2059,13 +2071,17 @@ img {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 14px 0 12px;
+  padding: 12px 18px;
+  background: var(--white);
+  border-left: 2px solid var(--cobalt);
+  border-right: 2px solid var(--cobalt);
+  border-bottom: 1px solid var(--border);
 }
 
 .oc-toolbar-date {
   font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ink-soft);
+  font-weight: 700;
+  color: var(--cobalt);
 }
 
 .oc-toolbar-actions {
@@ -2079,7 +2095,7 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 14px;
+  padding: 7px 13px;
   background: var(--white);
   color: var(--cobalt);
   border: 1px solid var(--border-strong);
@@ -2107,32 +2123,39 @@ img {
 .oc-chart-items {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
+  gap: 0;
+  width: 100%;
+  margin-left: 0;
+  background: var(--white);
+  border: 2px solid var(--cobalt);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  overflow: hidden;
 }
 
 .oc-chart-item {
   background: var(--white);
   border-radius: 0;
-  border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   transition: background 0.15s ease;
 }
 
+.oc-chart-item:last-child {
+  border-bottom: 0;
+}
+
 .oc-chart-item-no1 {
-  border-left: 5px solid var(--cobalt);
-  background: #ffffff;
+  background: #e3ef4f;
+  border-bottom: 2px solid var(--cobalt);
 }
 
 .oc-item-content {
-  max-width: 1120px;
-  margin: 0 auto;
+  width: 100%;
+  margin: 0;
   padding: 14px 20px;
   display: flex;
   align-items: center;
   gap: 18px;
-  width: 100%;
 }
 
 .oc-position {

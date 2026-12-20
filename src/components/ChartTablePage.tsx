@@ -262,9 +262,12 @@ export function ChartTablePage({
                       }`}
                     >
                       <div className="oc-item-content">
-                        {/* Rank + Artwork */}
+                        {/* Rank + Movement + Artwork */}
                         <div className="oc-position">
-                          <span className="oc-rank-num">{entry.rank}</span>
+                          <div className="oc-rank-col">
+                            <span className="oc-rank-num">{entry.rank}</span>
+                            {renderMovement(entry)}
+                          </div>
                           <div className="oc-artwork-wrap">
                             {entry.artwork_url ? (
                               <>
@@ -297,7 +300,6 @@ export function ChartTablePage({
                         {/* Title, Artist & Inline Stats */}
                         <div className="oc-description">
                           <div className="oc-title-row">
-                            {renderMovement(entry)}
                             <span className="oc-name">{entry.display_title}</span>
                           </div>
 

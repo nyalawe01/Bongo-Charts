@@ -1,0 +1,419 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { motion, useMotionValue, AnimatePresence } from "framer-motion";
+import Link from "next/link";
+import { Globe, PlayCircle, Music2, Mail } from "lucide-react";
+
+export interface CurvedNavItem {
+  heading: string;
+  href: string;
+  subheading?: string;
+}
+
+interface NavLinkProps extends CurvedNavItem {
+  setIsActive: (isActive: boolean) => void;
+  index: number;
+}
+
+interface CurvedNavbarProps {
+  setIsActive: (isActive: boolean) => void;
+  navItems: CurvedNavItem[];
+  footer?: React.ReactNode;
+}
+
+export interface CurvedMenuProps {
+  navItems?: CurvedNavItem[];
+  footer?: React.ReactNode;
+}
+
+const MENU_SLIDE_ANIMATION = {
+  initial: { x: "calc(100% + 100px)" },
+  enter: {
+    x: "0",
+    transition: { duration: 0.8, ease: [0.76, 0, 0.24, 1] as const },
+  },
+  exit: {
+    x: "calc(100% + 100px)",
+    transition: { duration: 0.8, ease: [0.76, 0, 0.24, 1] as const },
+  },
+};
+
+const DEFAULT_NAV_ITEMS: CurvedNavItem[] = [
+  { heading: "Home", href: "/" },
+  { heading: "Charts", href: "/charts" },
+  { heading: "Top 50 Songs", href: "/charts/all-dsp/songs?period=weekly&scope=tanzanian" },
+  { heading: "Top 50 Albums", href: "/charts/all-dsp/albums?period=weekly&scope=tanzanian" },
+  { heading: "Top 25 Artists", href: "/charts/all-dsp/artists?period=weekly&scope=tanzanian" },
+  { heading: "All-Time", href: "/charts/all-time/all-dsp/songs" },
+];
+
+const CustomFooter: React.FC = () => {
+  return (
+    <div
+      style={{
+        display: "flex",
+        width: "100%",
+        fontSize: "0.875rem",
+        justifyContent: "space-between",
+        alignItems: "center",
+        color: "#000000",
+        padding: "20px 40px",
+        borderTop: "1px solid rgba(0,0,0,0.12)",
+      }}
+    >
+      <Link href="/" aria-label="Bongo Charts Home" style={{ color: "#000" }}>
+        <Globe size={22} />
+      </Link>
+      <Link href="/charts/youtube/songs" aria-label="YouTube Charts" style={{ color: "#000" }}>
+        <PlayCircle size={22} />
+      </Link>
+      <Link href="/charts" aria-label="All Charts" style={{ color: "#000" }}>
+        <Music2 size={22} />
+      </Link>
+      <a
+        href="mailto:hello@bongocharts.com"
+        aria-label="Email"
+        style={{ color: "#000" }}
+      >
+        <Mail size={22} />
+      </a>
+    </div>
+  );
+};
+
+const NavLink: React.FC<NavLinkProps> = ({
+  heading,
+  href,
+  setIsActive,
+  index,
+}) => {
+  const ref = useRef<HTMLAnchorElement | null>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+
+  const handleMouseMove = (
+    e: React.MouseEvent<HTMLAnchorElement, MouseEvent>
+  ) => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    x.set(mouseX / rect.width - 0.5);
+    y.set(mouseY / rect.height - 0.5);
+  };
+
+  const handleClick = () => {
+    setIsActive(false);
+  };
+
+  return (
+    <motion.div
+      onClick={handleClick}
+      initial="initial"
+      whileHover="whileHover"
+      style={{
+        position: "relative",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        borderBottom: "1px solid rgba(0, 0, 0, 0.25)",
+        padding: "14px 0",
+        textTransform: "uppercase",
+      }}
+    >
+      <Link
+        ref={ref}
+        onMouseMove={handleMouseMove}
+        href={href}
+        style={{ textDecoration: "none", width: "100%", display: "block" }}
+      >
+        <div style={{ position: "relative", display: "flex", alignItems: "baseline" }}>
+          <span
+            style={{
+              color: "#000000",
+              fontSize: "1.65rem",
+              fontWeight: 200,
+              marginRight: 10,
+              lineHeight: 1,
+            }}
+          >
+            {index}.
+          </span>
+          <div style={{ display: "flex", flexDirection: "row", gap: 4 }}>
+            <motion.span
+              variants={{
+                initial: { x: 0 },
+                whileHover: { x: -12 },
+              }}
+              transition={{
+                type: "spring",
+                staggerChildren: 0.04,
+                delayChildren: 0.1,
+              }}
+              style={{
+                position: "relative",
+                zIndex: 10,
+                display: "block",
+                fontSize: "1.75rem",
+                fontWeight: 300,
+                color: "#000000",
+                letterSpacing: "-0.02em",
+                lineHeight: 1.15,
+              }}
+            >
+              {heading.split("").map((letter, i) => (
+                <motion.span
+                  key={i}
+                  variants={{
+                    initial: { x: 0 },
+                    whileHover: { x: 12 },
+                  }}
+                  transition={{ type: "spring" }}
+                  style={{ display: "inline-block" }}
+                >
+                  {letter === " " ? "\u00A0" : letter}
+                </motion.span>
+              ))}
+            </motion.span>
+          </div>
+        </div>
+      </Link>
+    </motion.div>
+  );
+};
+
+const Curve: React.FC = () => {
+  const [height, setHeight] = useState(800);
+
+  useEffect(() => {
+    const update = () => setHeight(window.innerHeight);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  const initialPath = `M100 0 L200 0 L200 ${height} L100 ${height} Q-100 ${height / 2} 100 0`;
+  const targetPath = `M100 0 L200 0 L200 ${height} L100 ${height} Q100 ${height / 2} 100 0`;
+
+  const curve = {
+    initial: { d: initialPath },
+    enter: {
+      d: targetPath,
+      transition: { duration: 1, ease: [0.76, 0, 0.24, 1] as const },
+    },
+    exit: {
+      d: initialPath,
+      transition: { duration: 0.8, ease: [0.76, 0, 0.24, 1] as const },
+    },
+  };
+
+  return (
+    <svg
+      style={{
+        position: "absolute",
+        top: 0,
+        left: -99,
+        width: 100,
+        height: "100%",
+        stroke: "none",
+        fill: "#ffffff",
+        pointerEvents: "none",
+      }}
+    >
+      <motion.path
+        variants={curve}
+        initial="initial"
+        animate="enter"
+        exit="exit"
+      />
+    </svg>
+  );
+};
+
+const CurvedNavbar: React.FC<CurvedNavbarProps> = ({
+  setIsActive,
+  navItems,
+  footer,
+}) => {
+  return (
+    <motion.div
+      variants={MENU_SLIDE_ANIMATION}
+      initial="initial"
+      animate="enter"
+      exit="exit"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mobile navigation"
+      style={{
+        height: "100dvh",
+        width: "100vw",
+        maxWidth: 460,
+        position: "fixed",
+        right: 0,
+        top: 0,
+        zIndex: 90,
+        backgroundColor: "#ffffff",
+        boxShadow: "-12px 0 40px rgba(0, 0, 0, 0.16)",
+      }}
+    >
+      <div
+        style={{
+          height: "100%",
+          paddingTop: 72,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          overflowY: "auto",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
+            padding: "0 32px",
+          }}
+        >
+          <div
+            style={{
+              color: "#000000",
+              borderBottom: "1px solid rgba(0, 0, 0, 0.3)",
+              textTransform: "uppercase",
+              fontSize: "0.75rem",
+              fontWeight: 700,
+              letterSpacing: "0.1em",
+              paddingBottom: 8,
+            }}
+          >
+            <p style={{ margin: 0 }}>Navigation</p>
+          </div>
+          <section style={{ background: "transparent", marginTop: 0 }}>
+            <div>
+              {navItems.map((item, index) => (
+                <NavLink
+                  key={item.href}
+                  {...item}
+                  setIsActive={setIsActive}
+                  index={index + 1}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+        {footer}
+      </div>
+      <Curve />
+    </motion.div>
+  );
+};
+
+export const CurvedMenu: React.FC<CurvedMenuProps> = ({
+  navItems = DEFAULT_NAV_ITEMS,
+  footer = <CustomFooter />,
+}) => {
+  const [isActive, setIsActive] = useState(false);
+
+  useEffect(() => {
+    document.body.style.overflow = isActive ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isActive]);
+
+  return (
+    <div className="curved-mobile-menu-only">
+      <button
+        type="button"
+        onClick={() => setIsActive((v) => !v)}
+        aria-label={isActive ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={isActive}
+        style={{
+          position: "fixed",
+          right: 12,
+          top: 14,
+          zIndex: 100,
+          width: 46,
+          height: 46,
+          borderRadius: 0,
+          border: "1px solid rgba(0, 0, 0, 0.12)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          cursor: "pointer",
+          backgroundColor: "#ffffff",
+          padding: 0,
+        }}
+      >
+        <div
+          style={{
+            position: "relative",
+            width: 26,
+            height: 20,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span
+            style={{
+              display: "block",
+              height: 3,
+              width: 26,
+              backgroundColor: "#000000",
+              transition: "transform 0.3s ease",
+              transform: isActive ? "translateY(8.5px) rotate(45deg)" : "none",
+            }}
+          />
+          <span
+            style={{
+              display: "block",
+              height: 3,
+              width: 26,
+              backgroundColor: "#000000",
+              transition: "opacity 0.3s ease",
+              opacity: isActive ? 0 : 1,
+            }}
+          />
+          <span
+            style={{
+              display: "block",
+              height: 3,
+              width: 26,
+              backgroundColor: "#000000",
+              transition: "transform 0.3s ease",
+              transform: isActive ? "translateY(-8.5px) rotate(-45deg)" : "none",
+            }}
+          />
+        </div>
+      </button>
+
+      <AnimatePresence mode="wait">
+        {isActive && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsActive(false)}
+              style={{
+                position: "fixed",
+                inset: 0,
+                backgroundColor: "rgba(0, 0, 0, 0.35)",
+                zIndex: 85,
+              }}
+            />
+            <CurvedNavbar
+              setIsActive={setIsActive}
+              navItems={navItems}
+              footer={footer}
+            />
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+export default CurvedMenu;
