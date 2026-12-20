@@ -2198,7 +2198,7 @@ export function recomputeChartEdition(
             } · ${agg.chartingAlbums} Album${agg.chartingAlbums === 1 ? "" : "s"}`,
             mainArtist: agg.artist.name,
             featuredArtists: [] as string[],
-            artworkUrl: agg.artist.image_url ?? agg.fallbackArtwork,
+            artworkUrl: agg.artist.image_url || null,
             isTanzanian: agg.artist.is_tanzanian,
             verifiedMatch: agg.allVerified ? 1 : 0,
             dspCount: Math.max(1, agg.dsps.size),
