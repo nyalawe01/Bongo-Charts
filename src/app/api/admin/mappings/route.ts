@@ -1,9 +1,191 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { recomputeChartsForWeek } from "@/lib/pipeline";
+import { getSupabaseAdmin } from "@/lib/supabase";
+import { getRedisClient } from "@/lib/redis";
+
+type Db = ReturnType<typeof getDb>;
+
+interface LocalMappingRow {
+  id: string;
+  dsp: string;
+  entity_type: string;
+  external_key: string;
+  external_id: string | null;
+  external_title: string;
+  external_artist: string;
+  external_url: string | null;
+  artwork_url: string | null;
+  canonical_id: string | null;
+  confidence: number;
+  match_reason: string;
+  status: string;
+  reviewed_at: string | null;
+  updated_at: string;
+}
+
+interface StoredDecision {
+  status: string;
+  canonicalId?: string | null;
+  dsp?: string;
+  externalKey?: string;
+  updatedAt: string;
+}
+
+const REDIS_DECISIONS_KEY = "bongo:mapping_decisions";
+
+/**
+ * Hydrate local ephemeral SQLite dsp_mappings with persisted curator decisions
+ * from Supabase PostgreSQL and Upstash Redis so approved/rejected items never
+ * reappear on serverless cold starts.
+ */
+async function hydrateMappingDecisions(db: Db): Promise<void> {
+  const applyByKey = db.prepare(
+    `UPDATE dsp_mappings
+     SET status = ?,
+         canonical_id = COALESCE(?, canonical_id),
+         reviewed_at = COALESCE(reviewed_at, ?),
+         updated_at = ?
+     WHERE dsp = ? AND external_key = ? AND status != ?`
+  );
+  const applyById = db.prepare(
+    `UPDATE dsp_mappings
+     SET status = ?,
+         canonical_id = COALESCE(?, canonical_id),
+         reviewed_at = COALESCE(reviewed_at, ?),
+         updated_at = ?
+     WHERE id = ? AND status != ?`
+  );
+
+  // 1. Hydrate from Supabase public.dsp_mappings
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("dsp_mappings")
+        .select("dsp, external_key, canonical_id, mapping_status, approved_at, updated_at")
+        .in("mapping_status", ["approved", "rejected"]);
+
+      if (!error && Array.isArray(data)) {
+        for (const row of data) {
+          const ts = row.approved_at || row.updated_at || new Date().toISOString();
+          applyByKey.run(
+            row.mapping_status,
+            row.canonical_id || null,
+            ts,
+            ts,
+            row.dsp,
+            row.external_key,
+            row.mapping_status
+          );
+        }
+      }
+    } catch {
+      // Non-fatal fallback to Redis / SQLite
+    }
+  }
+
+  // 2. Hydrate from Redis hash
+  const redis = getRedisClient();
+  if (redis) {
+    try {
+      const all = await redis.hgetall<Record<string, StoredDecision | string>>(REDIS_DECISIONS_KEY);
+      if (all && typeof all === "object") {
+        for (const [key, raw] of Object.entries(all)) {
+          const dec: StoredDecision | null =
+            typeof raw === "string"
+              ? (JSON.parse(raw) as StoredDecision)
+              : raw && typeof raw === "object"
+                ? raw
+                : null;
+          if (!dec || !dec.status) continue;
+          const ts = dec.updatedAt || new Date().toISOString();
+          if (dec.dsp && dec.externalKey) {
+            applyByKey.run(
+              dec.status,
+              dec.canonicalId || null,
+              ts,
+              ts,
+              dec.dsp,
+              dec.externalKey,
+              dec.status
+            );
+          } else {
+            applyById.run(dec.status, dec.canonicalId || null, ts, ts, key, dec.status);
+          }
+        }
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+}
+
+/**
+ * Persist curator approval/rejection decisions to Supabase PostgreSQL + Upstash Redis.
+ */
+async function persistMappingDecisions(rows: LocalMappingRow[]): Promise<void> {
+  if (rows.length === 0) return;
+
+  // 1. Persist to Supabase public.dsp_mappings
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    try {
+      const payload = rows
+        .filter((r) => Boolean(r.canonical_id))
+        .map((r) => ({
+          dsp: r.dsp,
+          entity_type: r.entity_type,
+          external_key: r.external_key,
+          external_id: r.external_id || r.external_key,
+          external_title: r.external_title,
+          external_artist: r.external_artist,
+          external_url: r.external_url,
+          artwork_url: r.artwork_url,
+          canonical_id: r.canonical_id as string,
+          match_confidence: Math.min(1, Math.max(0, Number(r.confidence || 0))),
+          mapping_status: r.status,
+          reason: r.match_reason || "Reviewed by Admin",
+          approved_by: "admin",
+          approved_at: r.reviewed_at || r.updated_at,
+          updated_at: r.updated_at,
+        }));
+
+      if (payload.length > 0) {
+        await supabase
+          .from("dsp_mappings")
+          .upsert(payload, { onConflict: "dsp,external_key" });
+      }
+    } catch {
+      // Non-fatal; Redis backup below still persists
+    }
+  }
+
+  // 2. Persist to Redis hash
+  const redis = getRedisClient();
+  if (redis) {
+    try {
+      const entries: Record<string, StoredDecision> = {};
+      for (const r of rows) {
+        entries[`${r.dsp}::${r.external_key}`] = {
+          status: r.status,
+          canonicalId: r.canonical_id,
+          dsp: r.dsp,
+          externalKey: r.external_key,
+          updatedAt: r.updated_at,
+        };
+      }
+      await redis.hset(REDIS_DECISIONS_KEY, entries);
+    } catch {
+      // Non-fatal
+    }
+  }
+}
 
 export async function GET(req: NextRequest) {
   const db = getDb();
+  await hydrateMappingDecisions(db);
+
   const { searchParams } = new URL(req.url);
   const status = searchParams.get("status") || "pending";
   const dsp = searchParams.get("dsp") || "all";
@@ -90,6 +272,8 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const db = getDb();
+  await hydrateMappingDecisions(db);
+
   const body = (await req.json()) as {
     action?: "single" | "bulk_approve";
     id?: string;
@@ -101,6 +285,12 @@ export async function PATCH(req: NextRequest) {
 
   if (body.action === "bulk_approve") {
     const threshold = body.minConfidence ?? 0.95;
+    const toApprove = db
+      .prepare(
+        `SELECT * FROM dsp_mappings WHERE status = 'pending' AND confidence >= ?`
+      )
+      .all(threshold) as unknown as LocalMappingRow[];
+
     const res = db
       .prepare(
         `UPDATE dsp_mappings
@@ -108,6 +298,15 @@ export async function PATCH(req: NextRequest) {
          WHERE status = 'pending' AND confidence >= ?`
       )
       .run(now, now, threshold);
+
+    const updatedRows = toApprove.map((r) => ({
+      ...r,
+      status: "approved",
+      reviewed_at: now,
+      updated_at: now,
+    }));
+    await persistMappingDecisions(updatedRows);
+
     recomputeChartsForWeek(db);
     return NextResponse.json({ ok: true, approvedCount: res.changes });
   }
@@ -133,6 +332,14 @@ export async function PATCH(req: NextRequest) {
        SET status = ?, reviewed_at = ?, updated_at = ?
        WHERE id = ?`
     ).run(body.status, now, now, body.id);
+  }
+
+  const updatedRow = db
+    .prepare(`SELECT * FROM dsp_mappings WHERE id = ? LIMIT 1`)
+    .get(body.id) as unknown as LocalMappingRow | undefined;
+
+  if (updatedRow) {
+    await persistMappingDecisions([updatedRow]);
   }
 
   recomputeChartsForWeek(db);
