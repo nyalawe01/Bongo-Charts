@@ -63,20 +63,33 @@ async function main() {
 
   console.log(`Reading SQLite source: ${SQLITE_PATH} (${DRY_RUN ? "DRY RUN" : "LIVE MIGRATION"})`);
 
-  // 1. Artists
+  // 1. Artists (ensure unique slug & normalized_name)
+  const seenSlugs = new Set<string>();
+  const seenNormNames = new Set<string>();
   const artists = (db.prepare("SELECT * FROM artists").all() as Array<Record<string, unknown>>).map(
-    (r) => ({
-      id: String(r.id),
-      canonical_name: String(r.name),
-      normalized_name: String(r.normalized_name),
-      slug: String(r.slug),
-      image_url: r.image_url ? String(r.image_url) : null,
-      biography: r.bio ? String(r.bio) : null,
-      country: r.country ? String(r.country) : "TZ",
-      is_tanzanian: Number(r.is_tanzanian) === 1,
-      spotify_artist_id: r.spotify_id ? String(r.spotify_id) : null,
-      verification_status: Number(r.is_tanzanian) === 1 ? "verified" : "unverified",
-    })
+    (r) => {
+      const id = String(r.id);
+      let slug = String(r.slug || id);
+      if (seenSlugs.has(slug)) slug = `${slug}-${id.slice(0, 8)}`;
+      seenSlugs.add(slug);
+
+      let norm = String(r.normalized_name || id);
+      if (seenNormNames.has(norm)) norm = `${norm}-${id.slice(0, 8)}`;
+      seenNormNames.add(norm);
+
+      return {
+        id,
+        canonical_name: String(r.name),
+        normalized_name: norm,
+        slug,
+        image_url: r.image_url ? String(r.image_url) : null,
+        biography: r.bio ? String(r.bio) : null,
+        country: r.country ? String(r.country) : "TZ",
+        is_tanzanian: Number(r.is_tanzanian) === 1,
+        spotify_artist_id: r.spotify_id ? String(r.spotify_id) : null,
+        verification_status: Number(r.is_tanzanian) === 1 ? "verified" : "unverified",
+      };
+    }
   );
   await upsertInBatches(supabase, "artists", artists, "id");
 
