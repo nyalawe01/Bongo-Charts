@@ -131,8 +131,12 @@ export function GlobalNav({ enabledDsps }: GlobalNavProps) {
             )}
           </button>
 
-          <Link href="/" className="brand-identity">
-            <span className="brand-wordmark">bongo charts</span>
+          <Link href="/" className="brand-identity" aria-label="Bongo Charts Home">
+            <img
+              src="/images/bongo-charts-logo.png"
+              alt="Bongo Charts"
+              style={{ height: 46, width: "auto", objectFit: "contain", display: "block" }}
+            />
           </Link>
         </div>
 

@@ -8,10 +8,12 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
     <footer className="site-footer">
       <div className="footer-inner">
         <div>
-          <div className="brand-identity" style={{ marginBottom: 10 }}>
-            <span className="brand-wordmark" style={{ color: "#FFFFFF", fontSize: "1.6rem" }}>
-              bongo charts
-            </span>
+          <div className="brand-identity" style={{ marginBottom: 12 }}>
+            <img
+              src="/images/bongo-charts-logo-white.png"
+              alt="Bongo Charts"
+              style={{ height: 44, width: "auto", objectFit: "contain", display: "block" }}
+            />
           </div>
           <p style={{ fontSize: "0.86rem", lineHeight: 1.6, color: "#9EB4D4", maxWidth: 340 }}>
             Independent music-industry chart publication documenting the songs, albums, EPs, and
