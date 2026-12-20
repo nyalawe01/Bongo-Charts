@@ -151,16 +151,16 @@ export function nextPin(pinned: number | null, clicked: number): number | null {
 
 const CSS =
   ".tpf-root{position:relative;box-sizing:border-box;width:100%;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size;" +
-  "font-family:'Graphik Web','Inter Tight',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;--cw:clamp(118px,17.9cqw,250px)}" +
+  "font-family:'Graphik Web','Inter Tight',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;--cw:clamp(92px,13.5cqw,185px)}" +
   ".tpf-root *,.tpf-root *::before,.tpf-root *::after{box-sizing:border-box}" +
-  ".tpf-top{position:relative;flex:1 0 auto;display:flex;flex-direction:column;min-height:calc(var(--cw) * 2.13)}" +
-  ".tpf-copy{position:relative;z-index:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:32px;padding:40px 32px 0}" +
+  ".tpf-top{position:relative;flex:1 0 auto;display:flex;flex-direction:column;min-height:calc(var(--cw) * 1.65)}" +
+  ".tpf-copy{position:relative;z-index:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:32px;padding:36px 32px 0}" +
   ".tpf-h{margin:0;font-weight:700;font-size:clamp(26px,3.05cqw,44px);line-height:1.14;letter-spacing:-0.02em;color:#ffffff}" +
   ".tpf-h span{display:block}" +
   ".tpf-p{margin:0;max-width:460px;font-size:clamp(14px,1.44cqw,17px);line-height:1.5;color:rgba(255,255,255,0.78);font-weight:400}" +
-  ".tpf-stage{position:relative;flex:1 0 auto;min-height:calc(var(--cw) * 1.18);clip-path:inset(-200vh -200vw 0 -200vw);z-index:1}" +
+  ".tpf-stage{position:relative;flex:1 0 auto;min-height:calc(var(--cw) * 0.96);clip-path:inset(-200vh -200vw 0 -200vw);z-index:1}" +
   ".tpf-card{--cx:var(--wcx);--rest:var(--wrest);--lift:var(--wlift);position:absolute;left:calc(var(--cx) * 100% - var(--cw) / 2);" +
-  "bottom:calc((var(--rest) - 1.6) * var(--cw));width:var(--cw);height:calc(var(--cw) * 1.6);margin:0;padding:0;border:0;background:none;" +
+  "bottom:calc((var(--rest) - 1.22) * var(--cw));width:var(--cw);height:calc(var(--cw) * 1.22);margin:0;padding:0;border:0;background:none;" +
   "cursor:pointer;z-index:var(--z);transform:translate(0,0) rotate(calc(var(--rr) * 1deg));" +
   "transition:transform .62s cubic-bezier(.22,.8,.24,1),opacity .5s ease;-webkit-tap-highlight-color:transparent;outline:none}" +
   ".tpf-root:not(.is-in) .tpf-card{transform:translate(0,calc((var(--rest) + .12) * var(--cw))) rotate(calc(var(--rr) * 1deg))}" +

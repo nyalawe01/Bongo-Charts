@@ -3,14 +3,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import type { IntroChartEntry } from "./IntroScene";
-import { useFeaturedMusic } from "../music/FeaturedMusicProvider";
 
 const IntroScene = dynamic(() => import("./IntroScene"), {
   ssr: false,
   loading: () => (
     <div className="ci-loading-screen">
       <img src="/images/bongo-charts-logo-white.png" alt="Bongo Charts" className="ci-logo" />
-      <span className="ci-scene-label">LOADING STUDIO…</span>
     </div>
   ),
 });
@@ -25,7 +23,6 @@ export function CinematicIntro({
   entries: IntroChartEntry[];
 }) {
   const [visible, setVisible] = useState(false);
-  const music = useFeaturedMusic();
 
   useEffect(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,9 +54,6 @@ export function CinematicIntro({
       entries={entries}
       onComplete={finishIntro}
       onSkip={finishIntro}
-      onEnableSound={() => void music?.enableAndPlay()}
-      soundEnabled={Boolean(music?.soundEnabled && music?.audio.isPlaying)}
-      hasPreview={Boolean(music?.track?.previewUrl)}
     />
   );
 }

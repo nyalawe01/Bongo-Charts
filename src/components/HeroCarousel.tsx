@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { DspLogo } from "./DspIcons";
-import { useFeaturedMusic } from "./music/FeaturedMusicProvider";
 
 export interface HeroSlide {
   id: string;
@@ -22,7 +21,6 @@ const FALLBACK_ART = "/images/tanzania-music-hero.jpg";
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(false);
-  const music = useFeaturedMusic();
 
   const count = slides.length;
 
@@ -34,28 +32,9 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
     return () => clearInterval(timer);
   }, [count, paused]);
 
-  const activeIndex = count > 0 ? ((step % count) + count) % count : 0;
-  const activeSlide = count > 0 ? slides[activeIndex] : null;
-
-  useEffect(() => {
-    if (!activeSlide || !music) return;
-    // Only sync song/video slides to audio preview
-    if (activeSlide.id.includes("artist") || activeSlide.id.includes("album")) return;
-    music.selectTrack(
-      {
-        id: activeSlide.id,
-        title: activeSlide.itemTitle,
-        artistName: activeSlide.itemSubtitle,
-        artworkUrl: activeSlide.artworkUrl,
-        chartName: activeSlide.bannerTitle,
-        isCurrentNumberOne: activeSlide.id === "top-apple-song",
-      },
-      true
-    );
-  }, [activeSlide?.id]);
-
   if (count === 0) return null;
 
+  const activeIndex = ((step % count) + count) % count;
   const slide = slides[activeIndex];
 
   const goPrev = () => setStep((prev) => prev - 1);

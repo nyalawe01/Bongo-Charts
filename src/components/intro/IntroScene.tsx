@@ -228,14 +228,29 @@ export default function IntroScene({
   entries,
   onComplete,
   onSkip,
-  onEnableSound,
-  soundEnabled,
-  hasPreview,
 }: IntroSceneProps) {
   const triggerRef = useRef<HTMLDivElement | null>(null);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
-  const [sceneLabel, setSceneLabel] = useState("SCROLL TO ENTER BONGO CHARTS");
   const [webglFailed, setWebglFailed] = useState(false);
+  const [idleFlicker, setIdleFlicker] = useState(false);
+
+  useEffect(() => {
+    let scrolled = false;
+    const onScroll = () => {
+      if (window.scrollY > 12) {
+        scrolled = true;
+        setIdleFlicker(false);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const timer = window.setTimeout(() => {
+      if (!scrolled) setIdleFlicker(true);
+    }, 5000);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const host = canvasHostRef.current;
@@ -325,14 +340,7 @@ export default function IntroScene({
         end: "bottom bottom",
         scrub: 0.85,
         onUpdate: (self) => {
-          const p = self.progress;
-          if (p < 0.2) setSceneLabel("01 · BONGO CHARTS STUDIO");
-          else if (p < 0.42) setSceneLabel("02 · TOP-DOWN REVEAL");
-          else if (p < 0.68) setSceneLabel("03 · ROTATING TO DISPLAY");
-          else if (p < 0.86) setSceneLabel("04 · TANZANIA'S NO. 1 CHART");
-          else setSceneLabel("05 · ENTERING BONGO CHARTS");
-
-          if (p >= 0.985) {
+          if (self.progress >= 0.985) {
             onComplete();
           }
         },
@@ -393,19 +401,8 @@ export default function IntroScene({
 
   if (webglFailed) {
     return (
-      <div className="ci-fallback">
-        <div className="ci-fallback-inner">
-          <img src="/images/bongo-charts-logo-white.png" alt="Bongo Charts" className="ci-logo" />
-          <h1>Tanzania&apos;s Official Music Charts</h1>
-          {entries[0] && (
-            <p>
-              Current No. 1: <strong>{entries[0].title}</strong> — {entries[0].artist}
-            </p>
-          )}
-          <button type="button" className="btn-primary" onClick={onSkip}>
-            Enter Bongo Charts →
-          </button>
-        </div>
+      <div className="ci-fallback" onClick={onSkip}>
+        <img src="/images/bongo-charts-logo-white.png" alt="Bongo Charts" className="ci-logo" />
       </div>
     );
   }
@@ -421,27 +418,38 @@ export default function IntroScene({
             alt="Bongo Charts"
             className="ci-logo"
           />
-          <div className="ci-hud-actions">
-            {onEnableSound && hasPreview && (
-              <button
-                type="button"
-                className="ci-sound-btn"
-                onClick={onEnableSound}
-              >
-                {soundEnabled ? "🔊 Playing #1" : "▶ Play #1 Preview"}
-              </button>
-            )}
-            <button type="button" className="ci-skip-btn" onClick={onSkip}>
-              Skip Intro →
-            </button>
-          </div>
         </div>
 
-        <div className="ci-hud-bottom">
-          <span className="ci-scene-label">{sceneLabel}</span>
-          <span className="ci-scroll-cue">Scroll ↓</span>
+        <div className="ci-hud-bottom ci-hud-bottom-center">
+          <button
+            type="button"
+            onClick={onSkip}
+            aria-label="Scroll down to enter Bongo Charts"
+            className={`ci-scroll-icon-btn ${idleFlicker ? "is-flicker" : ""}`}
+          >
+            <svg width="36" height="54" viewBox="0 0 36 54" fill="none" aria-hidden="true">
+              <rect
+                x="2"
+                y="2"
+                width="32"
+                height="44"
+                rx="16"
+                stroke="currentColor"
+                strokeWidth="2.5"
+              />
+              <circle cx="18" cy="14" r="3" fill="#E3EF4F" className="ci-scroll-wheel" />
+              <path
+                d="M12 48L18 53L24 48"
+                stroke="#E3EF4F"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
         </div>
       </div>
     </div>
   );
 }
+

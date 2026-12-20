@@ -1,7 +1,9 @@
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { Barlow_Condensed, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { CookieConsent } from "@/components/CookieConsent";
+import { TopProgressBar } from "@/components/TopProgressBar";
 
 const barlowCondensed = Barlow_Condensed({
   weight: ["600", "700", "800"],
@@ -49,9 +51,13 @@ export default function RootLayout({
         )}
       </head>
       <body>
+        <Suspense fallback={null}>
+          <TopProgressBar />
+        </Suspense>
         {children}
         <CookieConsent />
       </body>
     </html>
   );
 }
+

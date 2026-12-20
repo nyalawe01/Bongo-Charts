@@ -8,11 +8,6 @@ import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
 import { HeroCarousel, type HeroSlide } from "./HeroCarousel";
 import { CinematicIntro } from "./intro/CinematicIntro";
-import {
-  FeaturedMusicProvider,
-  type FeaturedMusicTrack,
-} from "./music/FeaturedMusicProvider";
-import { FeaturedMusicPlayer } from "./music/FeaturedMusicPlayer";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import type { ChartEditionInfo, ChartScope, HydratedChartEntry } from "@/lib/queries";
 
@@ -83,19 +78,6 @@ function FeaturedMovementArrow({ entry }: { entry: HydratedChartEntry }) {
 
 export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
   const { nav, scope, featured, dspPreviews } = data;
-  const no1Song = featured.songs[0] ?? null;
-
-  const initialTrack: FeaturedMusicTrack | null = no1Song
-    ? {
-        id: `no1-${no1Song.id}`,
-        title: no1Song.display_title,
-        artistName: no1Song.display_artist,
-        artworkUrl: no1Song.artwork_url,
-        chartPosition: 1,
-        chartName: "Bongo Top 50 Songs",
-        isCurrentNumberOne: true,
-      }
-    : null;
 
   const introEntries = featured.songs.slice(0, 5).map((s) => ({
     rank: s.rank,
@@ -113,7 +95,7 @@ export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
   }));
 
   return (
-    <FeaturedMusicProvider initialTrack={initialTrack}>
+    <>
       <CinematicIntro chartTitle="Bongo Top 50 Songs" entries={introEntries} />
 
       <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -130,14 +112,6 @@ export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
                 Tanzanian artists ranked across verified official digital platforms
               </p>
             </div>
-            <button
-              type="button"
-              className="btn-subtle"
-              style={{ borderRadius: 8 }}
-              onClick={() => window.dispatchEvent(new Event("bongo:replay-intro"))}
-            >
-              Replay 3D Intro
-            </button>
           </div>
 
           {/* FEATURED CHARTS (3 COLUMNS) */}
@@ -304,9 +278,8 @@ export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
       </main>
 
       <Footer enabledDsps={nav.enabledDsps} />
-      <FeaturedMusicPlayer />
     </div>
-    </FeaturedMusicProvider>
+    </>
   );
 }
 
