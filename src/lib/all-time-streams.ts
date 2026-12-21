@@ -277,6 +277,27 @@ export async function syncAllTimeCharts(): Promise<{
     for (const def of DEFAULT_TZ_YOUTUBE_CHANNELS) {
       channelTargets.set(def.handle.trim(), def.name);
     }
+    // 1. Load from Supabase master Tanzanian artist registry first
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      try {
+        const { data: sbArtists } = await sb
+          .from("artists")
+          .select("canonical_name, youtube_channel_ids")
+          .eq("is_tanzanian", true);
+        if (Array.isArray(sbArtists)) {
+          for (const a of sbArtists) {
+            const ids = Array.isArray(a.youtube_channel_ids) ? a.youtube_channel_ids : [];
+            const firstId = ids.find((id: unknown) => typeof id === "string" && id.trim());
+            if (firstId) {
+              channelTargets.set(String(firstId).trim(), String(a.canonical_name || "").trim());
+            }
+          }
+        }
+      } catch {
+        // Non-fatal: continue with SQLite + defaults
+      }
+    }
     try {
       const dbArtists = db
         .prepare(
@@ -291,7 +312,7 @@ export async function syncAllTimeCharts(): Promise<{
       // ignore if column not present
     }
 
-    for (const [channelInput, artistName] of Array.from(channelTargets.entries()).slice(0, 30)) {
+    for (const [channelInput, artistName] of Array.from(channelTargets.entries()).slice(0, 50)) {
       const catalog = await fetchYouTubeArtistAllTimeCatalog(channelInput, artistName, 25);
       if (!catalog) continue;
 

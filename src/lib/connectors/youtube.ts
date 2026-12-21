@@ -248,6 +248,8 @@ export async function fetchYouTubeArtistAllTimeCatalog(
       }>;
     };
 
+    const NON_SONG_RE = /(?:#bts|#shorts|behind the scenes|teaser|trailer|interview|vlog|press conference|live performance at|full show|reaction)/i;
+
     const videos = (vidData.items ?? [])
       .map((v) => {
         const rawTitle = v.snippet?.title ?? "";
@@ -261,7 +263,7 @@ export async function fetchYouTubeArtistAllTimeCatalog(
             v.snippet?.thumbnails?.high?.url ?? v.snippet?.thumbnails?.medium?.url ?? null,
         };
       })
-      .filter((v) => v.viewCount > 0)
+      .filter((v) => v.viewCount > 0 && !NON_SONG_RE.test(v.rawTitle))
       .sort((a, b) => b.viewCount - a.viewCount);
 
     return {
