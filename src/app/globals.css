@@ -20,8 +20,8 @@
   --radius-sm: 0px;
   --radius-md: 0px;
   --radius-lg: 0px;
-  --font-condensed: "Graphik Web", Helvetica, sans-serif;
-  --font-body: "Graphik Web", Helvetica, sans-serif;
+  --font-condensed: var(--font-roboto), "Roboto", sans-serif;
+  --font-body: var(--font-roboto), "Roboto", sans-serif;
   --font-code: var(--font-mono), "JetBrains Mono", monospace;
 }
 
@@ -798,7 +798,7 @@ html.nav-hidden .site-header {
 }
 
 .hero-carousel-title {
-  font-family: "Graphik Web", Helvetica, sans-serif;
+  font-family: var(--font-roboto), "Roboto", sans-serif;
   font-weight: 700;
   font-size: clamp(2rem, 4.4vw, 3.2rem);
   line-height: 1.08;
@@ -1212,7 +1212,7 @@ html.nav-hidden .site-header {
 }
 
 .chart-title {
-  font-family: "Graphik Web", Helvetica, sans-serif;
+  font-family: var(--font-roboto), "Roboto", sans-serif;
   font-weight: 700;
   font-size: 45px;
   line-height: 54px;
@@ -2795,7 +2795,7 @@ html.nav-hidden .oc-sticky-header {
 }
 
 .oc-dir-h1 {
-  font-family: "Graphik Web", Helvetica, sans-serif;
+  font-family: var(--font-roboto), "Roboto", sans-serif;
   font-size: clamp(1.9rem, 3.6vw, 2.8125rem);
   font-weight: 700;
   line-height: 1.2;
@@ -2861,7 +2861,7 @@ html.nav-hidden .oc-sticky-header {
 }
 
 .oc-dir-section-title {
-  font-family: "Graphik Web", Helvetica, sans-serif;
+  font-family: var(--font-roboto), "Roboto", sans-serif;
   font-size: 1.6rem;
   font-weight: 700;
   color: var(--indigo);

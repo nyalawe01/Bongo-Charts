@@ -1,20 +1,14 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { Barlow_Condensed, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Roboto, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { CookieConsent } from "@/components/CookieConsent";
 import { TopProgressBar } from "@/components/TopProgressBar";
 
-const barlowCondensed = Barlow_Condensed({
-  weight: ["600", "700", "800"],
+const roboto = Roboto({
+  weight: ["300", "400", "500", "700", "900"],
   subsets: ["latin"],
-  variable: "--font-display",
-});
-
-const jakartaSans = Plus_Jakarta_Sans({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-roboto",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -47,7 +41,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${barlowCondensed.variable} ${jakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`${roboto.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         {adsenseClient && (
