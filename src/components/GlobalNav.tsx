@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
@@ -16,6 +16,33 @@ export interface GlobalNavProps {
 export function GlobalNav(_props: GlobalNavProps) {
   const pathname = usePathname() || "/";
   const isChartsActive = pathname.startsWith("/charts");
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+    document.documentElement.classList.remove("nav-hidden");
+
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      const delta = currentY - lastScrollY.current;
+
+      if (currentY <= 80) {
+        document.documentElement.classList.remove("nav-hidden");
+      } else if (delta > 8) {
+        document.documentElement.classList.add("nav-hidden");
+      } else if (delta < -6) {
+        document.documentElement.classList.remove("nav-hidden");
+      }
+
+      lastScrollY.current = currentY;
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      document.documentElement.classList.remove("nav-hidden");
+    };
+  }, [pathname]);
 
   return (
     <header className="site-header">

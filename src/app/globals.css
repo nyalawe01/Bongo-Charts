@@ -196,6 +196,11 @@ img {
   background: var(--white);
   border-bottom: 3px solid var(--cobalt);
   width: 100%;
+  transition: transform 0.25s ease;
+}
+
+html.nav-hidden .site-header {
+  transform: translateY(-100%);
 }
 
 .nav-bar {
@@ -2182,12 +2187,17 @@ img {
 
 .oc-sticky-header {
   position: sticky;
-  top: 76px;
-  z-index: 30;
+  top: 84px;
+  z-index: 40;
   background: var(--bg);
-  padding-top: 4px;
+  padding-top: 0;
   margin: 0;
   width: 100%;
+  transition: top 0.25s ease;
+}
+
+html.nav-hidden .oc-sticky-header {
+  top: 0 !important;
 }
 
 .oc-title-bar {
@@ -2679,12 +2689,24 @@ img {
 }
 
 @media (max-width: 768px) {
+  .oc-chart-section {
+    margin-left: -14px;
+    margin-right: -14px;
+    width: calc(100% + 28px);
+  }
+
   .oc-sticky-header {
-    top: 66px;
+    top: 72px;
+  }
+
+  .oc-title-bar {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 0;
   }
 
   .oc-item-content {
-    padding: 11px 12px;
+    padding: 12px 14px;
     gap: 10px;
   }
 
