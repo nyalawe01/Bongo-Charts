@@ -25,6 +25,7 @@ export interface OfficialChartRowItem {
 interface OfficialChartListProps {
   title: string;
   subtitle?: string;
+  description?: string;
   dateLabel: string;
   adPrefix: string;
   entries: OfficialChartRowItem[];
@@ -43,6 +44,7 @@ function getInitials(text: string): string {
 export function OfficialChartList({
   title,
   subtitle,
+  description,
   dateLabel,
   adPrefix,
   entries,
@@ -85,6 +87,13 @@ export function OfficialChartList({
     <section
       className={`oc-chart-section ${viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"}`}
     >
+      {/* Chart Editorial Intro */}
+      <div className="oc-chart-intro">
+        <h1 className="oc-chart-intro-title">{title}</h1>
+        <p className="oc-chart-intro-date">{dateLabel}</p>
+        {description && <p className="oc-chart-intro-desc">{description}</p>}
+      </div>
+
       {/* Sticky Cobalt Header Bar */}
       <div className="oc-sticky-header">
         <div className="oc-title-bar">
@@ -93,10 +102,10 @@ export function OfficialChartList({
             alt="Bongo Charts"
             className="oc-title-logo"
           />
-          <h1 className="oc-title-text">
+          <h2 className="oc-title-text">
             <span>{title}</span>
             {subtitle && <span className="oc-title-sub">{subtitle}</span>}
-          </h1>
+          </h2>
         </div>
       </div>
 

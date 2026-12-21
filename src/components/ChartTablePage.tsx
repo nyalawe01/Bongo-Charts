@@ -7,6 +7,7 @@ import { GlobalNav } from "./GlobalNav";
 import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
+import { ChartSidebar } from "./ChartSidebar";
 import type { ChartCategorySlug, DspIntegrationRecord } from "@/lib/dsp-registry";
 import type {
   ChartEditionInfo,
@@ -173,24 +174,36 @@ export function ChartTablePage({
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
       <main className="page-shell" style={{ flex: 1 }}>
-        <section
-          className={`oc-chart-section ${
-            viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"
-          }`}
-        >
-          {/* Sticky Cobalt Header Bar */}
-          <div className="oc-sticky-header">
-            <div className="oc-title-bar">
-              <img
-                src="/images/bongo-charts-logo-white.png"
-                alt="Bongo Charts"
-                className="oc-title-logo"
-              />
-              <h1 className="oc-title-text">
-                <span>{title}</span>
-              </h1>
-            </div>
-          </div>
+        <div className="oc-two-col">
+          <div className="oc-main-col">
+            <section
+              className={`oc-chart-section ${
+                viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"
+              }`}
+            >
+              {/* Chart Editorial Intro */}
+              <div className="oc-chart-intro">
+                <h1 className="oc-chart-intro-title">{title}</h1>
+                <p className="oc-chart-intro-date">{dateLabel}</p>
+                <p className="oc-chart-intro-desc">
+                  {subtitle ||
+                    `The ${title} reflects Tanzania's biggest ${category} based on verified audio and video streams across official digital streaming platforms, compiled by Bongo Charts.`}
+                </p>
+              </div>
+
+              {/* Sticky Cobalt Header Bar */}
+              <div className="oc-sticky-header">
+                <div className="oc-title-bar">
+                  <img
+                    src="/images/bongo-charts-logo-white.png"
+                    alt="Bongo Charts"
+                    className="oc-title-logo"
+                  />
+                  <h2 className="oc-title-text">
+                    <span>{title}</span>
+                  </h2>
+                </div>
+              </div>
 
           {/* Toolbar: Date, Edition Selector & List/Cards View Switcher */}
           <div className="oc-toolbar">
@@ -437,6 +450,9 @@ export function ChartTablePage({
             </div>
           )}
         </section>
+          </div>
+          <ChartSidebar defaultDate={edition.publication_date} />
+        </div>
 
         <AdSlot slotId="chart-footer-banner" label="Advertisement" format="horizontal" />
       </main>

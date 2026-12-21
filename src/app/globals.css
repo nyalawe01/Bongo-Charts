@@ -2006,12 +2006,178 @@ img {
 }
 
 /* ==========================================================================
-   Official Charts–Inspired Chart Page Layout (Centered Container, Not Full-Screen)
+   Official Charts–Inspired Two-Column Chart Page Layout & Sidebar
    ========================================================================== */
+.oc-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 28px;
+  align-items: start;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto 36px;
+}
+
+.oc-main-col {
+  min-width: 0;
+  width: 100%;
+}
+
+.oc-chart-intro {
+  margin: 0 0 20px;
+  padding: 4px 0 8px;
+}
+
+.oc-chart-intro-title {
+  margin: 0 0 6px;
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.oc-chart-intro-date {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--cobalt);
+  letter-spacing: 0.01em;
+}
+
+.oc-chart-intro-desc {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 68ch;
+}
+
+.oc-sidebar-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.oc-sidebar-archive {
+  background: var(--cobalt);
+  color: var(--white);
+  padding: 22px 20px;
+  border-top: 8px solid #E3EF4F;
+}
+
+.oc-sidebar-heading {
+  margin: 0 0 14px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--white);
+}
+
+.oc-archive-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oc-archive-input,
+.oc-archive-select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  outline: none;
+}
+
+.oc-archive-input:focus,
+.oc-archive-select:focus {
+  border-color: #E3EF4F;
+}
+
+.oc-archive-btn {
+  margin-top: 4px;
+  align-self: center;
+  padding: 10px 24px;
+  background: #E3EF4F;
+  color: #1F06AC;
+  font-size: 0.88rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.oc-archive-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.oc-sidebar-follow {
+  background: #1F06AC;
+  color: var(--white);
+  padding: 22px 20px;
+  border-top: 6px solid #5882E8;
+}
+
+.oc-follow-icons {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.oc-follow-icons a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--white);
+  padding: 6px;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.oc-follow-icons a:hover {
+  color: #E3EF4F;
+  transform: translateY(-2px);
+}
+
+.oc-sidebar-ad {
+  width: 100%;
+  min-height: 250px;
+  background: #f3f5f8;
+}
+
+@media (max-width: 1023px) {
+  .oc-two-col {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .oc-chart-intro {
+    padding: 4px 12px 8px;
+  }
+
+  .oc-sidebar-col {
+    padding: 0 12px;
+  }
+}
+
 .oc-chart-section {
   width: 100%;
-  max-width: 900px;
-  margin: 0 auto 36px;
+  max-width: none;
+  margin: 0 0 32px;
 }
 
 .oc-sticky-header {

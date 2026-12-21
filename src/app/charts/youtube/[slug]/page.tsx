@@ -4,6 +4,7 @@ import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
 import { AdSlot } from "@/components/AdSlot";
 import { OfficialChartList, type OfficialChartRowItem } from "@/components/OfficialChartList";
+import { ChartSidebar } from "@/components/ChartSidebar";
 import { getNavigationShellData } from "@/lib/queries";
 import { getPublishedYouTubeChart } from "@/lib/youtube-ingestion";
 import type { YouTubeSourceKey } from "@/lib/connectors/serpapi-youtube";
@@ -82,12 +83,18 @@ export default async function YouTubeOfficialChartPage({
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
       <main className="page-shell" style={{ flex: 1 }}>
-        <OfficialChartList
-          title={chart.source.displayName}
-          dateLabel={chart.snapshot.reportingDate}
-          adPrefix={`yt-${slug}`}
-          entries={rows}
-        />
+        <div className="oc-two-col">
+          <div className="oc-main-col">
+            <OfficialChartList
+              title={chart.source.displayName}
+              dateLabel={chart.snapshot.reportingDate}
+              description={`The ${chart.source.displayName} ranks the most-watched Tanzanian music on YouTube based on verified official views and chart performance, compiled by Bongo Charts.`}
+              adPrefix={`yt-${slug}`}
+              entries={rows}
+            />
+          </div>
+          <ChartSidebar defaultDate={chart.snapshot.reportingDate} />
+        </div>
 
         <AdSlot slotId="chart-footer-banner" label="Advertisement" format="horizontal" />
       </main>

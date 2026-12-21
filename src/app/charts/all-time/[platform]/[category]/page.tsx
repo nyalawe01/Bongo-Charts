@@ -4,6 +4,7 @@ import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
 import { AdSlot } from "@/components/AdSlot";
 import { OfficialChartList, type OfficialChartRowItem } from "@/components/OfficialChartList";
+import { ChartSidebar } from "@/components/ChartSidebar";
 import { getNavigationShellData } from "@/lib/queries";
 import {
   getAllTimeChart,
@@ -97,13 +98,19 @@ export default async function AllTimeChartPage({
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
       <main className="page-shell" style={{ flex: 1 }}>
-        <OfficialChartList
-          title={title}
-          dateLabel={`Updated ${formatDate(chart.snapshotDate)}`}
-          adPrefix={`all-time-${platform}-${category}`}
-          entries={rows}
-          emptyMessage={`No verified all-time stream entries available yet for ${title}. Run a sync in Curator Studio or wait for the next scheduled update.`}
-        />
+        <div className="oc-two-col">
+          <div className="oc-main-col">
+            <OfficialChartList
+              title={title}
+              dateLabel={`Updated ${formatDate(chart.snapshotDate)}`}
+              description={`The ${title} tracks cumulative all-time performance for Tanzanian artists based on verified historical stream and view totals, compiled by Bongo Charts.`}
+              adPrefix={`all-time-${platform}-${category}`}
+              entries={rows}
+              emptyMessage={`No verified all-time stream entries available yet for ${title}. Run a sync in Curator Studio or wait for the next scheduled update.`}
+            />
+          </div>
+          <ChartSidebar defaultDate={chart.snapshotDate} />
+        </div>
 
         <AdSlot slotId="chart-footer-banner" label="Advertisement" format="horizontal" />
       </main>
