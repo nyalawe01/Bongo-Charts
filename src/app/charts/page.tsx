@@ -5,7 +5,11 @@ import { Footer } from "@/components/Footer";
 import { AdSlot } from "@/components/AdSlot";
 import { getChartPageData, getNavigationShellData } from "@/lib/queries";
 import { getPublishedYouTubeChart } from "@/lib/youtube-ingestion";
-import { getAllTimeChart } from "@/lib/all-time-streams";
+import { getAllTimeChartAsync } from "@/lib/all-time-streams";
+import {
+  getVerifiedArtistAvatarMap,
+  resolveArtistAvatar,
+} from "@/lib/artist-avatars";
 import type { YouTubeSourceKey } from "@/lib/connectors/serpapi-youtube";
 import type { AllTimeCategory, AllTimePlatform } from "@/lib/all-time-streams";
 
@@ -34,6 +38,7 @@ function getDspCovers(
   mode: "all-dsp" | "individual-dsp",
   category: "songs" | "albums" | "artists",
   period: "daily" | "weekly",
+  avatarMap: Map<string, string>,
   dspSlug?: string
 ): (string | null)[] {
   try {
@@ -44,36 +49,78 @@ function getDspCovers(
       periodType: period,
       scope: "tanzanian",
     });
-    return padCovers(snap.entries.slice(0, 4).map((e) => e.artwork_url));
+    return padCovers(
+      snap.entries.slice(0, 4).map((e) =>
+        category === "artists"
+          ? resolveArtistAvatar(e.display_title, e.artwork_url, avatarMap)
+          : e.artwork_url
+      )
+    );
   } catch {
     return [null, null, null, null];
   }
 }
 
-function getYouTubeCovers(sourceKey: YouTubeSourceKey): (string | null)[] {
+function getYouTubeCovers(
+  sourceKey: YouTubeSourceKey,
+  avatarMap: Map<string, string>
+): (string | null)[] {
   try {
     const chart = getPublishedYouTubeChart(sourceKey);
     if (!chart) return [null, null, null, null];
-    return padCovers(chart.entries.slice(0, 4).map((e) => e.thumbnailUrl));
+    const isArtists = chart.source.chartType === "artists";
+    return padCovers(
+      chart.entries.slice(0, 4).map((e) =>
+        isArtists
+          ? resolveArtistAvatar(e.title, e.thumbnailUrl, avatarMap)
+          : e.thumbnailUrl
+      )
+    );
   } catch {
     return [null, null, null, null];
   }
 }
 
-function getAllTimeCovers(
+async function getAllTimeCovers(
   platform: AllTimePlatform,
-  category: AllTimeCategory
-): (string | null)[] {
+  category: AllTimeCategory,
+  avatarMap: Map<string, string>
+): Promise<(string | null)[]> {
   try {
-    const chart = getAllTimeChart(platform, category);
-    return padCovers(chart.entries.slice(0, 4).map((e) => e.artworkUrl));
+    const chart = await getAllTimeChartAsync(platform, category);
+    return padCovers(
+      chart.entries.slice(0, 4).map((e) =>
+        category === "artists"
+          ? resolveArtistAvatar(e.title, e.artworkUrl, avatarMap)
+          : e.artworkUrl
+      )
+    );
   } catch {
     return [null, null, null, null];
   }
 }
 
-export default function ChartsDirectoryPage() {
+export default async function ChartsDirectoryPage() {
   const nav = getNavigationShellData();
+  const avatarMap = await getVerifiedArtistAvatarMap();
+
+  const [
+    atAllSongs,
+    atAllAlbums,
+    atAllArtists,
+    atYtSongs,
+    atYtArtists,
+    atAmSongs,
+    atAmArtists,
+  ] = await Promise.all([
+    getAllTimeCovers("all_dsp", "songs", avatarMap),
+    getAllTimeCovers("all_dsp", "albums", avatarMap),
+    getAllTimeCovers("all_dsp", "artists", avatarMap),
+    getAllTimeCovers("youtube", "songs", avatarMap),
+    getAllTimeCovers("youtube", "artists", avatarMap),
+    getAllTimeCovers("audiomack", "songs", avatarMap),
+    getAllTimeCovers("audiomack", "artists", avatarMap),
+  ]);
 
   const sections: ChartDirectorySection[] = [
     {
@@ -84,25 +131,25 @@ export default function ChartsDirectoryPage() {
           title: "Top 50 Songs",
           subtitle: "Weekly",
           href: "/charts/all-dsp/songs?period=weekly",
-          covers: getDspCovers("all-dsp", "songs", "weekly"),
+          covers: getDspCovers("all-dsp", "songs", "weekly", avatarMap),
         },
         {
           title: "Top 50 Songs",
           subtitle: "Daily",
           href: "/charts/all-dsp/songs?period=daily",
-          covers: getDspCovers("all-dsp", "songs", "daily"),
+          covers: getDspCovers("all-dsp", "songs", "daily", avatarMap),
         },
         {
           title: "Top 50 Albums / EPs",
           subtitle: "Weekly",
           href: "/charts/all-dsp/albums?period=weekly",
-          covers: getDspCovers("all-dsp", "albums", "weekly"),
+          covers: getDspCovers("all-dsp", "albums", "weekly", avatarMap),
         },
         {
           title: "Top 25 Artists",
           subtitle: "Weekly",
           href: "/charts/all-dsp/artists?period=weekly",
-          covers: getDspCovers("all-dsp", "artists", "weekly"),
+          covers: getDspCovers("all-dsp", "artists", "weekly", avatarMap),
         },
       ],
     },
@@ -114,31 +161,31 @@ export default function ChartsDirectoryPage() {
           title: "Top 50 Songs",
           subtitle: "Daily",
           href: "/charts/dsp/apple-music/songs?period=daily",
-          covers: getDspCovers("individual-dsp", "songs", "daily", "apple_music"),
+          covers: getDspCovers("individual-dsp", "songs", "daily", avatarMap, "apple_music"),
         },
         {
           title: "Top 50 Songs",
           subtitle: "Weekly",
           href: "/charts/dsp/apple-music/songs?period=weekly",
-          covers: getDspCovers("individual-dsp", "songs", "weekly", "apple_music"),
+          covers: getDspCovers("individual-dsp", "songs", "weekly", avatarMap, "apple_music"),
         },
         {
           title: "Top 25 Albums / EPs",
           subtitle: "Daily",
           href: "/charts/dsp/apple-music/albums?period=daily",
-          covers: getDspCovers("individual-dsp", "albums", "daily", "apple_music"),
+          covers: getDspCovers("individual-dsp", "albums", "daily", avatarMap, "apple_music"),
         },
         {
           title: "Top 25 Albums / EPs",
           subtitle: "Weekly",
           href: "/charts/dsp/apple-music/albums?period=weekly",
-          covers: getDspCovers("individual-dsp", "albums", "weekly", "apple_music"),
+          covers: getDspCovers("individual-dsp", "albums", "weekly", avatarMap, "apple_music"),
         },
         {
           title: "Top 25 Artists",
           subtitle: "Weekly",
           href: "/charts/dsp/apple-music/artists?period=weekly",
-          covers: getDspCovers("individual-dsp", "artists", "weekly", "apple_music"),
+          covers: getDspCovers("individual-dsp", "artists", "weekly", avatarMap, "apple_music"),
         },
       ],
     },
@@ -150,25 +197,25 @@ export default function ChartsDirectoryPage() {
           title: "Top 50 Songs",
           subtitle: "Weekly",
           href: "/charts/youtube/songs",
-          covers: getYouTubeCovers("youtube_songs_weekly_tz"),
+          covers: getYouTubeCovers("youtube_songs_weekly_tz", avatarMap),
         },
         {
           title: "Top 25 Artists",
           subtitle: "Weekly",
           href: "/charts/youtube/artists",
-          covers: getYouTubeCovers("youtube_artists_weekly_tz"),
+          covers: getYouTubeCovers("youtube_artists_weekly_tz", avatarMap),
         },
         {
           title: "Top 50 Music Videos",
           subtitle: "Daily",
           href: "/charts/youtube/videos-daily",
-          covers: getYouTubeCovers("youtube_videos_daily_tz"),
+          covers: getYouTubeCovers("youtube_videos_daily_tz", avatarMap),
         },
         {
           title: "Top 50 Music Videos",
           subtitle: "Weekly",
           href: "/charts/youtube/videos-weekly",
-          covers: getYouTubeCovers("youtube_videos_weekly_tz"),
+          covers: getYouTubeCovers("youtube_videos_weekly_tz", avatarMap),
         },
       ],
     },
@@ -180,13 +227,13 @@ export default function ChartsDirectoryPage() {
           title: "Top 50 Songs",
           subtitle: "Weekly",
           href: "/charts/dsp/audiomack/songs?period=weekly",
-          covers: getDspCovers("individual-dsp", "songs", "weekly", "audiomack"),
+          covers: getDspCovers("individual-dsp", "songs", "weekly", avatarMap, "audiomack"),
         },
         {
           title: "Top 25 Artists",
           subtitle: "Weekly",
           href: "/charts/dsp/audiomack/artists?period=weekly",
-          covers: getDspCovers("individual-dsp", "artists", "weekly", "audiomack"),
+          covers: getDspCovers("individual-dsp", "artists", "weekly", avatarMap, "audiomack"),
         },
       ],
     },
@@ -198,43 +245,43 @@ export default function ChartsDirectoryPage() {
           title: "Bongo All-Time Songs",
           subtitle: "All-DSP",
           href: "/charts/all-time/all-dsp/songs",
-          covers: getAllTimeCovers("all_dsp", "songs"),
+          covers: atAllSongs,
         },
         {
           title: "Bongo All-Time Albums",
           subtitle: "All-DSP",
           href: "/charts/all-time/all-dsp/albums",
-          covers: getAllTimeCovers("all_dsp", "albums"),
+          covers: atAllAlbums,
         },
         {
           title: "Bongo All-Time Artists",
           subtitle: "All-DSP",
           href: "/charts/all-time/all-dsp/artists",
-          covers: getAllTimeCovers("all_dsp", "artists"),
+          covers: atAllArtists,
         },
         {
           title: "YouTube Most Viewed Songs",
           subtitle: "All-Time",
           href: "/charts/all-time/youtube/songs",
-          covers: getAllTimeCovers("youtube", "songs"),
+          covers: atYtSongs,
         },
         {
           title: "YouTube Most Viewed Artists",
           subtitle: "All-Time",
           href: "/charts/all-time/youtube/artists",
-          covers: getAllTimeCovers("youtube", "artists"),
+          covers: atYtArtists,
         },
         {
           title: "Audiomack All-Time Songs",
           subtitle: "All-Time",
           href: "/charts/all-time/audiomack/songs",
-          covers: getAllTimeCovers("audiomack", "songs"),
+          covers: atAmSongs,
         },
         {
           title: "Audiomack All-Time Artists",
           subtitle: "All-Time",
           href: "/charts/all-time/audiomack/artists",
-          covers: getAllTimeCovers("audiomack", "artists"),
+          covers: atAmArtists,
         },
       ],
     },

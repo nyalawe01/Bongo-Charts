@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { ChartTablePage } from "@/components/ChartTablePage";
 import type { ChartCategorySlug } from "@/lib/dsp-registry";
 import {
+  getVerifiedArtistAvatarMap,
+  resolveArtistAvatar,
+} from "@/lib/artist-avatars";
+import {
   ChartScope,
   getChartPageData,
   getNavigationShellData,
@@ -75,6 +79,15 @@ export default async function AllDspChartRoute({
   });
   const nav = getNavigationShellData();
 
+  const avatarMap = category === "artists" ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
+  const entries =
+    category === "artists"
+      ? chartData.entries.map((e) => ({
+          ...e,
+          artwork_url: resolveArtistAvatar(e.display_title, e.artwork_url, avatarMap),
+        }))
+      : chartData.entries;
+
   return (
     <ChartTablePage
       mode="all-dsp"
@@ -86,7 +99,7 @@ export default async function AllDspChartRoute({
       scope={scope}
       edition={chartData.edition}
       availableEditions={chartData.availableEditions}
-      entries={chartData.entries}
+      entries={entries}
       nav={{
         enabledDsps: nav.enabledDsps,
         pendingMatches: nav.pendingMatches,

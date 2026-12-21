@@ -7,6 +7,10 @@ import { OfficialChartList, type OfficialChartRowItem } from "@/components/Offic
 import { ChartSidebar } from "@/components/ChartSidebar";
 import { getNavigationShellData } from "@/lib/queries";
 import { getPublishedYouTubeChart } from "@/lib/youtube-ingestion";
+import {
+  getVerifiedArtistAvatarMap,
+  resolveArtistAvatar,
+} from "@/lib/artist-avatars";
 import type { YouTubeSourceKey } from "@/lib/connectors/serpapi-youtube";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +58,7 @@ export default async function YouTubeOfficialChartPage({
 
   const isArtists = chart.source.chartType === "artists";
   const periodUnit = chart.source.period === "daily" ? "Days" : "Weeks";
+  const avatarMap = isArtists ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
 
   const rows: OfficialChartRowItem[] = chart.entries.map((entry) => ({
     id: `${chart.snapshot.id}-${entry.rank}`,
@@ -64,7 +69,9 @@ export default async function YouTubeOfficialChartPage({
           entry.featuredArtists.length > 0 ? ` feat. ${entry.featuredArtists.join(", ")}` : ""
         }`
       : undefined,
-    artworkUrl: entry.thumbnailUrl,
+    artworkUrl: isArtists
+      ? resolveArtistAvatar(entry.title, entry.thumbnailUrl, avatarMap)
+      : entry.thumbnailUrl,
     href: entry.videoUrl,
     movementType: entry.movementType,
     movementDelta: entry.movementDelta,

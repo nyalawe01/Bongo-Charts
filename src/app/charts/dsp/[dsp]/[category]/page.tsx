@@ -6,6 +6,10 @@ import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
 import type { ChartCategorySlug } from "@/lib/dsp-registry";
 import {
+  getVerifiedArtistAvatarMap,
+  resolveArtistAvatar,
+} from "@/lib/artist-avatars";
+import {
   ChartScope,
   getDspChartPageData,
   getNavigationShellData,
@@ -111,6 +115,15 @@ export default async function IndividualDspChartRoute({
     category
   ].toLowerCase()} ranking (${result.dsp.api_source_type}).`;
 
+  const avatarMap = category === "artists" ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
+  const entries =
+    category === "artists"
+      ? result.chart.entries.map((e) => ({
+          ...e,
+          artwork_url: resolveArtistAvatar(e.display_title, e.artwork_url, avatarMap),
+        }))
+      : result.chart.entries;
+
   return (
     <ChartTablePage
       mode="individual-dsp"
@@ -123,7 +136,7 @@ export default async function IndividualDspChartRoute({
       scope={scope}
       edition={result.chart.edition}
       availableEditions={result.chart.availableEditions}
-      entries={result.chart.entries}
+      entries={entries}
       nav={{
         enabledDsps: nav.enabledDsps,
         pendingMatches: nav.pendingMatches,

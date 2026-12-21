@@ -11,6 +11,10 @@ import {
   type AllTimeCategory,
   type AllTimePlatform,
 } from "@/lib/all-time-streams";
+import {
+  getVerifiedArtistAvatarMap,
+  resolveArtistAvatar,
+} from "@/lib/artist-avatars";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +64,7 @@ export default async function AllTimeChartPage({
 
   const nav = getNavigationShellData();
   const chart = await getAllTimeChartAsync(platform, category);
+  const avatarMap = category === "artists" ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
   const meta = PLATFORM_META[platform];
   const title = `${meta.label} · ${CATEGORY_LABELS[category]}`;
 
@@ -83,7 +88,10 @@ export default async function AllTimeChartPage({
       rank: entry.rank,
       title: entry.title,
       artist: category !== "artists" ? entry.artist : undefined,
-      artworkUrl: entry.artworkUrl,
+      artworkUrl:
+        category === "artists"
+          ? resolveArtistAvatar(entry.title, entry.artworkUrl, avatarMap)
+          : entry.artworkUrl,
       movementType,
       movementDelta,
       lastWeekRank: entry.previousRank,
