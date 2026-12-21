@@ -211,21 +211,6 @@ export function ChartTablePage({
           <div className="oc-toolbar">
             <div className="oc-toolbar-date">{dateLabel}</div>
             <div className="oc-toolbar-actions">
-              {availableEditions.length > 1 && (
-                <select
-                  aria-label="Select chart edition"
-                  className="editorial-input"
-                  value={edition.period_key}
-                  onChange={(e) => router.push(buildUrl({ edition: e.target.value }))}
-                >
-                  {availableEditions.map((ed) => (
-                    <option key={ed.period_key} value={ed.period_key}>
-                      {ed.period_key} ({ed.edition_status})
-                    </option>
-                  ))}
-                </select>
-              )}
-
               <button
                 type="button"
                 className="oc-view-switcher"
