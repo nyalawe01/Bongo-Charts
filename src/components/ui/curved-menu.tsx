@@ -57,24 +57,25 @@ const CustomFooter: React.FC = () => {
         fontSize: "0.875rem",
         justifyContent: "space-between",
         alignItems: "center",
-        color: "#000000",
-        padding: "20px 40px",
-        borderTop: "1px solid rgba(0,0,0,0.12)",
+        color: "#E3EF4F",
+        backgroundColor: "#1F06AC",
+        padding: "20px 36px",
+        borderTop: "2px solid #5882E8",
       }}
     >
-      <Link href="/" aria-label="Bongo Charts Home" style={{ color: "#000" }}>
+      <Link href="/" aria-label="Bongo Charts Home" style={{ color: "#E3EF4F" }}>
         <Globe size={22} />
       </Link>
-      <Link href="/charts/youtube/songs" aria-label="YouTube Charts" style={{ color: "#000" }}>
+      <Link href="/charts/youtube/songs" aria-label="YouTube Charts" style={{ color: "#ffffff" }}>
         <PlayCircle size={22} />
       </Link>
-      <Link href="/charts" aria-label="All Charts" style={{ color: "#000" }}>
+      <Link href="/charts" aria-label="All Charts" style={{ color: "#ffffff" }}>
         <Music2 size={22} />
       </Link>
       <a
         href="mailto:hello@bongocharts.com"
         aria-label="Email"
-        style={{ color: "#000" }}
+        style={{ color: "#E3EF4F" }}
       >
         <Mail size={22} />
       </a>
@@ -117,7 +118,7 @@ const NavLink: React.FC<NavLinkProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        borderBottom: "1px solid rgba(0, 0, 0, 0.25)",
+        borderBottom: "1px solid rgba(88, 130, 232, 0.38)",
         padding: "14px 0",
         textTransform: "uppercase",
       }}
@@ -131,10 +132,10 @@ const NavLink: React.FC<NavLinkProps> = ({
         <div style={{ position: "relative", display: "flex", alignItems: "baseline" }}>
           <span
             style={{
-              color: "#000000",
-              fontSize: "1.65rem",
-              fontWeight: 200,
-              marginRight: 10,
+              color: "#E3EF4F",
+              fontSize: "1.45rem",
+              fontWeight: 700,
+              marginRight: 12,
               lineHeight: 1,
             }}
           >
@@ -155,10 +156,10 @@ const NavLink: React.FC<NavLinkProps> = ({
                 position: "relative",
                 zIndex: 10,
                 display: "block",
-                fontSize: "1.75rem",
-                fontWeight: 300,
-                color: "#000000",
-                letterSpacing: "-0.02em",
+                fontSize: "1.65rem",
+                fontWeight: 600,
+                color: "#ffffff",
+                letterSpacing: "-0.015em",
                 lineHeight: 1.15,
               }}
             >
@@ -217,7 +218,7 @@ const Curve: React.FC = () => {
         width: 100,
         height: "100%",
         stroke: "none",
-        fill: "#ffffff",
+        fill: "#0F42C0",
         pointerEvents: "none",
       }}
     >
@@ -253,8 +254,9 @@ const CurvedNavbar: React.FC<CurvedNavbarProps> = ({
         right: 0,
         top: 0,
         zIndex: 90,
-        backgroundColor: "#ffffff",
-        boxShadow: "-12px 0 40px rgba(0, 0, 0, 0.16)",
+        backgroundColor: "#0F42C0",
+        borderLeft: "4px solid #E3EF4F",
+        boxShadow: "-14px 0 42px rgba(15, 66, 192, 0.35)",
       }}
     >
       <div
@@ -277,16 +279,16 @@ const CurvedNavbar: React.FC<CurvedNavbarProps> = ({
         >
           <div
             style={{
-              color: "#000000",
-              borderBottom: "1px solid rgba(0, 0, 0, 0.3)",
+              color: "#E3EF4F",
+              borderBottom: "2px solid #5882E8",
               textTransform: "uppercase",
-              fontSize: "0.75rem",
-              fontWeight: 700,
-              letterSpacing: "0.1em",
-              paddingBottom: 8,
+              fontSize: "0.78rem",
+              fontWeight: 800,
+              letterSpacing: "0.12em",
+              paddingBottom: 10,
             }}
           >
-            <p style={{ margin: 0 }}>Navigation</p>
+            <p style={{ margin: 0 }}>Bongo Charts · Navigation</p>
           </div>
           <section style={{ background: "transparent", marginTop: 0 }}>
             <div>
@@ -336,20 +338,21 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
           width: 46,
           height: 46,
           borderRadius: 0,
-          border: "1px solid rgba(0, 0, 0, 0.12)",
+          border: isActive ? "2px solid #1F06AC" : "2px solid #1F06AC",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           cursor: "pointer",
-          backgroundColor: "#ffffff",
+          backgroundColor: isActive ? "#E3EF4F" : "#0F42C0",
           padding: 0,
+          transition: "background-color 0.25s ease",
         }}
       >
         <div
           style={{
             position: "relative",
-            width: 26,
-            height: 20,
+            width: 24,
+            height: 18,
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
@@ -360,18 +363,18 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
             style={{
               display: "block",
               height: 3,
-              width: 26,
-              backgroundColor: "#000000",
-              transition: "transform 0.3s ease",
-              transform: isActive ? "translateY(8.5px) rotate(45deg)" : "none",
+              width: 24,
+              backgroundColor: isActive ? "#1F06AC" : "#ffffff",
+              transition: "transform 0.3s ease, background-color 0.25s ease",
+              transform: isActive ? "translateY(7.5px) rotate(45deg)" : "none",
             }}
           />
           <span
             style={{
               display: "block",
               height: 3,
-              width: 26,
-              backgroundColor: "#000000",
+              width: 24,
+              backgroundColor: isActive ? "#1F06AC" : "#ffffff",
               transition: "opacity 0.3s ease",
               opacity: isActive ? 0 : 1,
             }}
@@ -380,10 +383,10 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
             style={{
               display: "block",
               height: 3,
-              width: 26,
-              backgroundColor: "#000000",
-              transition: "transform 0.3s ease",
-              transform: isActive ? "translateY(-8.5px) rotate(-45deg)" : "none",
+              width: 24,
+              backgroundColor: isActive ? "#1F06AC" : "#ffffff",
+              transition: "transform 0.3s ease, background-color 0.25s ease",
+              transform: isActive ? "translateY(-7.5px) rotate(-45deg)" : "none",
             }}
           />
         </div>
