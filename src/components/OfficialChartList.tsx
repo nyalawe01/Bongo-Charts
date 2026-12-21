@@ -66,7 +66,8 @@ export function OfficialChartList({
     if (entry.movementType === "up") {
       return (
         <span className="oc-move-badge oc-move-up" title={`Up ${entry.movementDelta ?? ""}`}>
-          ▲{entry.movementDelta ? ` ${entry.movementDelta}` : ""}
+          <span className="oc-tri oc-tri-up" aria-hidden="true" />
+          {entry.movementDelta ? <span>{entry.movementDelta}</span> : null}
         </span>
       );
     }
@@ -76,11 +77,16 @@ export function OfficialChartList({
           className="oc-move-badge oc-move-down"
           title={`Down ${entry.movementDelta ? Math.abs(entry.movementDelta) : ""}`}
         >
-          ▼{entry.movementDelta ? ` ${Math.abs(entry.movementDelta)}` : ""}
+          <span className="oc-tri oc-tri-down" aria-hidden="true" />
+          {entry.movementDelta ? <span>{Math.abs(entry.movementDelta)}</span> : null}
         </span>
       );
     }
-    return <span className="oc-move-badge oc-move-same" title="Unchanged">→</span>;
+    return (
+      <span className="oc-move-badge oc-move-same" title="Unchanged">
+        <span className="oc-tri oc-tri-same" aria-hidden="true" />
+      </span>
+    );
   };
 
   return (

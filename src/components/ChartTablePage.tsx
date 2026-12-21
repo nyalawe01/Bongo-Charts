@@ -111,20 +111,22 @@ export function ChartTablePage({
     if (delta > 0) {
       return (
         <span className="oc-move-badge oc-move-up" title={`Up ${delta}`}>
-          ▲ {delta}
+          <span className="oc-tri oc-tri-up" aria-hidden="true" />
+          <span>{delta}</span>
         </span>
       );
     }
     if (delta < 0) {
       return (
         <span className="oc-move-badge oc-move-down" title={`Down ${Math.abs(delta)}`}>
-          ▼ {Math.abs(delta)}
+          <span className="oc-tri oc-tri-down" aria-hidden="true" />
+          <span>{Math.abs(delta)}</span>
         </span>
       );
     }
     return (
       <span className="oc-move-badge oc-move-same" title="Unchanged position">
-        →
+        <span className="oc-tri oc-tri-same" aria-hidden="true" />
       </span>
     );
   };
