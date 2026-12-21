@@ -90,3 +90,188 @@ export async function fetchYouTubeTanzaniaMostPopular(): Promise<YouTubeTzVideo[
     return [];
   }
 }
+
+export interface YouTubeArtistCatalog {
+  channelId: string;
+  artistName: string;
+  avatarUrl: string | null;
+  totalChannelViews: number;
+  videos: Array<{
+    videoId: string;
+    rawTitle: string;
+    cleanTitle: string;
+    viewCount: number;
+    publishedAt: string;
+    thumbnailUrl: string | null;
+  }>;
+}
+
+function cleanYouTubeMusicTitle(rawTitle: string, artistName: string): string {
+  let t = rawTitle
+    .replace(/\((?:official\s+)?(?:music\s+)?(?:video|audio|lyric\s+video|visualizer|hd|4k|dir\.?[^)]*)\)/gi, "")
+    .replace(/\[(?:official\s+)?(?:music\s+)?(?:video|audio|lyric\s+video|visualizer|hd|4k)\]/gi, "")
+    .replace(/\s*\|\s*official.*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // Strip leading "ArtistName - " prefix if present
+  const escaped = artistName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  t = t.replace(new RegExp(`^${escaped}\\s*[-–—:|]\\s*`, "i"), "").trim();
+  return t || rawTitle.trim();
+}
+
+/**
+ * Crawls a verified artist's official YouTube channel to retrieve:
+ * 1) True lifetime channel views + profile avatar (for All-Time Artists)
+ * 2) Their all-time most-viewed videos across their entire catalog (not just currently charting songs)
+ */
+export async function fetchYouTubeArtistAllTimeCatalog(
+  channelInput: string,
+  fallbackArtistName?: string,
+  maxVideos = 25
+): Promise<YouTubeArtistCatalog | null> {
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  if (!apiKey) return null;
+
+  const parsed = parseYouTubeChannelInput(channelInput);
+  if (!parsed.channelId && !parsed.handle) return null;
+
+  try {
+    // 1. Resolve channel metadata, avatar & lifetime viewCount
+    const chParams = new URLSearchParams({
+      part: "snippet,statistics,contentDetails",
+      key: apiKey,
+    });
+    if (parsed.channelId) {
+      chParams.set("id", parsed.channelId);
+    } else if (parsed.handle) {
+      chParams.set("forHandle", parsed.handle.replace(/^@/, ""));
+    }
+
+    const chRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/channels?${chParams.toString()}`,
+      { cache: "no-store" }
+    );
+    if (!chRes.ok) return null;
+    const chData = (await chRes.json()) as {
+      items?: Array<{
+        id: string;
+        snippet?: {
+          title?: string;
+          thumbnails?: { high?: { url: string }; medium?: { url: string } };
+        };
+        statistics?: { viewCount?: string };
+        contentDetails?: { relatedPlaylists?: { uploads?: string } };
+      }>;
+    };
+    const ch = chData.items?.[0];
+    if (!ch) return null;
+
+    const channelId = ch.id;
+    const artistName = fallbackArtistName || ch.snippet?.title || channelInput;
+    const avatarUrl =
+      ch.snippet?.thumbnails?.high?.url ?? ch.snippet?.thumbnails?.medium?.url ?? null;
+    const totalChannelViews = parseInt(ch.statistics?.viewCount ?? "0", 10) || 0;
+
+    // 2. Fetch the channel's all-time most-viewed videos
+    const searchParams = new URLSearchParams({
+      part: "id",
+      channelId,
+      type: "video",
+      order: "viewCount",
+      maxResults: String(Math.min(50, Math.max(1, maxVideos))),
+      key: apiKey,
+    });
+    const searchRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/search?${searchParams.toString()}`,
+      { cache: "no-store" }
+    );
+    let videoIds: string[] = [];
+    if (searchRes.ok) {
+      const searchData = (await searchRes.json()) as {
+        items?: Array<{ id?: { videoId?: string } }>;
+      };
+      videoIds = (searchData.items ?? [])
+        .map((i) => i.id?.videoId)
+        .filter((id): id is string => Boolean(id));
+    }
+
+    // Fallback to uploads playlist if search quota is tight
+    const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
+    if (videoIds.length === 0 && uploadsId) {
+      const plParams = new URLSearchParams({
+        part: "contentDetails",
+        playlistId: uploadsId,
+        maxResults: String(Math.min(50, maxVideos)),
+        key: apiKey,
+      });
+      const plRes = await fetch(
+        `https://www.googleapis.com/youtube/v3/playlistItems?${plParams.toString()}`,
+        { cache: "no-store" }
+      );
+      if (plRes.ok) {
+        const plData = (await plRes.json()) as {
+          items?: Array<{ contentDetails?: { videoId?: string } }>;
+        };
+        videoIds = (plData.items ?? [])
+          .map((i) => i.contentDetails?.videoId)
+          .filter((id): id is string => Boolean(id));
+      }
+    }
+
+    if (videoIds.length === 0) {
+      return { channelId, artistName, avatarUrl, totalChannelViews, videos: [] };
+    }
+
+    // 3. Batch-fetch exact lifetime view counts for all retrieved videos
+    const vidParams = new URLSearchParams({
+      part: "snippet,statistics",
+      id: videoIds.slice(0, 50).join(","),
+      key: apiKey,
+    });
+    const vidRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?${vidParams.toString()}`,
+      { cache: "no-store" }
+    );
+    if (!vidRes.ok) {
+      return { channelId, artistName, avatarUrl, totalChannelViews, videos: [] };
+    }
+    const vidData = (await vidRes.json()) as {
+      items?: Array<{
+        id: string;
+        snippet?: {
+          title?: string;
+          publishedAt?: string;
+          thumbnails?: { high?: { url: string }; medium?: { url: string } };
+        };
+        statistics?: { viewCount?: string };
+      }>;
+    };
+
+    const videos = (vidData.items ?? [])
+      .map((v) => {
+        const rawTitle = v.snippet?.title ?? "";
+        return {
+          videoId: v.id,
+          rawTitle,
+          cleanTitle: cleanYouTubeMusicTitle(rawTitle, artistName),
+          viewCount: parseInt(v.statistics?.viewCount ?? "0", 10) || 0,
+          publishedAt: v.snippet?.publishedAt ?? "",
+          thumbnailUrl:
+            v.snippet?.thumbnails?.high?.url ?? v.snippet?.thumbnails?.medium?.url ?? null,
+        };
+      })
+      .filter((v) => v.viewCount > 0)
+      .sort((a, b) => b.viewCount - a.viewCount);
+
+    return {
+      channelId,
+      artistName,
+      avatarUrl,
+      totalChannelViews,
+      videos,
+    };
+  } catch {
+    return null;
+  }
+}

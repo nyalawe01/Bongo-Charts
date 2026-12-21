@@ -1,5 +1,9 @@
 import { getDb } from "./db";
 import { fetchAudiomackArtistProfile } from "./connectors/audiomack";
+import {
+  fetchYouTubeArtistAllTimeCatalog,
+  hasYouTubeApiKey,
+} from "./connectors/youtube";
 import { normalizeArtistName, normalizeTitle } from "./normalize";
 
 export type AllTimePlatform = "all_dsp" | "spotify" | "audiomack" | "youtube";
@@ -175,6 +179,37 @@ const DEFAULT_TZ_AUDIOMACK_SLUGS = [
   "itsdvoice",
   "jux",
   "jaymelody",
+  "lavalava",
+  "platformtz",
+  "abigailchams",
+  "barnabaclassic",
+  "billnass",
+  "kusah",
+  "whozu",
+  "aslay",
+];
+
+const DEFAULT_TZ_YOUTUBE_CHANNELS: Array<{ handle: string; name: string }> = [
+  { handle: "@DiamondPlatnumz", name: "Diamond Platnumz" },
+  { handle: "@Harmonize_tz", name: "Harmonize" },
+  { handle: "@Rayvanny", name: "Rayvanny" },
+  { handle: "@OfficialZuchu", name: "Zuchu" },
+  { handle: "@Marioo_tz", name: "Marioo" },
+  { handle: "@Mbosso", name: "Mbosso" },
+  { handle: "@Alikiba", name: "Alikiba" },
+  { handle: "@OfficialNandy", name: "Nandy" },
+  { handle: "@JuxVEVO", name: "Jux" },
+  { handle: "@LavaLava", name: "Lava Lava" },
+  { handle: "@Ibraah_tz", name: "Ibraah" },
+  { handle: "@JayMelody", name: "Jay Melody" },
+  { handle: "@DVoice", name: "D Voice" },
+  { handle: "@Platformtz", name: "Platform TZ" },
+  { handle: "@AbigailChams", name: "Abigail Chams" },
+  { handle: "@BarnabaClassic", name: "Barnaba Classic" },
+  { handle: "@Billnass", name: "Billnass" },
+  { handle: "@Kusah", name: "Kusah" },
+  { handle: "@AslayIsihaka", name: "Aslay" },
+  { handle: "@Whozu", name: "Whozu" },
 ];
 
 export async function syncAllTimeCharts(): Promise<{
@@ -185,7 +220,17 @@ export async function syncAllTimeCharts(): Promise<{
   const snapshotDate = new Date().toISOString().slice(0, 10);
   const counts: Record<string, number> = {};
 
-  // 1. YOUTUBE ALL-TIME (from verified TZ observations & YouTube snapshots)
+  // 1. YOUTUBE ALL-TIME (Full artist catalog crawl + verified TZ chart observations)
+  const ytSongMap = new Map<
+    string,
+    { title: string; artist: string; artworkUrl: string | null; totalStreams: number }
+  >();
+  const ytArtistMap = new Map<
+    string,
+    { title: string; artworkUrl: string | null; totalStreams: number }
+  >();
+
+  // 1a. Seed from existing verified TZ observations
   const ytSongRows = db
     .prepare(
       `SELECT s.id, s.title, s.artist_credit, s.artwork_url, MAX(o.metric_value) AS max_views
@@ -206,35 +251,109 @@ export async function syncAllTimeCharts(): Promise<{
     max_views: number;
   }>;
 
-  const ytSongs = ytSongRows.map((r) => ({
-    entityKey: `song::${normalizeArtistName(r.artist_credit)}::${normalizeTitle(r.title)}`,
-    title: r.title,
-    artist: r.artist_credit,
-    artworkUrl: r.artwork_url,
-    totalStreams: Number(r.max_views) || 0,
-    breakdown: { youtube: Number(r.max_views) || 0 },
+  for (const r of ytSongRows) {
+    const views = Number(r.max_views) || 0;
+    if (views <= 0) continue;
+    const key = `song::${normalizeArtistName(r.artist_credit)}::${normalizeTitle(r.title)}`;
+    const prev = ytSongMap.get(key);
+    if (!prev || views > prev.totalStreams) {
+      ytSongMap.set(key, {
+        title: r.title,
+        artist: r.artist_credit,
+        artworkUrl: r.artwork_url,
+        totalStreams: views,
+      });
+    }
+  }
+
+  // 1b. Crawl full official YouTube channels (all-time classics, even if not currently charting)
+  if (hasYouTubeApiKey()) {
+    const channelTargets = new Map<string, string>();
+    for (const def of DEFAULT_TZ_YOUTUBE_CHANNELS) {
+      channelTargets.set(def.handle.toLowerCase(), def.name);
+    }
+    try {
+      const dbArtists = db
+        .prepare(
+          `SELECT name, youtube_channel_id FROM artists
+           WHERE is_tanzanian = 1 AND youtube_channel_id IS NOT NULL AND TRIM(youtube_channel_id) != ''`
+        )
+        .all() as Array<{ name: string; youtube_channel_id: string }>;
+      for (const a of dbArtists) {
+        channelTargets.set(a.youtube_channel_id.trim(), a.name);
+      }
+    } catch {
+      // ignore if column not present
+    }
+
+    for (const [channelInput, artistName] of Array.from(channelTargets.entries()).slice(0, 30)) {
+      const catalog = await fetchYouTubeArtistAllTimeCatalog(channelInput, artistName, 25);
+      if (!catalog) continue;
+
+      if (catalog.totalChannelViews > 0) {
+        const aKey = `artist::${normalizeArtistName(catalog.artistName)}`;
+        const prevA = ytArtistMap.get(aKey);
+        if (!prevA || catalog.totalChannelViews > prevA.totalStreams) {
+          ytArtistMap.set(aKey, {
+            title: catalog.artistName,
+            artworkUrl: catalog.avatarUrl ?? prevA?.artworkUrl ?? null,
+            totalStreams: catalog.totalChannelViews,
+          });
+        }
+      }
+
+      for (const v of catalog.videos) {
+        const key = `song::${normalizeArtistName(catalog.artistName)}::${normalizeTitle(v.cleanTitle)}`;
+        const prev = ytSongMap.get(key);
+        if (!prev || v.viewCount > prev.totalStreams) {
+          ytSongMap.set(key, {
+            title: v.cleanTitle,
+            artist: catalog.artistName,
+            artworkUrl: v.thumbnailUrl ?? prev?.artworkUrl ?? null,
+            totalStreams: v.viewCount,
+          });
+        }
+      }
+    }
+  }
+
+  const ytSongs = Array.from(ytSongMap.entries()).map(([entityKey, v]) => ({
+    entityKey,
+    title: v.title,
+    artist: v.artist,
+    artworkUrl: v.artworkUrl,
+    totalStreams: v.totalStreams,
+    breakdown: { youtube: v.totalStreams },
   }));
   saveAllTimeSnapshot("youtube", "songs", snapshotDate, ytSongs, 50);
   counts["youtube_songs"] = Math.min(50, ytSongs.length);
 
-  // YouTube Artists All-Time (sum of verified song views per artist)
-  const ytArtistMap = new Map<
+  // Fill any remaining YouTube artists from song totals if not already populated by channel lifetime views
+  const ytSongArtistTotals = new Map<
     string,
     { title: string; artworkUrl: string | null; totalStreams: number }
   >();
   for (const s of ytSongs) {
     const primary = s.artist.split(/\s+(?:feat\.|ft\.|x|&|,)\s+/i)[0].trim();
     const key = `artist::${normalizeArtistName(primary)}`;
-    const prev = ytArtistMap.get(key);
+    const prev = ytSongArtistTotals.get(key);
     if (prev) {
       prev.totalStreams += s.totalStreams;
       if (!prev.artworkUrl && s.artworkUrl) prev.artworkUrl = s.artworkUrl;
     } else {
-      ytArtistMap.set(key, {
+      ytSongArtistTotals.set(key, {
         title: primary,
         artworkUrl: s.artworkUrl,
         totalStreams: s.totalStreams,
       });
+    }
+  }
+  for (const [key, val] of ytSongArtistTotals.entries()) {
+    const existing = ytArtistMap.get(key);
+    if (!existing) {
+      ytArtistMap.set(key, val);
+    } else if (val.totalStreams > existing.totalStreams) {
+      existing.totalStreams = val.totalStreams;
     }
   }
   const ytArtists = Array.from(ytArtistMap.entries()).map(([entityKey, v]) => ({
@@ -282,7 +401,7 @@ export async function syncAllTimeCharts(): Promise<{
     { title: string; artworkUrl: string | null; totalStreams: number }
   >();
 
-  for (const slug of Array.from(slugSet).slice(0, 20)) {
+  for (const slug of Array.from(slugSet).slice(0, 40)) {
     try {
       const catalog = await fetchAudiomackArtistProfile(slug);
       let artistTotal = 0;
