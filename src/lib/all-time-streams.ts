@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import { getSupabaseAdmin } from "./supabase";
 import { fetchAudiomackArtistProfile } from "./connectors/audiomack";
 import {
   fetchYouTubeArtistAllTimeCatalog,
@@ -686,6 +687,8 @@ export async function syncAllTimeCharts(): Promise<{
   counts["all_dsp_albums"] = Math.min(50, combinedAlbums.size);
   counts["all_dsp_artists"] = Math.min(25, combinedArtists.size);
 
+  await persistAllTimeSnapshotsToSupabase(snapshotDate);
+
   return { snapshotDate, counts };
 }
 
@@ -763,4 +766,147 @@ export function getAllTimeChart(
       };
     }),
   };
+}
+
+const ENTITY_TYPE_MAP: Record<AllTimeCategory, "song" | "album" | "artist"> = {
+  songs: "song",
+  albums: "album",
+  artists: "artist",
+};
+
+const METRIC_TYPE_MAP: Record<AllTimePlatform, string> = {
+  all_dsp: "combined_verified_streams",
+  spotify: "spotify_streams",
+  audiomack: "audiomack_plays",
+  youtube: "youtube_views",
+};
+
+export async function persistAllTimeSnapshotsToSupabase(snapshotDate: string): Promise<void> {
+  const sb = getSupabaseAdmin();
+  if (!sb) return;
+
+  const platforms: AllTimePlatform[] = ["youtube", "audiomack", "spotify", "all_dsp"];
+  const categories: AllTimeCategory[] = ["songs", "albums", "artists"];
+
+  for (const platform of platforms) {
+    for (const category of categories) {
+      const chart = getAllTimeChart(platform, category);
+      if (chart.entries.length === 0) continue;
+
+      try {
+        const { data: snapRow, error: snapErr } = await sb
+          .from("lifetime_chart_snapshots")
+          .upsert(
+            {
+              platform,
+              category,
+              scope: "tanzanian",
+              snapshot_date: snapshotDate,
+              publication_status: "published",
+              entry_count: chart.entries.length,
+              has_prior_snapshot: chart.hasPriorSnapshot,
+            },
+            { onConflict: "platform,category,scope,snapshot_date" }
+          )
+          .select("id")
+          .single();
+
+        if (snapErr || !snapRow?.id) continue;
+        const snapshotId = snapRow.id as number;
+
+        await sb.from("lifetime_chart_entries").delete().eq("snapshot_id", snapshotId);
+
+        const payload = chart.entries.map((e) => {
+          let movementStatus: "new" | "up" | "down" | "same" = "new";
+          if (e.previousRank != null) {
+            if (e.rank < e.previousRank) movementStatus = "up";
+            else if (e.rank > e.previousRank) movementStatus = "down";
+            else movementStatus = "same";
+          }
+          return {
+            snapshot_id: snapshotId,
+            rank: e.rank,
+            previous_rank: e.previousRank,
+            peak_rank: e.peakRank,
+            weeks_on_chart: 1,
+            movement_status: movementStatus,
+            entity_type: ENTITY_TYPE_MAP[category],
+            entity_key: e.entityKey,
+            title: e.title,
+            artist: e.artist,
+            artwork_url: e.artworkUrl,
+            metric_type: METRIC_TYPE_MAP[platform],
+            lifetime_metric_total: Math.round(e.totalStreams),
+            weekly_metric_increment: e.streamsDelta != null ? Math.round(e.streamsDelta) : null,
+            platform_breakdown: e.breakdown ?? {},
+            first_observed_date: e.firstEntryDate || snapshotDate,
+            first_chart_appearance: e.firstEntryDate || snapshotDate,
+          };
+        });
+
+        await sb.from("lifetime_chart_entries").insert(payload);
+      } catch {
+        // Non-fatal: keep SQLite copy intact
+      }
+    }
+  }
+}
+
+export async function getAllTimeChartAsync(
+  platform: AllTimePlatform,
+  category: AllTimeCategory
+): Promise<AllTimeChartResult> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    try {
+      const { data: snap } = await sb
+        .from("lifetime_chart_snapshots")
+        .select("id, snapshot_date, has_prior_snapshot")
+        .eq("platform", platform)
+        .eq("category", category)
+        .eq("scope", "tanzanian")
+        .eq("publication_status", "published")
+        .order("snapshot_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (snap?.id) {
+        const { data: rows } = await sb
+          .from("lifetime_chart_entries")
+          .select("*")
+          .eq("snapshot_id", snap.id)
+          .order("rank", { ascending: true });
+
+        if (Array.isArray(rows) && rows.length > 0) {
+          return {
+            platform,
+            category,
+            snapshotDate: String(snap.snapshot_date),
+            hasPriorSnapshot: Boolean(snap.has_prior_snapshot),
+            entries: rows.map((r) => ({
+              id: Number(r.id),
+              platform,
+              category,
+              snapshotDate: String(snap.snapshot_date),
+              rank: Number(r.rank),
+              previousRank: r.previous_rank != null ? Number(r.previous_rank) : null,
+              peakRank: Number(r.peak_rank ?? r.rank),
+              firstEntryDate: String(r.first_chart_appearance ?? snap.snapshot_date),
+              entityKey: String(r.entity_key),
+              title: String(r.title),
+              artist: String(r.artist),
+              artworkUrl: (r.artwork_url as string | null) ?? null,
+              totalStreams: Number(r.lifetime_metric_total ?? 0),
+              streamsDelta: r.weekly_metric_increment != null ? Number(r.weekly_metric_increment) : null,
+              breakdown: (r.platform_breakdown as Record<string, number>) ?? {},
+            })),
+          };
+        }
+      }
+    } catch {
+      // Fall through to SQLite
+    }
+  }
+
+  return getAllTimeChart(platform, category);
 }

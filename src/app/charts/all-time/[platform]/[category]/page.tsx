@@ -7,7 +7,7 @@ import { OfficialChartList, type OfficialChartRowItem } from "@/components/Offic
 import { ChartSidebar } from "@/components/ChartSidebar";
 import { getNavigationShellData } from "@/lib/queries";
 import {
-  getAllTimeChart,
+  getAllTimeChartAsync,
   type AllTimeCategory,
   type AllTimePlatform,
 } from "@/lib/all-time-streams";
@@ -59,7 +59,7 @@ export default async function AllTimeChartPage({
   }
 
   const nav = getNavigationShellData();
-  const chart = getAllTimeChart(platform, category);
+  const chart = await getAllTimeChartAsync(platform, category);
   const meta = PLATFORM_META[platform];
   const title = `${meta.label} · ${CATEGORY_LABELS[category]}`;
 
@@ -87,6 +87,7 @@ export default async function AllTimeChartPage({
       movementType,
       movementDelta,
       lastWeekRank: entry.previousRank,
+      peakRank: entry.peakRank,
       metricBadge: formatCompact(entry.totalStreams),
       metricSubLabel: meta.metricLabel,
       isArtistChart: category === "artists",
