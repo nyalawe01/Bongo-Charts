@@ -195,26 +195,26 @@ const DEFAULT_TZ_AUDIOMACK_SLUGS = [
 ];
 
 const DEFAULT_TZ_YOUTUBE_CHANNELS: Array<{ handle: string; name: string }> = [
-  { handle: "@DiamondPlatnumz", name: "Diamond Platnumz" },
-  { handle: "@Harmonize_tz", name: "Harmonize" },
-  { handle: "@Rayvanny", name: "Rayvanny" },
-  { handle: "@OfficialZuchu", name: "Zuchu" },
-  { handle: "@Marioo_tz", name: "Marioo" },
-  { handle: "@Mbosso", name: "Mbosso" },
-  { handle: "@Alikiba", name: "Alikiba" },
-  { handle: "@OfficialNandy", name: "Nandy" },
-  { handle: "@JuxVEVO", name: "Jux" },
-  { handle: "@LavaLava", name: "Lava Lava" },
-  { handle: "@Ibraah_tz", name: "Ibraah" },
-  { handle: "@JayMelody", name: "Jay Melody" },
-  { handle: "@DVoice", name: "D Voice" },
-  { handle: "@Platformtz", name: "Platform TZ" },
-  { handle: "@AbigailChams", name: "Abigail Chams" },
-  { handle: "@BarnabaClassic", name: "Barnaba Classic" },
-  { handle: "@Billnass", name: "Billnass" },
-  { handle: "@Kusah", name: "Kusah" },
-  { handle: "@AslayIsihaka", name: "Aslay" },
-  { handle: "@Whozu", name: "Whozu" },
+  { handle: "UCev-b-xy-p5fHK8x3zJyn1Q", name: "Diamond Platnumz" },
+  { handle: "UCo7hxTE3HeKVuu4K7N0dMYQ", name: "Rayvanny" },
+  { handle: "UCwIKyl0V5Cb5WRTazrhg-2A", name: "Harmonize" },
+  { handle: "UCOn8zDM533kqzhIA8c3NFbQ", name: "Zuchu" },
+  { handle: "UCuqG1YHwV5wLltChmEvsQPw", name: "Mbosso" },
+  { handle: "UCgZGpR80Z-x5fnUsKuKM2kg", name: "Marioo" },
+  { handle: "UCSlyAXLzVNfsh3geYD9Cc4A", name: "Alikiba" },
+  { handle: "UCFVUvRFGEA-m6tb_I8fZgXA", name: "Jux" },
+  { handle: "UCJ00BzcXtVacrZI02iClO5g", name: "Jay Melody" },
+  { handle: "UCKzR_v8dQlyrZ_zRMcFsQBA", name: "Nandy" },
+  { handle: "UC6jcUzSgU5iiPVOb_zjiCkA", name: "Aslay" },
+  { handle: "UCxKoKHs7YwjE_6nL6U36BsQ", name: "D Voice" },
+  { handle: "UC3tB6NSP16cC83ZcYJMajJQ", name: "Ibraah" },
+  { handle: "UCPSAHmaJ5AipOR4HvSQBElQ", name: "Barnaba Classic" },
+  { handle: "UClk71cJCZcXh5h6RxZFeIuQ", name: "Billnass" },
+  { handle: "UCwq03Sbv4qPHnZ1BdrqkMOw", name: "Kusah" },
+  { handle: "UCtAL_GHrSndxJw21JAP-XOw", name: "Abigail Chams" },
+  { handle: "UCLJ8nU25ZJ0o1W8KHBl2mOg", name: "Lava Lava" },
+  { handle: "UCxScsQvbRpMwnCrCVr4WxcQ", name: "Whozu" },
+  { handle: "UCm6BWe0wB3pylgZEhO-LrQQ", name: "Platform TZ" },
 ];
 
 export async function syncAllTimeCharts(): Promise<{
@@ -275,7 +275,7 @@ export async function syncAllTimeCharts(): Promise<{
   if (hasYouTubeApiKey()) {
     const channelTargets = new Map<string, string>();
     for (const def of DEFAULT_TZ_YOUTUBE_CHANNELS) {
-      channelTargets.set(def.handle.toLowerCase(), def.name);
+      channelTargets.set(def.handle.trim(), def.name);
     }
     try {
       const dbArtists = db
