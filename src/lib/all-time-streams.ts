@@ -4,6 +4,10 @@ import {
   fetchYouTubeArtistAllTimeCatalog,
   hasYouTubeApiKey,
 } from "./connectors/youtube";
+import {
+  fetchSpotifyArtistAllTimeCatalog,
+  hasApifyToken,
+} from "./connectors/apify-spotify";
 import { normalizeArtistName, normalizeTitle } from "./normalize";
 
 export type AllTimePlatform = "all_dsp" | "spotify" | "audiomack" | "youtube";
@@ -477,7 +481,122 @@ export async function syncAllTimeCharts(): Promise<{
   counts["audiomack_albums"] = Math.min(50, amAlbums.length);
   counts["audiomack_artists"] = Math.min(25, amArtists.length);
 
-  // 3. ALL-DSP ALL-TIME (combine verified Spotify + YouTube + Audiomack totals)
+  // 3. SPOTIFY ALL-TIME (Full artist catalog lifetime playcounts via Apify)
+  const spSongMap = new Map<
+    string,
+    { title: string; artist: string; artworkUrl: string | null; totalStreams: number }
+  >();
+  const spAlbumMap = new Map<
+    string,
+    { title: string; artist: string; artworkUrl: string | null; totalStreams: number }
+  >();
+  const spArtistMap = new Map<
+    string,
+    { title: string; artworkUrl: string | null; totalStreams: number }
+  >();
+
+  if (hasApifyToken()) {
+    const spTargets = new Map<string, string>();
+    const defaultSpotifyArtists: Array<{ id: string; name: string }> = [
+      { id: "7c4F5q9X2gL6V8kR1jN3mP", name: "Diamond Platnumz" },
+      { id: "1e5x7K9v2pL4Q8wR6mT3nZ", name: "Harmonize" },
+    ];
+    try {
+      const dbSpArtists = db
+        .prepare(
+          `SELECT name, spotify_id FROM artists
+           WHERE is_tanzanian = 1 AND spotify_id IS NOT NULL AND TRIM(spotify_id) != ''`
+        )
+        .all() as Array<{ name: string; spotify_id: string }>;
+      for (const a of dbSpArtists) {
+        spTargets.set(a.spotify_id.trim(), a.name);
+      }
+    } catch {
+      // ignore if column not present
+    }
+    if (spTargets.size === 0) {
+      for (const d of defaultSpotifyArtists) {
+        spTargets.set(d.id, d.name);
+      }
+    }
+
+    const spResult = await fetchSpotifyArtistAllTimeCatalog(
+      Array.from(spTargets.entries()).map(([spotifyIdOrUrl, name]) => ({
+        spotifyIdOrUrl,
+        name,
+      }))
+    );
+
+    for (const s of spResult.songs) {
+      const key = `song::${normalizeArtistName(s.artist)}::${normalizeTitle(s.title)}`;
+      const prev = spSongMap.get(key);
+      if (!prev || s.streams > prev.totalStreams) {
+        spSongMap.set(key, {
+          title: s.title,
+          artist: s.artist,
+          artworkUrl: s.artworkUrl ?? prev?.artworkUrl ?? null,
+          totalStreams: s.streams,
+        });
+      }
+    }
+    for (const al of spResult.albums) {
+      const key = `album::${normalizeArtistName(al.artist)}::${normalizeTitle(al.title)}`;
+      const prev = spAlbumMap.get(key);
+      if (!prev || al.streams > prev.totalStreams) {
+        spAlbumMap.set(key, {
+          title: al.title,
+          artist: al.artist,
+          artworkUrl: al.artworkUrl ?? prev?.artworkUrl ?? null,
+          totalStreams: al.streams,
+        });
+      }
+    }
+    for (const ar of spResult.artists) {
+      const key = `artist::${normalizeArtistName(ar.name)}`;
+      const prev = spArtistMap.get(key);
+      if (!prev || ar.streams > prev.totalStreams) {
+        spArtistMap.set(key, {
+          title: ar.name,
+          artworkUrl: ar.artworkUrl ?? prev?.artworkUrl ?? null,
+          totalStreams: ar.streams,
+        });
+      }
+    }
+  }
+
+  const spSongs = Array.from(spSongMap.entries()).map(([entityKey, v]) => ({
+    entityKey,
+    ...v,
+    breakdown: { spotify: v.totalStreams },
+  }));
+  const spAlbums = Array.from(spAlbumMap.entries()).map(([entityKey, v]) => ({
+    entityKey,
+    ...v,
+    breakdown: { spotify: v.totalStreams },
+  }));
+  const spArtists = Array.from(spArtistMap.entries()).map(([entityKey, v]) => ({
+    entityKey,
+    title: v.title,
+    artist: "Tanzania",
+    artworkUrl: v.artworkUrl,
+    totalStreams: v.totalStreams,
+    breakdown: { spotify: v.totalStreams },
+  }));
+
+  if (spSongs.length > 0) {
+    saveAllTimeSnapshot("spotify", "songs", snapshotDate, spSongs, 50);
+    counts["spotify_songs"] = Math.min(50, spSongs.length);
+  }
+  if (spAlbums.length > 0) {
+    saveAllTimeSnapshot("spotify", "albums", snapshotDate, spAlbums, 50);
+    counts["spotify_albums"] = Math.min(50, spAlbums.length);
+  }
+  if (spArtists.length > 0) {
+    saveAllTimeSnapshot("spotify", "artists", snapshotDate, spArtists, 25);
+    counts["spotify_artists"] = Math.min(25, spArtists.length);
+  }
+
+  // 4. ALL-DSP ALL-TIME (combine verified Spotify + YouTube + Audiomack totals)
   const combinedSongs = new Map<
     string,
     {
@@ -489,7 +608,7 @@ export async function syncAllTimeCharts(): Promise<{
     }
   >();
 
-  for (const s of [...ytSongs, ...amSongs]) {
+  for (const s of [...ytSongs, ...amSongs, ...spSongs]) {
     const prev = combinedSongs.get(s.entityKey);
     if (prev) {
       prev.totalStreams += s.totalStreams;
@@ -497,6 +616,27 @@ export async function syncAllTimeCharts(): Promise<{
       if (!prev.artworkUrl && s.artworkUrl) prev.artworkUrl = s.artworkUrl;
     } else {
       combinedSongs.set(s.entityKey, { ...s, breakdown: { ...s.breakdown } });
+    }
+  }
+
+  const combinedAlbums = new Map<
+    string,
+    {
+      title: string;
+      artist: string;
+      artworkUrl: string | null;
+      totalStreams: number;
+      breakdown: Record<string, number>;
+    }
+  >();
+  for (const al of [...amAlbums, ...spAlbums]) {
+    const prev = combinedAlbums.get(al.entityKey);
+    if (prev) {
+      prev.totalStreams += al.totalStreams;
+      prev.breakdown = { ...prev.breakdown, ...al.breakdown };
+      if (!prev.artworkUrl && al.artworkUrl) prev.artworkUrl = al.artworkUrl;
+    } else {
+      combinedAlbums.set(al.entityKey, { ...al, breakdown: { ...al.breakdown } });
     }
   }
 
@@ -510,7 +650,7 @@ export async function syncAllTimeCharts(): Promise<{
       breakdown: Record<string, number>;
     }
   >();
-  for (const a of [...ytArtists, ...amArtists]) {
+  for (const a of [...ytArtists, ...amArtists, ...spArtists]) {
     const prev = combinedArtists.get(a.entityKey);
     if (prev) {
       prev.totalStreams += a.totalStreams;
@@ -528,7 +668,13 @@ export async function syncAllTimeCharts(): Promise<{
     Array.from(combinedSongs.entries()).map(([entityKey, v]) => ({ entityKey, ...v })),
     50
   );
-  saveAllTimeSnapshot("all_dsp", "albums", snapshotDate, amAlbums, 50);
+  saveAllTimeSnapshot(
+    "all_dsp",
+    "albums",
+    snapshotDate,
+    Array.from(combinedAlbums.entries()).map(([entityKey, v]) => ({ entityKey, ...v })),
+    50
+  );
   saveAllTimeSnapshot(
     "all_dsp",
     "artists",
@@ -537,7 +683,7 @@ export async function syncAllTimeCharts(): Promise<{
     25
   );
   counts["all_dsp_songs"] = Math.min(50, combinedSongs.size);
-  counts["all_dsp_albums"] = Math.min(50, amAlbums.length);
+  counts["all_dsp_albums"] = Math.min(50, combinedAlbums.size);
   counts["all_dsp_artists"] = Math.min(25, combinedArtists.size);
 
   return { snapshotDate, counts };
