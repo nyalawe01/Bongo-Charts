@@ -173,14 +173,38 @@ export async function fetchYouTubeArtistAllTimeCatalog(
       ch.snippet?.thumbnails?.high?.url ?? ch.snippet?.thumbnails?.medium?.url ?? null;
     const totalChannelViews = parseInt(ch.statistics?.viewCount ?? "0", 10) || 0;
 
-    // 2. Paginate the channel's complete `uploads` playlist (100% accurate, 1 quota unit/page, never skips classics like Inama)
-    const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
-    const videoIds: string[] = [];
-    const targetMax = Math.min(200, Math.max(50, maxVideos));
+    // 2. Hybrid collection: combine search.list?order=viewCount (catches 100M+ older classics on 1,000+ video channels)
+    //    AND uploads playlist pagination (catches newer/mid-era hits & anything search.list skips)
+    const videoIdSet = new Set<string>();
 
+    // 2a. Top-viewed classics via search.list
+    const searchParams = new URLSearchParams({
+      part: "id",
+      channelId,
+      type: "video",
+      order: "viewCount",
+      maxResults: "25",
+      key: apiKey,
+    });
+    const searchRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/search?${searchParams.toString()}`,
+      { cache: "no-store" }
+    );
+    if (searchRes.ok) {
+      const searchData = (await searchRes.json()) as {
+        items?: Array<{ id?: { videoId?: string } }>;
+      };
+      for (const item of searchData.items ?? []) {
+        if (item.id?.videoId) videoIdSet.add(item.id.videoId);
+      }
+    }
+
+    // 2b. Recent & mid-era catalog via uploads playlist (1 quota unit/page)
+    const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
+    const targetMax = Math.min(150, Math.max(50, maxVideos));
     if (uploadsId) {
       let pageToken: string | undefined;
-      while (videoIds.length < targetMax) {
+      while (videoIdSet.size < targetMax) {
         const plParams = new URLSearchParams({
           part: "contentDetails",
           playlistId: uploadsId,
@@ -202,12 +226,13 @@ export async function fetchYouTubeArtistAllTimeCatalog(
           .map((i) => i.contentDetails?.videoId)
           .filter((id): id is string => Boolean(id));
         if (ids.length === 0) break;
-        videoIds.push(...ids);
+        for (const id of ids) videoIdSet.add(id);
         pageToken = plData.nextPageToken;
         if (!pageToken) break;
       }
     }
 
+    const videoIds = Array.from(videoIdSet);
     if (videoIds.length === 0) {
       return { channelId, artistName, avatarUrl, totalChannelViews, videos: [] };
     }
