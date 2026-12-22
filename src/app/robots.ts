@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/admin", "/api/"],
       },
     ],
-    sitemap: "https://www.bongo-charts.com/sitemap.xml",
-    host: "https://www.bongo-charts.com",
+    sitemap: "https://www.bongo-chart.com/sitemap.xml",
+    host: "https://www.bongo-chart.com",
   };
 }

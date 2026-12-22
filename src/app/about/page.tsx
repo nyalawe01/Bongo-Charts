@@ -67,8 +67,8 @@ export default function AboutPage() {
             For artist catalog verification, press inquiries, or partnership opportunities, visit
             our <Link href="/contact" style={{ color: "var(--cobalt)", fontWeight: 600 }}>Contact page</Link>{" "}
             or email us directly at{" "}
-            <a href="mailto:info@bongo-charts.com" style={{ color: "var(--cobalt)", fontWeight: 600 }}>
-              info@bongo-charts.com
+            <a href="mailto:info@bongo-chart.com" style={{ color: "var(--cobalt)", fontWeight: 600 }}>
+              info@bongo-chart.com
             </a>.
           </p>
         </section>

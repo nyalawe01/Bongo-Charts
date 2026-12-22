@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
 
         <section style={{ display: "flex", flexDirection: "column", gap: 18, lineHeight: 1.7, color: "var(--ink-soft)" }}>
           <p>
-            At <strong>Bongo Charts</strong> (<code>https://www.bongo-charts.com</code>), your
+            At <strong>Bongo Charts</strong> (<code>https://www.bongo-chart.com</code>), your
             privacy is important to us. This Privacy Policy explains what information we collect,
             how we use it, and your choices regarding cookies and advertising.
           </p>
@@ -93,8 +93,8 @@ export default function PrivacyPolicyPage() {
           <p>
             If you have any questions about this Privacy Policy or wish to request removal of your
             newsletter email, please contact us at{" "}
-            <a href="mailto:info@bongo-charts.com" style={{ color: "var(--cobalt)", fontWeight: 600 }}>
-              info@bongo-charts.com
+            <a href="mailto:info@bongo-chart.com" style={{ color: "var(--cobalt)", fontWeight: 600 }}>
+              info@bongo-chart.com
             </a>.
           </p>
         </section>

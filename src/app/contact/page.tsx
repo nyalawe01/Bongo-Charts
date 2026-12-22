@@ -48,7 +48,7 @@ export default function ContactPage() {
               Email our team anytime — we typically respond within 24–48 hours.
             </p>
             <a
-              href="mailto:info@bongo-charts.com"
+              href="mailto:info@bongo-chart.com"
               style={{
                 display: "inline-block",
                 background: "#E3EF4F",
@@ -59,7 +59,7 @@ export default function ContactPage() {
                 borderRadius: 999,
               }}
             >
-              info@bongo-charts.com
+              info@bongo-chart.com
             </a>
           </div>
 

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const BASE_URL = "https://www.bongo-charts.com";
+const BASE_URL = "https://www.bongo-chart.com";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

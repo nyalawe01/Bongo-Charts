@@ -20,7 +20,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.bongo-charts.com"),
+  metadataBase: new URL("https://www.bongo-chart.com"),
   title: {
     default: "Bongo Charts — Official Tanzania Music Charts | Top 50 Songs, Albums & Artists",
     template: "%s | Bongo Charts",
@@ -38,12 +38,12 @@ export const metadata: Metadata = {
     "East Africa Music Charts",
   ],
   alternates: {
-    canonical: "https://www.bongo-charts.com",
+    canonical: "https://www.bongo-chart.com",
   },
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://www.bongo-charts.com",
+    url: "https://www.bongo-chart.com",
     siteName: "Bongo Charts",
     title: "Bongo Charts — Official Tanzania Music Charts",
     description:

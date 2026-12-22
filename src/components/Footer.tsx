@@ -79,7 +79,7 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
       intro="Independent music-industry chart publication documenting the songs, albums, EPs, and artists shaping Tanzania's music landscape — updated daily and every Friday."
       photos={photos}
       note={["Bongo Charts", "Dar es Salaam, EAT", "Lift me to send", "us a message"]}
-      email="info@bongo-charts.com"
+      email="info@bongo-chart.com"
       columns={columns}
       tagline={["Verified Rankings.", "Tanzanian Music.", `© ${new Date().getFullYear()} Bongo Charts.`]}
       height="640px"
