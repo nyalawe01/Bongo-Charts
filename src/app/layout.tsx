@@ -4,6 +4,8 @@ import { Roboto, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { CookieConsent } from "@/components/CookieConsent";
 import { TopProgressBar } from "@/components/TopProgressBar";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const roboto = Roboto({
   weight: ["300", "400", "500", "700", "900"],
@@ -109,6 +111,8 @@ export default function RootLayout({
         </Suspense>
         {children}
         <CookieConsent />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
