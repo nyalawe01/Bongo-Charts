@@ -212,7 +212,9 @@ const DEFAULT_TZ_YOUTUBE_CHANNELS: Array<{ handle: string; name: string }> = [
   { handle: "UClk71cJCZcXh5h6RxZFeIuQ", name: "Billnass" },
   { handle: "UCwq03Sbv4qPHnZ1BdrqkMOw", name: "Kusah" },
   { handle: "UCtAL_GHrSndxJw21JAP-XOw", name: "Abigail Chams" },
-  { handle: "UCLJ8nU25ZJ0o1W8KHBl2mOg", name: "Lava Lava" },
+  { handle: "UCJDZyIgX6-eA80GWNiajXBw", name: "Lava Lava" },
+  { handle: "UCKNxcv18ljRm0qJdp2DwSKA", name: "Rose Muhando" },
+  { handle: "UCQ5-ELcRv0CMX9paMeJ0Icw", name: "Phina" },
   { handle: "UCxScsQvbRpMwnCrCVr4WxcQ", name: "Whozu" },
   { handle: "UCm6BWe0wB3pylgZEhO-LrQQ", name: "Platform TZ" },
 ];
@@ -313,7 +315,7 @@ export async function syncAllTimeCharts(): Promise<{
     }
 
     for (const [channelInput, artistName] of Array.from(channelTargets.entries()).slice(0, 50)) {
-      const catalog = await fetchYouTubeArtistAllTimeCatalog(channelInput, artistName, 25);
+      const catalog = await fetchYouTubeArtistAllTimeCatalog(channelInput, artistName, 200);
       if (!catalog) continue;
 
       if (catalog.totalChannelViews > 0) {

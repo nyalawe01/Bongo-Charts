@@ -173,49 +173,38 @@ export async function fetchYouTubeArtistAllTimeCatalog(
       ch.snippet?.thumbnails?.high?.url ?? ch.snippet?.thumbnails?.medium?.url ?? null;
     const totalChannelViews = parseInt(ch.statistics?.viewCount ?? "0", 10) || 0;
 
-    // 2. Fetch the channel's all-time most-viewed videos
-    const searchParams = new URLSearchParams({
-      part: "id",
-      channelId,
-      type: "video",
-      order: "viewCount",
-      maxResults: String(Math.min(50, Math.max(1, maxVideos))),
-      key: apiKey,
-    });
-    const searchRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/search?${searchParams.toString()}`,
-      { cache: "no-store" }
-    );
-    let videoIds: string[] = [];
-    if (searchRes.ok) {
-      const searchData = (await searchRes.json()) as {
-        items?: Array<{ id?: { videoId?: string } }>;
-      };
-      videoIds = (searchData.items ?? [])
-        .map((i) => i.id?.videoId)
-        .filter((id): id is string => Boolean(id));
-    }
-
-    // Fallback to uploads playlist if search quota is tight
+    // 2. Paginate the channel's complete `uploads` playlist (100% accurate, 1 quota unit/page, never skips classics like Inama)
     const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
-    if (videoIds.length === 0 && uploadsId) {
-      const plParams = new URLSearchParams({
-        part: "contentDetails",
-        playlistId: uploadsId,
-        maxResults: String(Math.min(50, maxVideos)),
-        key: apiKey,
-      });
-      const plRes = await fetch(
-        `https://www.googleapis.com/youtube/v3/playlistItems?${plParams.toString()}`,
-        { cache: "no-store" }
-      );
-      if (plRes.ok) {
+    const videoIds: string[] = [];
+    const targetMax = Math.min(200, Math.max(50, maxVideos));
+
+    if (uploadsId) {
+      let pageToken: string | undefined;
+      while (videoIds.length < targetMax) {
+        const plParams = new URLSearchParams({
+          part: "contentDetails",
+          playlistId: uploadsId,
+          maxResults: "50",
+          key: apiKey,
+        });
+        if (pageToken) plParams.set("pageToken", pageToken);
+
+        const plRes = await fetch(
+          `https://www.googleapis.com/youtube/v3/playlistItems?${plParams.toString()}`,
+          { cache: "no-store" }
+        );
+        if (!plRes.ok) break;
         const plData = (await plRes.json()) as {
+          nextPageToken?: string;
           items?: Array<{ contentDetails?: { videoId?: string } }>;
         };
-        videoIds = (plData.items ?? [])
+        const ids = (plData.items ?? [])
           .map((i) => i.contentDetails?.videoId)
           .filter((id): id is string => Boolean(id));
+        if (ids.length === 0) break;
+        videoIds.push(...ids);
+        pageToken = plData.nextPageToken;
+        if (!pageToken) break;
       }
     }
 
@@ -223,48 +212,51 @@ export async function fetchYouTubeArtistAllTimeCatalog(
       return { channelId, artistName, avatarUrl, totalChannelViews, videos: [] };
     }
 
-    // 3. Batch-fetch exact lifetime view counts for all retrieved videos
-    const vidParams = new URLSearchParams({
-      part: "snippet,statistics",
-      id: videoIds.slice(0, 50).join(","),
-      key: apiKey,
-    });
-    const vidRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/videos?${vidParams.toString()}`,
-      { cache: "no-store" }
-    );
-    if (!vidRes.ok) {
-      return { channelId, artistName, avatarUrl, totalChannelViews, videos: [] };
-    }
-    const vidData = (await vidRes.json()) as {
-      items?: Array<{
-        id: string;
-        snippet?: {
-          title?: string;
-          publishedAt?: string;
-          thumbnails?: { high?: { url: string }; medium?: { url: string } };
-        };
-        statistics?: { viewCount?: string };
-      }>;
-    };
-
+    // 3. Batch-fetch exact lifetime view counts in chunks of 50 (1 quota unit per 50 videos)
     const NON_SONG_RE = /(?:#bts|#shorts|behind the scenes|teaser|trailer|interview|vlog|press conference|live performance at|full show|reaction)/i;
+    const allVideos: YouTubeArtistCatalog["videos"] = [];
 
-    const videos = (vidData.items ?? [])
-      .map((v) => {
+    for (let i = 0; i < videoIds.length; i += 50) {
+      const chunk = videoIds.slice(i, i + 50);
+      const vidParams = new URLSearchParams({
+        part: "snippet,statistics",
+        id: chunk.join(","),
+        key: apiKey,
+      });
+      const vidRes = await fetch(
+        `https://www.googleapis.com/youtube/v3/videos?${vidParams.toString()}`,
+        { cache: "no-store" }
+      );
+      if (!vidRes.ok) continue;
+      const vidData = (await vidRes.json()) as {
+        items?: Array<{
+          id: string;
+          snippet?: {
+            title?: string;
+            publishedAt?: string;
+            thumbnails?: { high?: { url: string }; medium?: { url: string } };
+          };
+          statistics?: { viewCount?: string };
+        }>;
+      };
+
+      for (const v of vidData.items ?? []) {
         const rawTitle = v.snippet?.title ?? "";
-        return {
+        const viewCount = parseInt(v.statistics?.viewCount ?? "0", 10) || 0;
+        if (viewCount <= 0 || NON_SONG_RE.test(rawTitle)) continue;
+        allVideos.push({
           videoId: v.id,
           rawTitle,
           cleanTitle: cleanYouTubeMusicTitle(rawTitle, artistName),
-          viewCount: parseInt(v.statistics?.viewCount ?? "0", 10) || 0,
+          viewCount,
           publishedAt: v.snippet?.publishedAt ?? "",
           thumbnailUrl:
             v.snippet?.thumbnails?.high?.url ?? v.snippet?.thumbnails?.medium?.url ?? null,
-        };
-      })
-      .filter((v) => v.viewCount > 0 && !NON_SONG_RE.test(v.rawTitle))
-      .sort((a, b) => b.viewCount - a.viewCount);
+        });
+      }
+    }
+
+    const videos = allVideos.sort((a, b) => b.viewCount - a.viewCount);
 
     return {
       channelId,
