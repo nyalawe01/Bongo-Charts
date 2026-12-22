@@ -7,7 +7,13 @@ import { normalizeArtistName } from "./normalize";
  * artist chart across the site uses consistent, real artist profile images
  * instead of song cover art.
  */
+let cachedAvatarMap: { map: Map<string, string>; expiresAt: number } | null = null;
+const AVATAR_CACHE_TTL_MS = 10 * 60 * 1000;
+
 export async function getVerifiedArtistAvatarMap(): Promise<Map<string, string>> {
+  if (cachedAvatarMap && Date.now() < cachedAvatarMap.expiresAt) {
+    return cachedAvatarMap.map;
+  }
   const map = new Map<string, string>();
   const sb = getSupabaseAdmin();
   if (!sb) return map;
@@ -60,6 +66,9 @@ export async function getVerifiedArtistAvatarMap(): Promise<Map<string, string>>
     // Non-fatal
   }
 
+  if (map.size > 0) {
+    cachedAvatarMap = { map, expiresAt: Date.now() + AVATAR_CACHE_TTL_MS };
+  }
   return map;
 }
 

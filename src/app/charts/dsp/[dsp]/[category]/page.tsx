@@ -16,7 +16,7 @@ import {
   PeriodType,
 } from "@/lib/queries";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 const CAT_HEADINGS: Record<ChartCategorySlug, string> = {
   songs: "Top 50 Songs",

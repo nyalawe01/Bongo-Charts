@@ -13,7 +13,7 @@ import {
 } from "@/lib/artist-avatars";
 import type { YouTubeSourceKey } from "@/lib/connectors/serpapi-youtube";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 const SLUG_TO_SOURCE: Record<string, YouTubeSourceKey> = {
   songs: "youtube_songs_weekly_tz",

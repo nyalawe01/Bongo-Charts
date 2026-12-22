@@ -1,0 +1,41 @@
+import type { MetadataRoute } from "next";
+
+const BASE_URL = "https://www.bongo-charts.com";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date();
+
+  const routes: Array<{
+    path: string;
+    changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
+    priority: number;
+  }> = [
+    { path: "/", changeFrequency: "daily", priority: 1.0 },
+    { path: "/charts", changeFrequency: "daily", priority: 0.95 },
+    { path: "/charts/all-dsp/songs?period=weekly", changeFrequency: "weekly", priority: 0.95 },
+    { path: "/charts/all-dsp/songs?period=daily", changeFrequency: "daily", priority: 0.9 },
+    { path: "/charts/all-dsp/albums?period=weekly", changeFrequency: "weekly", priority: 0.9 },
+    { path: "/charts/all-dsp/artists?period=weekly", changeFrequency: "weekly", priority: 0.9 },
+    { path: "/charts/dsp/apple-music/songs?period=daily", changeFrequency: "daily", priority: 0.85 },
+    { path: "/charts/dsp/apple-music/songs?period=weekly", changeFrequency: "weekly", priority: 0.85 },
+    { path: "/charts/dsp/apple-music/albums?period=weekly", changeFrequency: "weekly", priority: 0.8 },
+    { path: "/charts/dsp/apple-music/artists?period=weekly", changeFrequency: "weekly", priority: 0.8 },
+    { path: "/charts/youtube/songs", changeFrequency: "weekly", priority: 0.85 },
+    { path: "/charts/youtube/artists", changeFrequency: "weekly", priority: 0.85 },
+    { path: "/charts/youtube/videos-daily", changeFrequency: "daily", priority: 0.85 },
+    { path: "/charts/youtube/videos-weekly", changeFrequency: "weekly", priority: 0.85 },
+    { path: "/charts/all-time/all-dsp/songs", changeFrequency: "daily", priority: 0.9 },
+    { path: "/charts/all-time/all-dsp/artists", changeFrequency: "daily", priority: 0.9 },
+    { path: "/charts/all-time/youtube/songs", changeFrequency: "daily", priority: 0.85 },
+    { path: "/charts/all-time/youtube/artists", changeFrequency: "daily", priority: 0.85 },
+    { path: "/charts/all-time/audiomack/songs", changeFrequency: "daily", priority: 0.8 },
+    { path: "/charts/all-time/audiomack/artists", changeFrequency: "daily", priority: 0.8 },
+  ];
+
+  return routes.map((r) => ({
+    url: `${BASE_URL}${r.path}`,
+    lastModified: now,
+    changeFrequency: r.changeFrequency,
+    priority: r.priority,
+  }));
+}

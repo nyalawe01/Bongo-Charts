@@ -16,7 +16,7 @@ import {
   resolveArtistAvatar,
 } from "@/lib/artist-avatars";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 const PLATFORM_META: Record<AllTimePlatform, { label: string; metricLabel: string }> = {
   all_dsp: { label: "Bongo Charts All-Time", metricLabel: "Total Verified Streams" },

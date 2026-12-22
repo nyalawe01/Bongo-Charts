@@ -18,9 +18,60 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Bongo Charts — Tanzania Music Charts | Official All-DSP & Platform Rankings",
+  metadataBase: new URL("https://www.bongo-charts.com"),
+  title: {
+    default: "Bongo Charts — Official Tanzania Music Charts | Top 50 Songs, Albums & Artists",
+    template: "%s | Bongo Charts",
+  },
   description:
-    "Discover the songs, albums and artists shaping Tanzania's music industry. Independent All-DSP aggregate rankings and verified individual DSP charts for Tanzania.",
+    "Tanzania's official music chart platform. Track weekly, daily, and all-time Top 50 Songs, Top 50 Albums, and Top 25 Artists across Apple Music, YouTube, Spotify, and Audiomack.",
+  keywords: [
+    "Bongo Charts",
+    "Tanzania Music Charts",
+    "Bongo Flava Charts",
+    "Top 50 Songs Tanzania",
+    "Most Streamed Tanzanian Artists",
+    "Apple Music Tanzania Top Songs",
+    "YouTube Tanzania Music Charts",
+    "East Africa Music Charts",
+  ],
+  alternates: {
+    canonical: "https://www.bongo-charts.com",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "https://www.bongo-charts.com",
+    siteName: "Bongo Charts",
+    title: "Bongo Charts — Official Tanzania Music Charts",
+    description:
+      "Discover the songs, albums, and artists shaping Tanzania's music industry. Official All-DSP, Apple Music, YouTube, Audiomack, and All-Time rankings.",
+    images: [
+      {
+        url: "/images/bongo-charts-logo.png",
+        width: 1200,
+        height: 630,
+        alt: "Bongo Charts — Official Tanzania Music Charts",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Bongo Charts — Official Tanzania Music Charts",
+    description:
+      "Official weekly, daily, and all-time Tanzanian music charts across Apple Music, YouTube, Spotify, and Audiomack.",
+    images: ["/images/bongo-charts-logo.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   icons: {
     icon: [
       { url: "/favicon.ico?v=2", sizes: "any" },

@@ -13,7 +13,7 @@ import {
 import type { YouTubeSourceKey } from "@/lib/connectors/serpapi-youtube";
 import type { AllTimeCategory, AllTimePlatform } from "@/lib/all-time-streams";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 interface ChartDirectoryTile {
   title: string;

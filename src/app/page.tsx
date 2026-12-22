@@ -3,7 +3,7 @@ import type { HeroSlide } from "@/components/HeroCarousel";
 import { ChartScope, getChartPageData, getHomepageData } from "@/lib/queries";
 import { getPublishedYouTubeChart } from "@/lib/youtube-ingestion";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export default async function HomePage({
   searchParams,
