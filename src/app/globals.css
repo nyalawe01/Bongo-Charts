@@ -2154,21 +2154,21 @@ html.nav-hidden .site-header {
 .oc-timer-box {
   flex: 1 1 0;
   min-width: 0;
-  background: #1F06AC;
-  border: 1px solid rgba(227, 239, 79, 0.35);
-  padding: 10px 6px 8px;
+  background: transparent;
+  border: none;
+  padding: 6px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
 }
 
 .oc-timer-val {
-  font-size: 1.45rem;
+  font-size: 1.65rem;
   font-weight: 800;
   line-height: 1;
-  color: #E3EF4F;
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
 
