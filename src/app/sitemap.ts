@@ -30,6 +30,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/charts/all-time/youtube/artists", changeFrequency: "daily", priority: 0.85 },
     { path: "/charts/all-time/audiomack/songs", changeFrequency: "daily", priority: 0.8 },
     { path: "/charts/all-time/audiomack/artists", changeFrequency: "daily", priority: 0.8 },
+    { path: "/about", changeFrequency: "monthly", priority: 0.6 },
+    { path: "/contact", changeFrequency: "monthly", priority: 0.6 },
+    { path: "/privacy-policy", changeFrequency: "monthly", priority: 0.5 },
   ];
 
   return routes.map((r) => ({

@@ -62,12 +62,13 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
             ],
     },
     {
-      title: "All-Time",
+      title: "All-Time & Info",
       links: [
         { label: "Most Streamed Songs", href: "/charts/all-time/all-dsp/songs" },
-        { label: "Most Streamed Albums", href: "/charts/all-time/all-dsp/albums" },
         { label: "Most Streamed Artists", href: "/charts/all-time/all-dsp/artists" },
-        { label: "Curator Studio", href: "/admin" },
+        { label: "About Us", href: "/about" },
+        { label: "Contact", href: "/contact" },
+        { label: "Privacy Policy", href: "/privacy-policy" },
       ],
     },
   ];
@@ -78,7 +79,7 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
       intro="Independent music-industry chart publication documenting the songs, albums, EPs, and artists shaping Tanzania's music landscape — updated daily and every Friday."
       photos={photos}
       note={["Bongo Charts", "Dar es Salaam, EAT", "Lift me to send", "us a message"]}
-      email="hello@bongocharts.com"
+      email="info@bongo-charts.com"
       columns={columns}
       tagline={["Verified Rankings.", "Tanzanian Music.", `© ${new Date().getFullYear()} Bongo Charts.`]}
       height="640px"
