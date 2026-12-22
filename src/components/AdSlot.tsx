@@ -26,14 +26,15 @@ export function AdSlot({
   format = "horizontal",
   variant = "default",
 }: AdSlotProps) {
-  const clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "";
+  const clientId =
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "ca-pub-9673174972612434";
+  const resolvedSlot = /^\d+$/.test(slotId) ? slotId : "3307600166";
 
   useEffect(() => {
-    if (!clientId) return;
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch {
-      // Ignore AdSense push errors in dev/preview
+      // Ignore AdSense push errors in dev/preview or duplicate strict-mode mounts
     }
   }, [clientId, slotId]);
 
@@ -46,18 +47,14 @@ export function AdSlot({
       className={isInFeed ? "ad-slot-infeed" : "ad-slot-default"}
     >
       <div className="ad-slot-inner">
-        {clientId ? (
-          <ins
-            className="adsbygoogle"
-            style={{ display: "block", minHeight }}
-            data-ad-client={clientId}
-            data-ad-slot={slotId}
-            data-ad-format="auto"
-            data-full-width-responsive="true"
-          />
-        ) : (
-          <div className="ad-slot-placeholder" style={{ minHeight }} />
-        )}
+        <ins
+          className="adsbygoogle"
+          style={{ display: "block", minHeight }}
+          data-ad-client={clientId}
+          data-ad-slot={resolvedSlot}
+          data-ad-format="auto"
+          data-full-width-responsive="true"
+        />
       </div>
     </aside>
   );

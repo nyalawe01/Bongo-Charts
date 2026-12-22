@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AdSlot } from "./AdSlot";
 
 export type ChartUpdateCadence = "daily" | "weekly" | "all-time";
 
@@ -135,7 +136,9 @@ export function ChartSidebar({
       </div>
 
       {/* 2. Sidebar Ad Slot 1 */}
-      <div className="oc-sidebar-ad" aria-label="Advertisement" />
+      <div className="oc-sidebar-ad" aria-label="Advertisement">
+        <AdSlot slotId="3307600166" format="rectangle" />
+      </div>
 
       {/* 3. Next Chart Update Countdown Timer (above Follow us) */}
       <div className="oc-sidebar-timer" aria-live="polite">
@@ -205,11 +208,15 @@ export function ChartSidebar({
         </ol>
       </div>
 
-      {/* 4. Sidebar Ad Slot 2 */}
-      <div className="oc-sidebar-ad" aria-label="Advertisement" />
+      {/* 5. Sidebar Ad Slot 2 */}
+      <div className="oc-sidebar-ad" aria-label="Advertisement">
+        <AdSlot slotId="3307600166" format="rectangle" />
+      </div>
 
-      {/* 5. Sidebar Ad Slot 3 */}
-      <div className="oc-sidebar-ad" aria-label="Advertisement" />
+      {/* 6. Sidebar Ad Slot 3 */}
+      <div className="oc-sidebar-ad" aria-label="Advertisement">
+        <AdSlot slotId="3307600166" format="rectangle" />
+      </div>
     </aside>
   );
 }
