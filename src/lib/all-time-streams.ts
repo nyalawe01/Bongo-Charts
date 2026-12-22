@@ -314,8 +314,22 @@ export async function syncAllTimeCharts(): Promise<{
       // ignore if column not present
     }
 
+    const MEGA_CHANNEL_IDS = new Set([
+      "UCev-b-xy-p5fHK8x3zJyn1Q", // Diamond Platnumz
+      "UCo7hxTE3HeKVuu4K7N0dMYQ", // Rayvanny
+      "UCwIKyl0V5Cb5WRTazrhg-2A", // Harmonize
+      "UCOn8zDM533kqzhIA8c3NFbQ", // Zuchu
+      "UCuqG1YHwV5wLltChmEvsQPw", // Mbosso
+      "UCSlyAXLzVNfsh3geYD9Cc4A", // Alikiba
+      "UCgZGpR80Z-x5fnUsKuKM2kg", // Marioo
+      "UCFVUvRFGEA-m6tb_I8fZgXA", // Jux
+      "UCKzR_v8dQlyrZ_zRMcFsQBA", // Nandy
+      "UCJDZyIgX6-eA80GWNiajXBw", // Lava Lava
+    ]);
+
     for (const [channelInput, artistName] of Array.from(channelTargets.entries()).slice(0, 50)) {
-      const catalog = await fetchYouTubeArtistAllTimeCatalog(channelInput, artistName, 200);
+      const depth = MEGA_CHANNEL_IDS.has(channelInput) ? 1200 : 150;
+      const catalog = await fetchYouTubeArtistAllTimeCatalog(channelInput, artistName, depth);
       if (!catalog) continue;
 
       if (catalog.totalChannelViews > 0) {

@@ -199,9 +199,9 @@ export async function fetchYouTubeArtistAllTimeCatalog(
       }
     }
 
-    // 2b. Recent & mid-era catalog via uploads playlist (1 quota unit/page)
+    // 2b. Complete uploads playlist crawl (1 quota unit/50 videos) — captures every classic on mega-channels
     const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
-    const targetMax = Math.min(150, Math.max(50, maxVideos));
+    const targetMax = Math.min(1500, Math.max(50, maxVideos));
     if (uploadsId) {
       let pageToken: string | undefined;
       while (videoIdSet.size < targetMax) {

@@ -2127,6 +2127,59 @@ html.nav-hidden .site-header {
   transform: translateY(-1px);
 }
 
+.oc-sidebar-timer {
+  background: var(--cobalt);
+  color: var(--white);
+  padding: 20px 18px;
+  border-top: 6px solid #E3EF4F;
+  text-align: center;
+}
+
+.oc-timer-subtitle {
+  margin: -6px 0 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.86);
+  text-transform: uppercase;
+}
+
+.oc-timer-grid {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+}
+
+.oc-timer-box {
+  flex: 1 1 0;
+  min-width: 0;
+  background: #1F06AC;
+  border: 1px solid rgba(227, 239, 79, 0.35);
+  padding: 10px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.oc-timer-val {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #E3EF4F;
+  font-variant-numeric: tabular-nums;
+}
+
+.oc-timer-lbl {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
 .oc-sidebar-follow {
   background: #1F06AC;
   color: var(--white);

@@ -438,7 +438,10 @@ export function ChartTablePage({
           )}
         </section>
           </div>
-          <ChartSidebar defaultDate={edition.publication_date} />
+          <ChartSidebar
+            defaultDate={edition.publication_date}
+            cadence={periodType === "daily" ? "daily" : "weekly"}
+          />
         </div>
 
         <AdSlot slotId="chart-footer-banner" label="Advertisement" format="horizontal" />

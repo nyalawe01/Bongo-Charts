@@ -118,7 +118,7 @@ export default async function AllTimeChartPage({
               emptyMessage={`No verified all-time stream entries available yet for ${title}. Run a sync in Curator Studio or wait for the next scheduled update.`}
             />
           </div>
-          <ChartSidebar defaultDate={chart.snapshotDate} />
+          <ChartSidebar defaultDate={chart.snapshotDate} cadence="all-time" />
         </div>
 
         <AdSlot slotId="chart-footer-banner" label="Advertisement" format="horizontal" />

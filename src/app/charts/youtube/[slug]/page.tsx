@@ -100,7 +100,10 @@ export default async function YouTubeOfficialChartPage({
               entries={rows}
             />
           </div>
-          <ChartSidebar defaultDate={chart.snapshot.reportingDate} />
+          <ChartSidebar
+            defaultDate={chart.snapshot.reportingDate}
+            cadence={chart.source.period === "daily" ? "daily" : "weekly"}
+          />
         </div>
 
         <AdSlot slotId="chart-footer-banner" label="Advertisement" format="horizontal" />

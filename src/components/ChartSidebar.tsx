@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+
+export type ChartUpdateCadence = "daily" | "weekly" | "all-time";
 
 const ARCHIVE_CHART_OPTIONS = [
   { label: "Bongo Top 50 Songs (Weekly)", href: "/charts/all-dsp/songs?period=weekly&scope=tanzanian" },
@@ -9,22 +11,95 @@ const ARCHIVE_CHART_OPTIONS = [
   { label: "Bongo Top 25 Artists (Weekly)", href: "/charts/all-dsp/artists?period=weekly&scope=tanzanian" },
   { label: "Apple Music Top 50 Songs", href: "/charts/dsp/apple-music/songs?period=weekly&scope=tanzanian" },
   { label: "YouTube Top Songs", href: "/charts/youtube/songs" },
-  { label: "YouTube Top Music Videos", href: "/charts/youtube/music-videos" },
+  { label: "YouTube Top Music Videos", href: "/charts/youtube/videos-weekly" },
   { label: "Spotify Top 50 Songs", href: "/charts/dsp/spotify/songs?period=weekly&scope=tanzanian" },
   { label: "Audiomack Top Songs", href: "/charts/dsp/audiomack/songs?period=weekly&scope=tanzanian" },
   { label: "All-Time Most Streamed Songs", href: "/charts/all-time/all-dsp/songs" },
 ];
 
-export function ChartSidebar({ defaultDate }: { defaultDate?: string }) {
+function getNextUpdateTimestamp(cadence: ChartUpdateCadence, nowMs: number): number {
+  // East Africa Time (Tanzania) is UTC+3 (no DST)
+  const EAT_OFFSET_MS = 3 * 60 * 60 * 1000;
+  const eatNow = new Date(nowMs + EAT_OFFSET_MS);
+
+  if (cadence === "weekly") {
+    // Next Friday 00:00 EAT
+    const day = eatNow.getUTCDay(); // 0=Sun ... 5=Fri, 6=Sat
+    let daysUntilFriday = (5 - day + 7) % 7;
+    if (daysUntilFriday === 0) daysUntilFriday = 7;
+    const nextFriEat = Date.UTC(
+      eatNow.getUTCFullYear(),
+      eatNow.getUTCMonth(),
+      eatNow.getUTCDate() + daysUntilFriday,
+      0,
+      0,
+      0
+    );
+    return nextFriEat - EAT_OFFSET_MS;
+  }
+
+  // Daily & All-Time: Next 00:00 EAT
+  const nextDayEat = Date.UTC(
+    eatNow.getUTCFullYear(),
+    eatNow.getUTCMonth(),
+    eatNow.getUTCDate() + 1,
+    0,
+    0,
+    0
+  );
+  return nextDayEat - EAT_OFFSET_MS;
+}
+
+function splitCountdown(diffMs: number) {
+  const totalSec = Math.max(0, Math.floor(diffMs / 1000));
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+  return { days, hours, minutes, seconds };
+}
+
+export function ChartSidebar({
+  defaultDate,
+  cadence = "weekly",
+}: {
+  defaultDate?: string;
+  cadence?: ChartUpdateCadence;
+}) {
   const router = useRouter();
   const todayIso = new Date().toISOString().slice(0, 10);
   const [selectedDate, setSelectedDate] = useState(defaultDate || todayIso);
   const [selectedChart, setSelectedChart] = useState(ARCHIVE_CHART_OPTIONS[0].href);
+  const [remaining, setRemaining] = useState<{
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const tick = () => {
+      const now = Date.now();
+      const target = getNextUpdateTimestamp(cadence, now);
+      setRemaining(splitCountdown(target - now));
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [cadence]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     router.push(selectedChart);
   };
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const cadenceLabel =
+    cadence === "weekly"
+      ? "Weekly Chart · Updates Every Friday"
+      : cadence === "daily"
+      ? "Daily Chart · Updates Every 24 Hours"
+      : "All-Time Chart · Updates Daily";
 
   return (
     <aside className="oc-sidebar-col" aria-label="Chart tools and links">
@@ -62,7 +137,33 @@ export function ChartSidebar({ defaultDate }: { defaultDate?: string }) {
       {/* 2. Sidebar Ad Slot 1 */}
       <div className="oc-sidebar-ad" aria-label="Advertisement" />
 
-      {/* 3. Follow Us */}
+      {/* 3. Next Chart Update Countdown Timer (above Follow us) */}
+      <div className="oc-sidebar-timer" aria-live="polite">
+        <h3 className="oc-sidebar-heading">Next Update</h3>
+        <p className="oc-timer-subtitle">{cadenceLabel}</p>
+        <div className="oc-timer-grid">
+          {cadence === "weekly" && (
+            <div className="oc-timer-box">
+              <span className="oc-timer-val">{remaining ? pad(remaining.days) : "--"}</span>
+              <span className="oc-timer-lbl">Days</span>
+            </div>
+          )}
+          <div className="oc-timer-box">
+            <span className="oc-timer-val">{remaining ? pad(remaining.hours) : "--"}</span>
+            <span className="oc-timer-lbl">Hrs</span>
+          </div>
+          <div className="oc-timer-box">
+            <span className="oc-timer-val">{remaining ? pad(remaining.minutes) : "--"}</span>
+            <span className="oc-timer-lbl">Min</span>
+          </div>
+          <div className="oc-timer-box">
+            <span className="oc-timer-val">{remaining ? pad(remaining.seconds) : "--"}</span>
+            <span className="oc-timer-lbl">Sec</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Follow Us */}
       <div className="oc-sidebar-follow">
         <h3 className="oc-sidebar-heading">Follow us</h3>
         <ol className="oc-follow-icons">
