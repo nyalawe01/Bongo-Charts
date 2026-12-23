@@ -273,7 +273,7 @@ export default function TuckPileFooter({
   intro = "Tracking the biggest Tanzanian songs, albums, and artists across Apple Music, YouTube, and Audiomack — updated daily and every Friday at midnight EAT.",
   photos = DEFAULT_PHOTOS,
   note = ["Bongo Charts", "Dar es Salaam, EAT", "Lift me to send", "us a message"],
-  email = "hello@bongocharts.com",
+  email = "info@bongo-chart.com",
   columns = DEFAULT_COLUMNS,
   tagline = ["Verified Rankings.", "Tanzanian Music.", "Every Week."],
   height = "640px",

@@ -73,7 +73,7 @@ const CustomFooter: React.FC = () => {
         <Music2 size={22} />
       </Link>
       <a
-        href="mailto:hello@bongocharts.com"
+        href="mailto:info@bongo-chart.com"
         aria-label="Email"
         style={{ color: "#E3EF4F" }}
       >

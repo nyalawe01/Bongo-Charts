@@ -10,8 +10,23 @@ import { HeroCarousel, type HeroSlide } from "./HeroCarousel";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import type { ChartEditionInfo, ChartScope, HydratedChartEntry } from "@/lib/queries";
 
+export interface HomepageChartPreviewCard {
+  id: string;
+  title: string;
+  href: string;
+  items: Array<{
+    id: string;
+    rank: number;
+    previousRank: number | null;
+    title: string;
+    subtitle: string;
+    artworkUrl: string | null;
+  }>;
+}
+
 interface HomepageProps {
   heroSlides?: HeroSlide[];
+  extraPreviews?: HomepageChartPreviewCard[];
   data: {
     nav: {
       enabledDsps: DspIntegrationRecord[];
@@ -75,7 +90,11 @@ function FeaturedMovementArrow({ entry }: { entry: HydratedChartEntry }) {
   );
 }
 
-export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
+export function HomepageView({
+  data,
+  heroSlides = [],
+  extraPreviews = [],
+}: HomepageProps) {
   const { nav, scope, featured, dspPreviews } = data;
 
   return (
@@ -252,6 +271,72 @@ export function HomepageView({ data, heroSlides = [] }: HomepageProps) {
                   </div>
                 );
               })}
+            </div>
+          </section>
+        )}
+
+        {/* ALL-TIME & MORE CHART SHORTCUT PREVIEWS */}
+        {extraPreviews.length > 0 && (
+          <section className="section-block">
+            <div className="section-header-row" style={{ marginBottom: 16 }}>
+              <div>
+                <h2 className="section-heading">All-Time &amp; Trending Charts</h2>
+                <p className="section-sub">
+                  Most streamed Tanzanian classics &amp; daily video leaders
+                </p>
+              </div>
+              <Link href="/charts" className="featured-chart-link" style={{ color: "var(--cobalt)" }}>
+                Browse All Charts →
+              </Link>
+            </div>
+
+            <div className="featured-charts-grid">
+              {extraPreviews.map((card) => (
+                <div key={card.id} className="featured-chart-card">
+                  <div className="featured-chart-header">
+                    <h3 className="featured-chart-title">{card.title}</h3>
+                    <Link href={card.href} className="featured-chart-link">
+                      Full Chart →
+                    </Link>
+                  </div>
+
+                  <div className="featured-chart-entries">
+                    {card.items.map((item) => {
+                      let triClass = "oc-tri-same";
+                      if (item.previousRank != null) {
+                        if (item.rank < item.previousRank) triClass = "oc-tri-up";
+                        else if (item.rank > item.previousRank) triClass = "oc-tri-down";
+                      }
+                      return (
+                        <div key={item.id} className="featured-entry-row">
+                          <div className="featured-rank-wrap">
+                            <span className="featured-rank">{item.rank}</span>
+                            {item.previousRank != null && (
+                              <span className="featured-arrow" aria-hidden="true">
+                                <span className={`oc-tri ${triClass}`} />
+                              </span>
+                            )}
+                          </div>
+                          {item.artworkUrl ? (
+                            <img
+                              src={item.artworkUrl}
+                              alt={item.title}
+                              className="featured-art"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="featured-art" />
+                          )}
+                          <div className="featured-meta">
+                            <div className="featured-title">{item.title}</div>
+                            <div className="featured-artist">{item.subtitle}</div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           </section>
         )}

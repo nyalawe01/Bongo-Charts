@@ -1,7 +1,9 @@
-import { HomepageView } from "@/components/HomepageView";
+import { HomepageView, type HomepageChartPreviewCard } from "@/components/HomepageView";
 import type { HeroSlide } from "@/components/HeroCarousel";
 import { ChartScope, getChartPageData, getHomepageData } from "@/lib/queries";
 import { getPublishedYouTubeChart } from "@/lib/youtube-ingestion";
+import { getAllTimeChartAsync } from "@/lib/all-time-streams";
+import { getVerifiedArtistAvatarMap, resolveArtistAvatar } from "@/lib/artist-avatars";
 
 export const revalidate = 300;
 
@@ -130,5 +132,66 @@ export default async function HomePage({
     });
   }
 
-  return <HomepageView data={data} heroSlides={heroSlides} />;
+  // Build extra chart shortcut previews (All-Time + YouTube Music Videos Daily)
+  const extraPreviews: HomepageChartPreviewCard[] = [];
+  const [atSongs, atArtists, avatarMap] = await Promise.all([
+    getAllTimeChartAsync("all_dsp", "songs").catch(() => null),
+    getAllTimeChartAsync("all_dsp", "artists").catch(() => null),
+    getVerifiedArtistAvatarMap().catch(() => new Map<string, string>()),
+  ]);
+
+  if (atSongs && atSongs.entries.length > 0) {
+    extraPreviews.push({
+      id: "all-time-songs",
+      title: "All-Time Most Streamed Songs",
+      href: "/charts/all-time/all-dsp/songs",
+      items: atSongs.entries.slice(0, 5).map((e) => ({
+        id: String(e.id),
+        rank: e.rank,
+        previousRank: e.previousRank,
+        title: e.title,
+        subtitle: e.artist,
+        artworkUrl: e.artworkUrl,
+      })),
+    });
+  }
+
+  if (atArtists && atArtists.entries.length > 0) {
+    extraPreviews.push({
+      id: "all-time-artists",
+      title: "All-Time Most Streamed Artists",
+      href: "/charts/all-time/all-dsp/artists",
+      items: atArtists.entries.slice(0, 5).map((e) => ({
+        id: String(e.id),
+        rank: e.rank,
+        previousRank: e.previousRank,
+        title: e.title,
+        subtitle: `${(e.totalStreams / 1_000_000).toFixed(1)}M total views`,
+        artworkUrl: resolveArtistAvatar(e.title, e.artworkUrl, avatarMap),
+      })),
+    });
+  }
+
+  try {
+    const ytVideosDaily = getPublishedYouTubeChart("youtube_videos_daily_tz");
+    if (ytVideosDaily && ytVideosDaily.entries.length > 0) {
+      extraPreviews.push({
+        id: "yt-videos-daily",
+        title: "YouTube Music Videos · Daily",
+        href: "/charts/youtube/videos-daily",
+        items: ytVideosDaily.entries.slice(0, 5).map((e) => ({
+          id: `ytvd-${e.rank}`,
+          rank: e.rank,
+          previousRank: e.previousRank,
+          title: e.title,
+          subtitle: e.artist,
+          artworkUrl: e.thumbnailUrl,
+        })),
+      });
+    }
+  } catch {
+    // ignore
+  }
+
+  return <HomepageView data={data} heroSlides={heroSlides} extraPreviews={extraPreviews} />;
 }
