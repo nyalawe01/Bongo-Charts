@@ -3496,7 +3496,18 @@ html.nav-hidden .oc-sticky-header {
   margin-top: 0;
   min-height: calc(100dvh - 84px);
   width: 100%;
-  background: radial-gradient(circle at 50% 25%, rgba(15, 66, 192, 0.42) 0%, #060a1c 68%, #040714 100%);
+  background-color: #060a1c;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(6, 10, 28, 0.56) 0%,
+      rgba(15, 66, 192, 0.42) 55%,
+      rgba(4, 7, 20, 0.84) 100%
+    ),
+    url("/images/hero-banner.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -3606,14 +3617,75 @@ html.nav-hidden .oc-sticky-header {
 
 .bc-hero-wave {
   width: 100%;
-  line-height: 0;
+  height: 84px;
+  padding: 0 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 5px;
   flex-shrink: 0;
+  overflow: hidden;
+  z-index: 2;
 }
 
-.bc-hero-wave svg {
-  display: block;
-  width: 100%;
-  height: 85px;
+.bc-wave-bar {
+  flex: 1;
+  min-width: 3px;
+  max-width: 12px;
+  height: calc(var(--bar-max, 0.7) * 76px);
+  background: linear-gradient(180deg, rgba(227, 239, 79, 0.75) 0%, rgba(88, 130, 232, 0.55) 100%);
+  transform-origin: bottom center;
+  transform: scaleY(0.14);
+  animation: bc-talk-pause-wave 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes bc-talk-pause-wave {
+  /* Talk burst 1 */
+  0% {
+    transform: scaleY(0.14);
+  }
+  7% {
+    transform: scaleY(0.95);
+  }
+  13% {
+    transform: scaleY(0.32);
+  }
+  20% {
+    transform: scaleY(1);
+  }
+  27% {
+    transform: scaleY(0.45);
+  }
+  33% {
+    transform: scaleY(0.82);
+  }
+  /* Quiet pause */
+  40%,
+  54% {
+    transform: scaleY(0.12);
+  }
+  /* Talk burst 2 */
+  60% {
+    transform: scaleY(0.88);
+  }
+  67% {
+    transform: scaleY(0.35);
+  }
+  74% {
+    transform: scaleY(1);
+  }
+  81% {
+    transform: scaleY(0.5);
+  }
+  87% {
+    transform: scaleY(0.76);
+  }
+  /* Brief pause before next phrase */
+  93%,
+  100% {
+    transform: scaleY(0.14);
+  }
 }
 
 @media (max-width: 768px) {
@@ -3633,8 +3705,13 @@ html.nav-hidden .oc-sticky-header {
     letter-spacing: 0.5px;
   }
 
-  .bc-hero-wave svg {
+  .bc-hero-wave {
     height: 54px;
+    gap: 3px;
+  }
+
+  .bc-wave-bar {
+    height: calc(var(--bar-max, 0.7) * 50px);
   }
 }
 
