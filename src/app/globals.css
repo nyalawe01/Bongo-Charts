@@ -6288,3 +6288,61 @@ body {
 .bc-hero-cta:focus-visible::before {
   transform: scaleX(1);
 }
+
+
+/* =========================================================
+   PREVENT COVER ART FROM OVERLAPPING STREAM/LISTENER COUNTS
+========================================================= */
+.tt-single-chart-page.oc-list-mode .oc-artwork-large {
+  display: none !important;
+}
+
+.tt-single-chart-page.oc-list-mode .oc-position {
+  position: static !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.tt-single-chart-page.oc-list-mode .oc-artwork-wrap {
+  position: relative !important;
+  width: 52px !important;
+  height: 52px !important;
+  flex-shrink: 0 !important;
+  overflow: hidden !important;
+  border-radius: 8px !important;
+}
+
+.tt-single-chart-page.oc-list-mode .oc-artwork-small {
+  position: static !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+.tt-single-chart-page.oc-list-mode .oc-description {
+  position: relative !important;
+  z-index: 2 !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+
+.tt-single-chart-page.oc-list-mode .oc-stats-row {
+  position: static !important;
+  display: flex !important;
+  align-items: center !important;
+  margin-top: 4px !important;
+}
+
+@media (max-width: 768px) {
+  .tt-single-chart-page.oc-list-mode .oc-artwork-wrap {
+    width: 46px !important;
+    height: 46px !important;
+  }
+
+  .tt-single-chart-page.oc-list-mode .oc-position {
+    gap: 8px !important;
+  }
+}
