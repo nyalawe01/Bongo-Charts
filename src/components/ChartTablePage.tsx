@@ -449,7 +449,20 @@ export function ChartTablePage({
                           </div>
                         </div>
 
-                        {/* Action Buttons: Share + Info */}
+                        {/* Dedicated Desktop Columns: Last Wk, WoC, Peak */}
+                        <div className="tt-metric-col tt-col-lw">
+                          {edition.has_prior_edition && entry.last_week_rank
+                            ? entry.last_week_rank
+                            : "—"}
+                        </div>
+                        <div className="tt-metric-col tt-col-woc">
+                          {entry.weeks_on_chart}
+                        </div>
+                        <div className="tt-metric-col tt-col-peak">
+                          {entry.peak_rank}
+                        </div>
+
+                        {/* Action Buttons: Share */}
                         <div className="oc-row-actions">
                           <ShareButton
                             variant="icon"

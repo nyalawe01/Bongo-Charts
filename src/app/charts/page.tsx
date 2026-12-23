@@ -280,11 +280,11 @@ export default async function ChartsDirectoryPage() {
           variant: "elevated",
         },
         {
-          title: "Apple Music Top 25 Albums",
+          title: "Apple Music Top 25 Albums (Daily)",
           description:
-            "The top Tanzanian albums and EPs streaming on Apple Music Tanzania this week.",
-          href: "/charts/dsp/apple-music/albums?period=weekly",
-          topper: getDspTopper("individual-dsp", "albums", "weekly", avatarMap, "apple_music"),
+            "Daily top-performing Tanzanian albums and EPs on Apple Music Tanzania, updated daily from Apple's official chart.",
+          href: "/charts/dsp/apple-music/albums?period=daily",
+          topper: getDspTopper("individual-dsp", "albums", "daily", avatarMap, "apple_music"),
           variant: "amber",
         },
         {

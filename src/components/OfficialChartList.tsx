@@ -339,7 +339,18 @@ export function OfficialChartList({
                       </div>
                     </div>
 
-                    {/* Action Buttons: Share + Info */}
+                    {/* Dedicated Desktop Columns: Last Wk, WoC, Peak */}
+                    <div className="tt-metric-col tt-col-lw">
+                      {entry.lastWeekRank != null ? entry.lastWeekRank : "—"}
+                    </div>
+                    <div className="tt-metric-col tt-col-woc">
+                      {entry.periodsOnChart != null ? entry.periodsOnChart : "—"}
+                    </div>
+                    <div className="tt-metric-col tt-col-peak">
+                      {entry.peakRank != null ? entry.peakRank : "—"}
+                    </div>
+
+                    {/* Action Buttons: Share */}
                     <div className="oc-row-actions">
                       <ShareButton
                         variant="icon"
