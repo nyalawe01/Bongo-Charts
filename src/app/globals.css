@@ -6029,3 +6029,58 @@ body {
   font-size: 0.95rem;
   line-height: 1;
 }
+
+
+/* =========================================================
+   HOMEPAGE OFFICIAL BONGO TOP 50: 2-COLUMN VERTICAL GRID,
+   NO HORIZONTAL SCROLL, NO ITEM BOX BORDERS
+========================================================= */
+@media (max-width: 900px) {
+  .tt-mobile-cards {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 18px 14px !important;
+    overflow: visible !important;
+    scroll-snap-type: none !important;
+    padding: 0 !important;
+  }
+
+  .tt-mc-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    flex: none !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .tt-mc-img-wrap {
+    width: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    border: none !important;
+  }
+
+  .tt-mc-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  .tt-mc-info {
+    border: none !important;
+    padding: 4px 0 0 !important;
+  }
+
+  .tt-mc-title,
+  .tt-mc-artist {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    display: block !important;
+  }
+}
