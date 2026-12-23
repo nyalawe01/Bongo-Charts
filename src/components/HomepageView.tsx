@@ -104,32 +104,6 @@ export function HomepageView({
         {/* FULL-VIEWPORT EDITORIAL HERO (fills entire screen before scrolling) */}
         <section className="bc-hero" aria-label="Bongo Charts Tanzania">
           <div className="bc-hero-container">
-            <div className="bc-hero-top">
-              <svg
-                width="36"
-                height="36"
-                viewBox="0 0 37 37"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="bc-hero-disc"
-                aria-hidden="true"
-              >
-                <path
-                  d="M18.5.35c10.024 0 18.15 8.126 18.15 18.15S28.524 36.65 18.5 36.65.35 28.524.35 18.5 8.476.35 18.5.35Zm.197 13.864a4.484 4.484 0 1 0 0 8.967 4.484 4.484 0 0 0 0-8.967Z"
-                  fill="url(#bc_disc_grad)"
-                  stroke="#E3EF4F"
-                  strokeWidth="0.9"
-                />
-                <defs>
-                  <linearGradient id="bc_disc_grad" x1="18.5" y1="0" x2="18.5" y2="37" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#0F42C0" />
-                    <stop offset="1" stopColor="#1F06AC" />
-                  </linearGradient>
-                </defs>
-              </svg>
-              <p className="bc-hero-eyebrow">Tanzania&apos;s No. 1 Music Charting Platform</p>
-            </div>
-
             <div className="bc-hero-middle">
               <h1 className="bc-hero-heading">Tanzania&apos;s Official</h1>
               <h1 className="bc-hero-heading">Music Chart</h1>
