@@ -309,6 +309,79 @@ export async function persistYouTubeChartSnapshot(
   }
 }
 
+async function fetchYouTubeDailyViaDataApi(
+  sourceKey: YouTubeSourceKey
+): Promise<SerpApiChartResult> {
+  const ytKey = process.env.YOUTUBE_API_KEY?.trim();
+  if (!ytKey) {
+    throw new Error("Neither SERPAPI_KEY nor YOUTUBE_API_KEY is configured.");
+  }
+  const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=TZ&videoCategoryId=10&maxResults=50&key=${encodeURIComponent(
+    ytKey
+  )}`;
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`YouTube Data API v3 returned HTTP ${res.status}`);
+  }
+  const json = (await res.json()) as {
+    items?: Array<{
+      id: string;
+      snippet?: {
+        title?: string;
+        channelTitle?: string;
+        channelId?: string;
+        publishedAt?: string;
+        thumbnails?: { high?: { url?: string }; medium?: { url?: string }; default?: { url?: string } };
+      };
+      statistics?: { viewCount?: string };
+    }>;
+  };
+  const items = json.items ?? [];
+  const today = new Date().toISOString().slice(0, 10);
+  const entries = items.map((item, idx) => {
+    const rawTitle = item.snippet?.title?.trim() || "Untitled Video";
+    const channel = item.snippet?.channelTitle?.trim() || "Unknown Artist";
+    const parts = rawTitle.split(/\s+[-–—]\s+/);
+    const artist = parts.length > 1 ? parts[0].trim() : channel;
+    const title = parts.length > 1 ? parts.slice(1).join(" - ").trim() : rawTitle;
+    const views = item.statistics?.viewCount ? Number(item.statistics.viewCount) : null;
+    const thumb =
+      item.snippet?.thumbnails?.high?.url ||
+      item.snippet?.thumbnails?.medium?.url ||
+      item.snippet?.thumbnails?.default?.url ||
+      `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
+
+    return {
+      rank: idx + 1,
+      previousRank: null,
+      title,
+      artist,
+      featuredArtists: [],
+      videoId: item.id,
+      videoUrl: `https://www.youtube.com/watch?v=${item.id}`,
+      channelId: item.snippet?.channelId ?? null,
+      kgmid: null,
+      views: Number.isFinite(views) ? views : null,
+      viewsChangePct: null,
+      periodsOnChart: 1,
+      releaseDate: item.snippet?.publishedAt?.slice(0, 10) ?? null,
+      thumbnailUrl: thumb,
+      raw: item as unknown as Record<string, unknown>,
+    };
+  });
+
+  return {
+    sourceKey,
+    countryCode: "TZ",
+    chartType: "music_videos",
+    period: "daily",
+    reportingDate: today,
+    entries,
+    warnings: [],
+    responseMetadata: { provider: "youtube_data_api_v3", regionCode: "TZ" },
+  };
+}
+
 export async function runSerpApiIngestion(
   sourceKeys: YouTubeSourceKey[],
   triggerType: IngestTriggerType,
@@ -318,7 +391,11 @@ export async function runSerpApiIngestion(
   for (const key of sourceKeys) {
     const started = Date.now();
     try {
-      const data = await fetchSerpApiYouTubeChart(key, opts.apiKey);
+      const hasSerp = Boolean(opts.apiKey || process.env.SERPAPI_KEY || process.env.SERPAPI_API_KEY);
+      const data =
+        !hasSerp && key === "youtube_videos_daily_tz"
+          ? await fetchYouTubeDailyViaDataApi(key)
+          : await fetchSerpApiYouTubeChart(key, opts.apiKey);
       const outcome = await persistYouTubeChartSnapshot(data, triggerType, { force: opts.force });
       outcomes.push(outcome);
     } catch (err) {

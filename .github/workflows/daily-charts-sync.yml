@@ -32,17 +32,17 @@ jobs:
         run: |
           ./node_modules/.bin/tsx -e "
             import { runFullTanzaniaSync } from './src/lib/pipeline';
-            import { ingestYouTubeCharts } from './src/lib/youtube-ingestion';
+            import { runSerpApiIngestion } from './src/lib/youtube-ingestion';
             import { getDb } from './src/lib/db';
             (async () => {
               const res = await runFullTanzaniaSync();
               console.log('DSP Sync complete:', res.observedDate, res.sources);
               try {
-                const ytRes = await ingestYouTubeCharts({
-                  sources: ['youtube_videos_daily_tz'],
-                  triggerType: 'github_actions',
-                  force: true,
-                });
+                const ytRes = await runSerpApiIngestion(
+                  ['youtube_videos_daily_tz'],
+                  'github_actions',
+                  { force: true }
+                );
                 console.log('YouTube Daily Sync complete:', ytRes);
               } catch (e) {
                 console.warn('YouTube Daily Sync warning:', e);
