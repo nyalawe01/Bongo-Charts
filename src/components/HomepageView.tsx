@@ -158,6 +158,101 @@ export function HomepageView({
           </div>
         </section>
 
+        {/* TURNTABLE-INSPIRED OFFICIAL TOP 10 SHOWCASE */}
+        {featured.songs.length > 0 && (
+          <section className="tt-top10-section" aria-label="Official Bongo Top 50 Preview">
+            <div className="tt-top10-inner">
+              <div className="tt-top10-head">
+                <h2 className="tt-top10-heading">Official Bongo Top 50</h2>
+                <p className="tt-top10-sub">
+                  The top performing Tanzanian songs across verified streaming platforms this week.
+                </p>
+              </div>
+
+              <div className="tt-top10-grid">
+                {/* #1 Spotlight Card */}
+                {featured.songs[0] && (
+                  <Link
+                    href={`/charts/all-dsp/songs?period=weekly&scope=${scope}`}
+                    className="tt-no1-card"
+                  >
+                    <div className="tt-no1-art-wrap">
+                      {featured.songs[0].artwork_url ? (
+                        <img
+                          src={featured.songs[0].artwork_url}
+                          alt={featured.songs[0].display_title}
+                          className="tt-no1-art"
+                        />
+                      ) : (
+                        <div className="tt-no1-art" />
+                      )}
+                      <span className="tt-no1-badge">1</span>
+                    </div>
+                    <div className="tt-no1-meta">
+                      <div className="tt-no1-title">{featured.songs[0].display_title}</div>
+                      <div className="tt-no1-artist">{featured.songs[0].display_artist}</div>
+                    </div>
+                  </Link>
+                )}
+
+                {/* #1–#10 Compact List */}
+                <div className="tt-top10-list">
+                  {featured.songs.slice(0, 10).map((entry) => (
+                    <div key={entry.id} className="tt-top10-row">
+                      <div className="tt-top10-rank">
+                        <span>{entry.rank}</span>
+                        <FeaturedMovementArrow entry={entry} />
+                      </div>
+                      {entry.artwork_url ? (
+                        <img
+                          src={entry.artwork_url}
+                          alt={entry.display_title}
+                          className="tt-top10-thumb"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="tt-top10-thumb" />
+                      )}
+                      <div className="tt-top10-info">
+                        <div className="tt-top10-title">{entry.display_title}</div>
+                        <div className="tt-top10-artist">{entry.display_artist}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ textAlign: "center", marginTop: 28 }}>
+                <Link href={`/charts/all-dsp/songs?period=weekly&scope=${scope}`} className="bc-hero-cta">
+                  Explore the Full Top 50 →
+                </Link>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* TURNTABLE-INSPIRED HORIZONTAL CHART MARQUEE */}
+        <div className="tt-marquee" aria-label="Bongo Charts quick links">
+          <div className="tt-marquee-track">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="tt-marquee-group">
+                <Link href="/charts/all-dsp/songs?period=weekly">Official Bongo Top 50</Link>
+                <span aria-hidden="true">•</span>
+                <Link href="/charts/all-dsp/artists?period=weekly">Official Top 25 Artists</Link>
+                <span aria-hidden="true">•</span>
+                <Link href="/charts/all-dsp/albums?period=weekly">Official Top 50 Albums</Link>
+                <span aria-hidden="true">•</span>
+                <Link href="/charts/dsp/apple-music/songs?period=daily">Apple Music Tanzania</Link>
+                <span aria-hidden="true">•</span>
+                <Link href="/charts/youtube/songs">YouTube Tanzania</Link>
+                <span aria-hidden="true">•</span>
+                <Link href="/charts/all-time/all-dsp/songs">All-Time Most Streamed</Link>
+                <span aria-hidden="true">•</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <main className="page-shell" style={{ flex: 1 }}>
           {/* HERO CAROUSEL */}
           <HeroCarousel slides={heroSlides} />

@@ -3637,3 +3637,231 @@ html.nav-hidden .oc-sticky-header {
     height: 54px;
   }
 }
+
+/* ==========================================================================
+   TurnTable-Inspired Homepage Top 10 Showcase & Chart Marquee
+   ========================================================================== */
+.tt-top10-section {
+  width: 100%;
+  background: #ffffff;
+  border-bottom: 1px solid rgba(15, 66, 192, 0.12);
+  padding: 56px 20px 48px;
+}
+
+.tt-top10-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.tt-top10-head {
+  text-align: center;
+  margin-bottom: 36px;
+}
+
+.tt-top10-heading {
+  margin: 0 0 8px;
+  font-family: "Nohemi", var(--font-host-grotesk), sans-serif;
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #1F06AC;
+}
+
+.tt-top10-sub {
+  margin: 0 auto;
+  max-width: 560px;
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+
+.tt-top10-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.tt-no1-card {
+  display: block;
+  background: #0F42C0;
+  color: #ffffff;
+  text-decoration: none;
+  border-top: 6px solid #E3EF4F;
+  transition: transform 0.2s ease;
+}
+
+.tt-no1-card:hover {
+  transform: translateY(-3px);
+}
+
+.tt-no1-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #1F06AC;
+  overflow: hidden;
+}
+
+.tt-no1-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tt-no1-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 44px;
+  height: 44px;
+  background: #E3EF4F;
+  color: #1F06AC;
+  font-family: "Nohemi", var(--font-host-grotesk), sans-serif;
+  font-size: 1.5rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tt-no1-meta {
+  padding: 20px;
+}
+
+.tt-no1-title {
+  font-family: "Nohemi", var(--font-host-grotesk), sans-serif;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #ffffff;
+  margin-bottom: 6px;
+}
+
+.tt-no1-artist {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.tt-top10-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+}
+
+.tt-top10-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid rgba(15, 66, 192, 0.12);
+}
+
+.tt-top10-rank {
+  min-width: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #1F06AC;
+  line-height: 1.1;
+  gap: 3px;
+}
+
+.tt-top10-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  background: #e5e9f2;
+  flex-shrink: 0;
+}
+
+.tt-top10-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.tt-top10-title {
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tt-top10-artist {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tt-marquee {
+  width: 100%;
+  background: #1F06AC;
+  color: #ffffff;
+  border-top: 3px solid #E3EF4F;
+  border-bottom: 3px solid #0F42C0;
+  overflow: hidden;
+  padding: 14px 0;
+}
+
+.tt-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: tt-marquee-scroll 28s linear infinite;
+}
+
+.tt-marquee:hover .tt-marquee-track {
+  animation-play-state: paused;
+}
+
+.tt-marquee-group {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-right: 24px;
+  font-family: "Nohemi", var(--font-host-grotesk), sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tt-marquee-group a {
+  color: #ffffff;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.tt-marquee-group a:hover {
+  color: #E3EF4F;
+}
+
+.tt-marquee-group span {
+  color: #E3EF4F;
+}
+
+@keyframes tt-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 900px) {
+  .tt-top10-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tt-top10-list {
+    grid-template-columns: 1fr;
+  }
+}
