@@ -222,6 +222,38 @@ export function HomepageView({
                 </div>
               </div>
 
+              {/* Mobile Horizontal Scroll Cards (< 900px) */}
+              <div className="tt-mobile-cards" aria-label="Official Bongo Top 10 mobile cards">
+                {featured.songs.slice(0, 10).map((entry) => (
+                  <Link
+                    key={entry.id}
+                    href={`/charts/all-dsp/songs?period=weekly&scope=${scope}`}
+                    className="tt-mc-card"
+                  >
+                    <div className="tt-mc-img-wrap">
+                      {entry.artwork_url ? (
+                        <img
+                          src={entry.artwork_url}
+                          alt={entry.display_title}
+                          className="tt-mc-img"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="tt-mc-img" />
+                      )}
+                    </div>
+                    <div className="tt-mc-rank-row">
+                      <span className="tt-mc-rank-num">{entry.rank}</span>
+                      <FeaturedMovementArrow entry={entry} />
+                    </div>
+                    <div className="tt-mc-info">
+                      <div className="tt-mc-title">{entry.display_title}</div>
+                      <div className="tt-mc-artist">{entry.display_artist}</div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+
               <div style={{ textAlign: "center", marginTop: 28 }}>
                 <Link href={`/charts/all-dsp/songs?period=weekly&scope=${scope}`} className="bc-hero-cta">
                   Explore the Full Top 50 →
