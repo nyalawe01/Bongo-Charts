@@ -4776,5 +4776,270 @@ video {
   }
 }
 
+/* ==========================================================================
+   All Text White on Charts Pages
+   ========================================================================== */
+.charts-directory,
+.charts-directory h1,
+.charts-directory h2,
+.charts-directory h3,
+.charts-directory h4,
+.charts-directory p,
+.charts-directory a,
+.charts-directory span,
+.charts-directory li,
+.oc-chart-section,
+.oc-chart-section h1,
+.oc-chart-section h2,
+.oc-chart-section h3,
+.oc-chart-section p,
+.oc-chart-section a,
+.oc-chart-section span,
+.oc-chart-section li,
+.page-shell h1,
+.page-shell h2,
+.page-shell h3,
+.page-shell p {
+  color: #ffffff;
+}
+
+.oc-rank-num,
+.oc-chart-item-no1 .oc-rank-num,
+.tt-top10-rank,
+.tt-mc-rank-num {
+  color: #e3ef4f !important;
+}
+
+/* ==========================================================================
+   YouTube Music Charts-Style Unified Share Panel Modal
+   ========================================================================== */
+.yt-share-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(4, 8, 22, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.yt-share-dialog {
+  width: 100%;
+  max-width: 540px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #141927;
+  color: #ffffff;
+  border-radius: 14px !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.yt-share-preview-container {
+  position: relative;
+  width: 100%;
+  background: #0a0e1a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 18px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.yt-share-preview-skeleton {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e3ef4f;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.yt-share-preview-img {
+  width: 100%;
+  max-height: 290px;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.yt-share-preview-img.loaded {
+  opacity: 1;
+}
+
+.yt-share-format-bar {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.yt-share-format-chip {
+  padding: 5px 12px;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e6eeff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.yt-share-format-chip.active {
+  background: #e3ef4f;
+  color: #1f06ac;
+  border-color: #e3ef4f;
+}
+
+.yt-share-panel {
+  padding: 16px 20px 20px;
+}
+
+.yt-share-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.yt-share-heading {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.yt-share-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px !important;
+  border: none;
+  background: transparent;
+  color: #e6eeff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.yt-share-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.yt-share-ach-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.yt-share-ach-chip {
+  padding: 4px 10px;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: #e6eeff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.yt-share-ach-chip.active {
+  background: #0f42c0;
+  border-color: #5882e8;
+  color: #e3ef4f;
+}
+
+.yt-share-targets {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 4px 2px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  scrollbar-width: none;
+}
+
+.yt-share-targets::-webkit-scrollbar {
+  display: none;
+}
+
+.yt-share-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.yt-share-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+
+.yt-share-target:hover .yt-share-circle {
+  transform: scale(1.06);
+}
+
+.yt-share-target-label {
+  font-size: 0.76rem;
+  color: #e6eeff;
+  font-weight: 500;
+}
+
+.yt-share-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+
+.yt-share-list-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 13px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 8px !important;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.yt-share-list-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.yt-share-toast {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 8px !important;
+  background: rgba(15, 66, 192, 0.35);
+  border-left: 3px solid #e3ef4f;
+  color: #e3ef4f;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+
 
 
