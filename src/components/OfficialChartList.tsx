@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { AdSlot } from "./AdSlot";
 import { ShareButton } from "./sharing/ShareButton";
+import { BackButton } from "./BackButton";
 import type { ShareContentType } from "@/lib/sharing/achievement-engine";
 
 export interface OfficialChartRowItem {
@@ -121,6 +122,7 @@ export function OfficialChartList({
     >
       {/* TurnTable-Style Centered Two-Line Header + Date Bar */}
       <div className="tt-page-header">
+        <BackButton />
         <h1 className="tt-page-heading">
           <span className="tt-heading-white">{titleLine1}</span>
           {titleLine2 && (

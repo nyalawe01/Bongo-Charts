@@ -9,6 +9,7 @@ import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
 import { ChartSidebar } from "./ChartSidebar";
 import { ShareButton } from "./sharing/ShareButton";
+import { BackButton } from "./BackButton";
 import type { ChartCategorySlug, DspIntegrationRecord } from "@/lib/dsp-registry";
 import type {
   ChartEditionInfo,
@@ -210,6 +211,7 @@ export function ChartTablePage({
             >
               {/* TurnTable-Style Centered Two-Line Header + Date Navigation */}
               <div className="tt-page-header">
+                <BackButton />
                 <h1 className="tt-page-heading">
                   <span className="tt-heading-white">{titleLine1}</span>
                   {titleLine2 && (
