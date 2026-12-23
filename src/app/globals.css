@@ -3865,3 +3865,67 @@ html.nav-hidden .oc-sticky-header {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   TurnTable-Style 5-Column Editorial Chart Table (Desktop >= 1024px)
+   ========================================================================== */
+.tt-table-head {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .tt-table-head {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) 76px 76px 76px;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 18px;
+    background: #1F06AC;
+    color: #E3EF4F;
+    font-family: var(--font-host-grotesk), "Host Grotesk", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 2px solid #E3EF4F;
+  }
+
+  .tt-col-num {
+    text-align: center;
+  }
+
+  .tt-chart-table .oc-item-content {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+  }
+
+  .tt-chart-table .oc-desc {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tt-chart-table .oc-stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 76px);
+    gap: 12px;
+    align-items: center;
+    justify-items: center;
+    margin-top: 0;
+    flex-shrink: 0;
+  }
+
+  .tt-chart-table .oc-stat-pill {
+    flex-direction: column;
+    text-align: center;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+}

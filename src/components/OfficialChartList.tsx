@@ -148,7 +148,14 @@ export function OfficialChartList({
           <p style={{ color: "var(--ink-soft)", margin: 0 }}>{emptyMessage}</p>
         </div>
       ) : (
-        <div className="oc-chart-items">
+        <div className="oc-chart-items tt-chart-table">
+          <div className="tt-table-head" aria-hidden="true">
+            <span>Rank</span>
+            <span>Entry</span>
+            <span className="tt-col-num">Last Wk</span>
+            <span className="tt-col-num">WoC</span>
+            <span className="tt-col-num">Peak</span>
+          </div>
           {entries.map((entry, idx) => {
             const isExpanded = expandedId === entry.id;
             const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < entries.length;

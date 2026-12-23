@@ -242,7 +242,14 @@ export function ChartTablePage({
               </p>
             </div>
           ) : (
-            <div className="oc-chart-items">
+            <div className="oc-chart-items tt-chart-table">
+              <div className="tt-table-head" aria-hidden="true">
+                <span>Rank</span>
+                <span>Entry</span>
+                <span className="tt-col-num">{periodType === "daily" ? "Prev" : "Last Wk"}</span>
+                <span className="tt-col-num">{periodType === "daily" ? "DoC" : "WoC"}</span>
+                <span className="tt-col-num">Peak</span>
+              </div>
               {filteredEntries.map((entry, idx) => {
                 const isExpanded = expandedId === entry.id;
                 const metricBadge = getNativeMetricLabel(entry);
