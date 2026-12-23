@@ -1,16 +1,16 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { Roboto, JetBrains_Mono } from "next/font/google";
+import { Host_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { CookieConsent } from "@/components/CookieConsent";
 import { TopProgressBar } from "@/components/TopProgressBar";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
-const roboto = Roboto({
-  weight: ["300", "400", "500", "700", "900"],
+const hostGrotesk = Host_Grotesk({
+  weight: ["400", "500", "600", "700", "800"],
   subsets: ["latin"],
-  variable: "--font-roboto",
+  variable: "--font-host-grotesk",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -95,9 +95,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${roboto.variable} ${jetbrainsMono.variable}`}
+      className={`${hostGrotesk.variable} ${jetbrainsMono.variable}`}
     >
       <head>
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/@fontsource/nohemi@5.0.0/900.css"
+        />
         {adsenseClient && (
           <script
             async
