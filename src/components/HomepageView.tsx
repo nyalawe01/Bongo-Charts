@@ -71,20 +71,20 @@ function FeaturedMovementArrow({ entry }: { entry: HydratedChartEntry }) {
   }
   if (entry.rank < entry.last_week_rank) {
     return (
-      <span className="featured-arrow up" aria-label="Moved up">
+      <span className="featured-arrow up" role="img" aria-label="Moved up">
         <span className="oc-tri oc-tri-up" aria-hidden="true" />
       </span>
     );
   }
   if (entry.rank > entry.last_week_rank) {
     return (
-      <span className="featured-arrow down" aria-label="Moved down">
+      <span className="featured-arrow down" role="img" aria-label="Moved down">
         <span className="oc-tri oc-tri-down" aria-hidden="true" />
       </span>
     );
   }
   return (
-    <span className="featured-arrow same" aria-label="Maintained position">
+    <span className="featured-arrow same" role="img" aria-label="Maintained position">
       <span className="oc-tri oc-tri-same" aria-hidden="true" />
     </span>
   );

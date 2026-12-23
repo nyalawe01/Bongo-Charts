@@ -98,10 +98,6 @@ export default function RootLayout({
       className={`${hostGrotesk.variable} ${jetbrainsMono.variable}`}
     >
       <head>
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/@fontsource/nohemi@5.0.0/900.css"
-        />
         {adsenseClient && (
           <script
             async

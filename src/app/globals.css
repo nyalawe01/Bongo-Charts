@@ -5053,6 +5053,17 @@ video {
   font-weight: 600;
 }
 
+/* High-contrast WCAG AA/AAA overrides */
+.tt-top10-sub,
+.featured-artist {
+  color: #e6eeff !important;
+}
+
+.featured-chart-link {
+  color: #e3ef4f !important;
+}
+
+
 
 
 
