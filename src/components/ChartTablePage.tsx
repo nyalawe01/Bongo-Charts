@@ -146,7 +146,16 @@ export function ChartTablePage({
       }
     }
     if (dsp?.dsp_slug === "spotify") {
-      const pop = entry.dsp_breakdown.spotify?.popularity;
+      const sp = entry.dsp_breakdown.spotify as
+        | { streams?: number; popularity?: number }
+        | undefined;
+      if (category === "artists") {
+        const listeners = sp?.streams ?? entry.total_points;
+        if (listeners && listeners > 0) return `${formatNumber(listeners)} monthly listeners`;
+      }
+      const streams = sp?.streams ?? entry.total_points;
+      if (streams && streams > 0) return `${formatNumber(streams)} streams`;
+      const pop = sp?.popularity;
       if (pop && pop > 0) return `Pop ${pop}`;
     }
     if (category === "artists") {

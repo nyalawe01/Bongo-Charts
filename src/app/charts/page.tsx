@@ -172,6 +172,9 @@ export default async function ChartsDirectoryPage() {
     atYtArtists,
     atAmSongs,
     atAmArtists,
+    atSpSongs,
+    atSpArtists,
+    atSpAlbums,
   ] = await Promise.all([
     getAllTimeTopper("all_dsp", "songs", avatarMap),
     getAllTimeTopper("all_dsp", "albums", avatarMap),
@@ -180,6 +183,9 @@ export default async function ChartsDirectoryPage() {
     getAllTimeTopper("youtube", "artists", avatarMap),
     getAllTimeTopper("audiomack", "songs", avatarMap),
     getAllTimeTopper("audiomack", "artists", avatarMap),
+    getAllTimeTopper("spotify", "songs", avatarMap),
+    getAllTimeTopper("spotify", "artists", avatarMap),
+    getAllTimeTopper("spotify", "albums", avatarMap),
   ]);
 
   const sections: ChartDirectorySection[] = [
@@ -298,6 +304,44 @@ export default async function ChartsDirectoryPage() {
       ],
     },
     {
+      id: "spotify",
+      heading: "Spotify Tanzania",
+      cards: [
+        {
+          title: "Spotify Top Artists — Monthly Listeners",
+          description:
+            "Tanzanian artists ranked by live Spotify monthly listeners across global and regional audiences.",
+          href: "/charts/dsp/spotify/artists?period=weekly",
+          topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "spotify"),
+          variant: "amber",
+        },
+        {
+          title: "Spotify All-Time Most Streamed Songs",
+          description:
+            "Top 50 most-streamed Tanzanian songs on Spotify ranked by verified total stream counts.",
+          href: "/charts/all-time/spotify/songs",
+          topper: atSpSongs,
+          variant: "dark",
+        },
+        {
+          title: "Spotify All-Time Most Streamed Artists",
+          description:
+            "Tanzanian artists ranked by combined verified Spotify total streams across solo and featured tracks.",
+          href: "/charts/all-time/spotify/artists",
+          topper: atSpArtists,
+          variant: "elevated",
+        },
+        {
+          title: "Spotify All-Time Most Streamed Albums",
+          description:
+            "Top Tanzanian albums and EPs on Spotify ranked by combined verified track stream counts.",
+          href: "/charts/all-time/spotify/albums",
+          topper: atSpAlbums,
+          variant: "dark",
+        },
+      ],
+    },
+    {
       id: "audiomack",
       heading: "Audiomack Tanzania",
       cards: [
@@ -337,6 +381,22 @@ export default async function ChartsDirectoryPage() {
             "The most-watched Tanzanian music videos of all time on YouTube based on verified lifetime views.",
           href: "/charts/all-time/youtube/songs",
           topper: atYtSongs,
+          variant: "dark",
+        },
+        {
+          title: "Spotify Most Streamed Songs",
+          description:
+            "The highest-streaming Tanzanian songs of all time on Spotify based on verified stream counts.",
+          href: "/charts/all-time/spotify/songs",
+          topper: atSpSongs,
+          variant: "elevated",
+        },
+        {
+          title: "Spotify Most Streamed Artists",
+          description:
+            "Tanzanian artists with the highest combined Spotify streams across solo and featured hits.",
+          href: "/charts/all-time/spotify/artists",
+          topper: atSpArtists,
           variant: "dark",
         },
         {
@@ -392,6 +452,8 @@ export default async function ChartsDirectoryPage() {
         ? "YouTube"
         : s.id === "apple-music"
         ? "Apple Music"
+        : s.id === "spotify"
+        ? "Spotify"
         : s.id === "audiomack"
         ? "Audiomack"
         : "All-Time",
