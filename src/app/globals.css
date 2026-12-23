@@ -5711,3 +5711,38 @@ body {
     height: 52px;
   }
 }
+
+
+/* =========================================================
+   HOMEPAGE CHART PREVIEW SECTIONS: PURE BLACK BACKGROUND
+========================================================= */
+.featured-charts-grid,
+.featured-chart-card,
+.featured-chart-card .panel,
+.featured-chart-head,
+.featured-chart-row,
+.featured-chart-list,
+.home-preview-section {
+  background: #000000 !important;
+}
+
+.featured-chart-card {
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.featured-chart-head {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+.featured-chart-head a {
+  color: #f1920c !important;
+}
+
+.featured-chart-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.featured-chart-row:hover {
+  background: #0d0d0d !important;
+}
