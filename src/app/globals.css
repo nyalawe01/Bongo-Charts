@@ -6378,3 +6378,27 @@ body {
   border-color: #f1920c !important;
   font-weight: 800 !important;
 }
+
+
+/* =========================================================
+   NEUTRAL DARK GREY SKELETON SHIMMER (NO ACCENT COLORS)
+========================================================= */
+.sk-shimmer {
+  background: linear-gradient(
+    90deg,
+    #161616 25%,
+    #242424 50%,
+    #161616 75%
+  ) !important;
+  background-size: 200% 100% !important;
+  animation: skShimmerNeutral 1.4s ease-in-out infinite !important;
+}
+
+@keyframes skShimmerNeutral {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

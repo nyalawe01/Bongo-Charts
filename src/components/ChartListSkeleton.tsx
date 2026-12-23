@@ -2,15 +2,15 @@ import React from "react";
 
 export function ChartListSkeleton() {
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "#000000" }}>
       <header className="site-header" aria-hidden="true">
         <div className="nav-bar">
           <div className="nav-left">
-            <div className="sk-shimmer" style={{ width: 150, height: 42, borderRadius: 4 }} />
+            <div className="sk-shimmer" style={{ width: 96, height: 42, borderRadius: 6 }} />
           </div>
-          <div className="desktop-nav" style={{ gap: 20 }}>
-            <div className="sk-shimmer" style={{ width: 52, height: 16, borderRadius: 4 }} />
-            <div className="sk-shimmer" style={{ width: 64, height: 16, borderRadius: 4 }} />
+          <div className="desktop-nav" style={{ gap: 12 }}>
+            <div className="sk-shimmer" style={{ width: 76, height: 34, borderRadius: 999 }} />
+            <div className="sk-shimmer" style={{ width: 84, height: 34, borderRadius: 999 }} />
           </div>
         </div>
       </header>
@@ -18,126 +18,93 @@ export function ChartListSkeleton() {
       <main className="page-shell" style={{ flex: 1 }}>
         <div className="oc-two-col">
           <div className="oc-main-col">
-            <section className="oc-chart-section oc-list-mode">
-              <div className="oc-chart-intro">
-                <div
-                  className="sk-shimmer"
-                  style={{ width: "62%", height: 34, marginBottom: 10, borderRadius: 4 }}
-                />
-                <div
-                  className="sk-shimmer"
-                  style={{ width: 190, height: 16, marginBottom: 12, borderRadius: 4 }}
-                />
-                <div
-                  className="sk-shimmer"
-                  style={{ width: "92%", height: 14, marginBottom: 6, borderRadius: 4 }}
-                />
-                <div
-                  className="sk-shimmer"
-                  style={{ width: "74%", height: 14, borderRadius: 4 }}
-                />
-              </div>
-
-              <div className="oc-sticky-header">
-                <div className="oc-title-bar">
-                  <div
-                    className="sk-shimmer"
-                    style={{ width: 220, height: 22, borderRadius: 4, opacity: 0.35 }}
-                  />
+            <section className="oc-chart-section tt-single-chart-page oc-list-mode" aria-hidden="true">
+              {/* Centered Two-Line Header + Date Pill */}
+              <div className="tt-page-header">
+                <div className="tt-back-row">
+                  <div className="sk-shimmer" style={{ width: 86, height: 34, borderRadius: 999 }} />
                 </div>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, width: "100%" }}>
+                  <div className="sk-shimmer" style={{ width: 260, maxWidth: "72%", height: 38, borderRadius: 6 }} />
+                  <div className="sk-shimmer" style={{ width: 190, maxWidth: "56%", height: 38, borderRadius: 6 }} />
+                </div>
+                <div className="tt-date-wrapper">
+                  <div className="sk-shimmer" style={{ width: 38, height: 38, borderRadius: 999 }} />
+                  <div className="sk-shimmer" style={{ width: 190, height: 36, borderRadius: 999 }} />
+                  <div className="sk-shimmer" style={{ width: 38, height: 38, borderRadius: 999 }} />
+                </div>
+                <div className="sk-shimmer" style={{ width: 420, maxWidth: "85%", height: 14, borderRadius: 4 }} />
+                <div className="sk-shimmer" style={{ width: 132, height: 36, borderRadius: 999 }} />
               </div>
 
-              <div className="oc-chart-items">
-                {Array.from({ length: 10 }).map((_, idx) => {
-                  const isNo1 = idx === 0;
-                  return (
-                    <div
-                      key={idx}
-                      className={`oc-chart-item ${isNo1 ? "oc-chart-item-no1" : ""}`}
-                    >
-                      <div className="oc-item-content">
-                        <div className="oc-position">
-                          <div className="oc-rank-col">
-                            <div
-                              className="sk-shimmer"
-                              style={{ width: 26, height: isNo1 ? 30 : 24, borderRadius: 4 }}
-                            />
-                            <div
-                              className="sk-shimmer"
-                              style={{ width: 18, height: 10, borderRadius: 2 }}
-                            />
-                          </div>
-                          <div
-                            className="sk-shimmer oc-artwork-small"
-                            style={{ borderRadius: 4, flexShrink: 0 }}
-                          />
-                        </div>
+              {/* Clean Dark Table Skeleton */}
+              <div
+                className="oc-chart-items tt-chart-table"
+                style={{ background: "#121212", border: "1px solid rgba(255, 255, 255, 0.08)", borderRadius: 16, overflow: "hidden" }}
+              >
+                <div className="tt-table-head">
+                  <div className="sk-shimmer" style={{ width: 32, height: 12, borderRadius: 4 }} />
+                  <div className="sk-shimmer" style={{ width: 48, height: 12, borderRadius: 4 }} />
+                  <div className="sk-shimmer" style={{ width: 36, height: 12, borderRadius: 4, margin: "0 auto" }} />
+                  <div className="sk-shimmer" style={{ width: 28, height: 12, borderRadius: 4, margin: "0 auto" }} />
+                  <div className="sk-shimmer" style={{ width: 30, height: 12, borderRadius: 4, margin: "0 auto" }} />
+                </div>
 
-                        <div className="oc-desc" style={{ width: "100%" }}>
-                          <div
-                            className="sk-shimmer"
-                            style={{
-                              width: isNo1 ? "58%" : `${42 + ((idx * 9) % 28)}%`,
-                              height: 18,
-                              marginBottom: 8,
-                              borderRadius: 4,
-                            }}
-                          />
-                          <div
-                            className="sk-shimmer"
-                            style={{
-                              width: `${28 + ((idx * 7) % 20)}%`,
-                              height: 14,
-                              marginBottom: 10,
-                              borderRadius: 4,
-                            }}
-                          />
-                          <div style={{ display: "flex", gap: 14 }}>
-                            <div className="sk-shimmer" style={{ width: 46, height: 12, borderRadius: 3 }} />
-                            <div className="sk-shimmer" style={{ width: 52, height: 12, borderRadius: 3 }} />
-                            <div className="sk-shimmer" style={{ width: 58, height: 12, borderRadius: 3 }} />
-                          </div>
+                {Array.from({ length: 10 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="oc-chart-item"
+                    style={{
+                      background: "#121212",
+                      borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+                      borderLeft: "none",
+                    }}
+                  >
+                    <div className="oc-item-content">
+                      <div className="oc-position">
+                        <div className="oc-rank-col">
+                          <div className="sk-shimmer" style={{ width: 22, height: 18, borderRadius: 4 }} />
+                          <div className="sk-shimmer" style={{ width: 12, height: 10, borderRadius: 2 }} />
+                        </div>
+                        <div className="oc-artwork-wrap">
+                          <div className="sk-shimmer" style={{ width: "100%", height: "100%", borderRadius: 8 }} />
                         </div>
                       </div>
+
+                      <div className="oc-description" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <div className="sk-shimmer" style={{ width: "62%", height: 15, borderRadius: 4 }} />
+                        <div className="sk-shimmer" style={{ width: "40%", height: 12, borderRadius: 4 }} />
+                      </div>
+
+                      <div className="tt-metric-col">
+                        <div className="sk-shimmer" style={{ width: 22, height: 14, borderRadius: 4 }} />
+                      </div>
+                      <div className="tt-metric-col">
+                        <div className="sk-shimmer" style={{ width: 22, height: 14, borderRadius: 4 }} />
+                      </div>
+                      <div className="tt-metric-col">
+                        <div className="sk-shimmer" style={{ width: 22, height: 14, borderRadius: 4 }} />
+                      </div>
+                      <div className="oc-row-actions">
+                        <div className="sk-shimmer" style={{ width: 24, height: 24, borderRadius: 999 }} />
+                      </div>
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
             </section>
           </div>
 
-          <aside className="oc-sidebar-col" aria-hidden="true">
-            <div className="oc-sidebar-archive">
-              <div
-                className="sk-shimmer"
-                style={{ width: "70%", height: 22, margin: "0 auto 16px", opacity: 0.3, borderRadius: 4 }}
-              />
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="sk-shimmer" style={{ width: "100%", height: 40, borderRadius: 6, opacity: 0.85 }} />
-                <div className="sk-shimmer" style={{ width: "100%", height: 40, borderRadius: 6, opacity: 0.85 }} />
-                <div
-                  className="sk-shimmer"
-                  style={{ width: 120, height: 36, margin: "4px auto 0", borderRadius: 999, opacity: 0.5 }}
-                />
-              </div>
+          {/* Neutral Dark Grey Sidebar Skeleton */}
+          <aside className="oc-sidebar" aria-hidden="true" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <div style={{ background: "#121212", border: "1px solid rgba(255,255,255,0.08)", padding: 20 }}>
+              <div className="sk-shimmer" style={{ width: "60%", height: 18, borderRadius: 4, marginBottom: 14 }} />
+              <div className="sk-shimmer" style={{ width: "100%", height: 40, borderRadius: 8, marginBottom: 10 }} />
+              <div className="sk-shimmer" style={{ width: "100%", height: 40, borderRadius: 8 }} />
             </div>
-
-            <div className="oc-sidebar-ad" />
-
-            <div className="oc-sidebar-follow">
-              <div
-                className="sk-shimmer"
-                style={{ width: "50%", height: 22, margin: "0 auto 16px", opacity: 0.3, borderRadius: 4 }}
-              />
-              <div style={{ display: "flex", justifyContent: "space-between", padding: "0 8px" }}>
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="sk-shimmer"
-                    style={{ width: 26, height: 26, borderRadius: 999, opacity: 0.3 }}
-                  />
-                ))}
-              </div>
+            <div style={{ background: "#121212", border: "1px solid rgba(255,255,255,0.08)", padding: 20 }}>
+              <div className="sk-shimmer" style={{ width: "55%", height: 18, borderRadius: 4, marginBottom: 14 }} />
+              <div className="sk-shimmer" style={{ width: "100%", height: 56, borderRadius: 8 }} />
             </div>
           </aside>
         </div>

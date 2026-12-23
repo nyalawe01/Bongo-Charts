@@ -2,81 +2,75 @@ import React from "react";
 
 export default function ChartsDirectoryLoading() {
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      {/* Exact top navbar shell */}
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "#000000" }}>
       <header className="site-header" aria-hidden="true">
         <div className="nav-bar">
           <div className="nav-left">
-            <div className="sk-shimmer" style={{ width: 150, height: 42, borderRadius: 4 }} />
+            <div className="sk-shimmer" style={{ width: 96, height: 42, borderRadius: 6 }} />
           </div>
-          <div className="desktop-nav" style={{ gap: 20 }}>
-            <div className="sk-shimmer" style={{ width: 52, height: 16, borderRadius: 4 }} />
-            <div className="sk-shimmer" style={{ width: 64, height: 16, borderRadius: 4 }} />
+          <div className="desktop-nav" style={{ gap: 12 }}>
+            <div className="sk-shimmer" style={{ width: 76, height: 34, borderRadius: 999 }} />
+            <div className="sk-shimmer" style={{ width: 84, height: 34, borderRadius: 999 }} />
           </div>
         </div>
       </header>
 
-      <main className="page-shell oc-dir-page" style={{ flex: 1 }}>
-        {/* Intro Prose skeleton */}
-        <section className="oc-dir-intro">
+      <main className="page-shell tt-charts-hub" style={{ flex: 1 }}>
+        <div className="tt-charts-container">
+          {/* Official Charts Heading */}
           <div
             className="sk-shimmer"
-            style={{ width: "48%", minWidth: 220, height: 42, marginBottom: 14, borderRadius: 4 }}
+            style={{ width: 280, maxWidth: "70%", height: 46, borderRadius: 8, marginBottom: 24 }}
           />
-          <div
-            className="sk-shimmer"
-            style={{ width: "86%", height: 16, marginBottom: 8, borderRadius: 4 }}
-          />
-          <div
-            className="sk-shimmer"
-            style={{ width: "64%", height: 16, borderRadius: 4 }}
-          />
-        </section>
 
-        {/* Two Prominent Cobalt Feature Tiles skeleton */}
-        <section className="oc-dir-hero-grid" aria-hidden="true">
-          <div className="oc-dir-hero-tile" style={{ minHeight: 84 }}>
-            <div className="sk-shimmer" style={{ width: "65%", height: 22, opacity: 0.35, borderRadius: 4 }} />
+          {/* Interactive Tabs Shell */}
+          <div className="chart_tabs" aria-hidden="true">
+            {[96, 92, 114, 88, 106, 92].map((w, i) => (
+              <div
+                key={i}
+                className="sk-shimmer"
+                style={{ width: w, height: 38, borderRadius: 999 }}
+              />
+            ))}
           </div>
-          <div className="oc-dir-hero-tile" style={{ minHeight: 84 }}>
-            <div className="sk-shimmer" style={{ width: "65%", height: 22, opacity: 0.35, borderRadius: 4 }} />
-          </div>
-        </section>
 
-        {/* Directory Sections with 2x2 Collage Cards */}
-        {Array.from({ length: 3 }).map((_, secIdx) => (
-          <section key={secIdx} className="oc-dir-section" aria-hidden="true">
-            <div
-              className="sk-shimmer"
-              style={{ width: 220, height: 26, marginBottom: 18, borderRadius: 4 }}
-            />
-            <div className="oc-dir-grid">
-              {Array.from({ length: 4 }).map((__, tileIdx) => (
-                <div key={tileIdx} className="oc-dir-card">
-                  <div className="oc-dir-collage">
-                    {Array.from({ length: 4 }).map((___, imgIdx) => (
-                      <div
-                        key={imgIdx}
-                        className="sk-shimmer"
-                        style={{ width: "100%", height: "100%", aspectRatio: "1 / 1" }}
-                      />
-                    ))}
+          {/* Full-width First Card + 2-Column Grid */}
+          <div className="tt-chart-categories" aria-hidden="true">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="tt-chart-card"
+                style={{
+                  background: "#121212",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                }}
+              >
+                <div className="tt-chart-card-link" style={{ pointerEvents: "none" }}>
+                  {/* Top-right topper */}
+                  <div className="tt-chart-topper">
+                    <div
+                      className="sk-shimmer tt-chart-topper-img"
+                      style={{ border: "none" }}
+                    />
+                    <div className="tt-chart-topper-details" style={{ alignItems: "flex-end", gap: 6 }}>
+                      <div className="sk-shimmer" style={{ width: 110, height: 14, borderRadius: 4 }} />
+                      <div className="sk-shimmer" style={{ width: 80, height: 11, borderRadius: 4 }} />
+                    </div>
                   </div>
-                  <div className="oc-dir-card-meta">
-                    <div
-                      className="sk-shimmer"
-                      style={{ width: "72%", height: 16, marginBottom: 6, borderRadius: 4 }}
-                    />
-                    <div
-                      className="sk-shimmer"
-                      style={{ width: "42%", height: 12, borderRadius: 4 }}
-                    />
+
+                  {/* Bottom-left title + short description */}
+                  <div className="tt-chart-meta">
+                    <div className="tt-chart-meta-text" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      <div className="sk-shimmer" style={{ width: "68%", height: 28, borderRadius: 6 }} />
+                      <div className="sk-shimmer" style={{ width: "86%", height: 12, borderRadius: 4 }} />
+                      <div className="sk-shimmer" style={{ width: "60%", height: 12, borderRadius: 4 }} />
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
-        ))}
+              </div>
+            ))}
+          </div>
+        </div>
       </main>
     </div>
   );

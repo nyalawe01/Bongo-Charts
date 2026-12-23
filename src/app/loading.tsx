@@ -1,100 +1,58 @@
 import React from "react";
 
-export default function GlobalLoading() {
+export default function HomeLoading() {
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      {/* Exact top navbar shell */}
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "#000000" }}>
       <header className="site-header" aria-hidden="true">
         <div className="nav-bar">
           <div className="nav-left">
-            <div className="sk-shimmer" style={{ width: 150, height: 42, borderRadius: 4 }} />
+            <div className="sk-shimmer" style={{ width: 96, height: 42, borderRadius: 6 }} />
           </div>
-          <div className="desktop-nav" style={{ gap: 20 }}>
-            <div className="sk-shimmer" style={{ width: 52, height: 16, borderRadius: 4 }} />
-            <div className="sk-shimmer" style={{ width: 64, height: 16, borderRadius: 4 }} />
+          <div className="desktop-nav" style={{ gap: 12 }}>
+            <div className="sk-shimmer" style={{ width: 76, height: 34, borderRadius: 999 }} />
+            <div className="sk-shimmer" style={{ width: 84, height: 34, borderRadius: 999 }} />
           </div>
         </div>
       </header>
 
-      {/* Homepage Hero Carousel skeleton */}
+      {/* Hero skeleton */}
       <section
-        aria-hidden="true"
         style={{
-          marginTop: 84,
-          background: "#0b1437",
-          padding: "44px 20px",
+          minHeight: "62vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 16,
+          padding: "48px 20px",
+          background: "#000000",
         }}
+        aria-hidden="true"
       >
-        <div
-          style={{
-            maxWidth: 1200,
-            margin: "0 auto",
-            display: "grid",
-            gridTemplateColumns: "minmax(0, 1.3fr) minmax(220px, 0.7fr)",
-            gap: 32,
-            alignItems: "center",
-          }}
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div className="sk-shimmer" style={{ width: 160, height: 22, opacity: 0.25, borderRadius: 4 }} />
-            <div className="sk-shimmer" style={{ width: "80%", height: 42, opacity: 0.25, borderRadius: 4 }} />
-            <div className="sk-shimmer" style={{ width: "55%", height: 20, opacity: 0.2, borderRadius: 4 }} />
-          </div>
-          <div
-            className="sk-shimmer"
-            style={{
-              width: "100%",
-              maxWidth: 260,
-              aspectRatio: "1 / 1",
-              marginLeft: "auto",
-              opacity: 0.22,
-              borderRadius: 4,
-            }}
-          />
-        </div>
+        <div className="sk-shimmer" style={{ width: 340, maxWidth: "85%", height: 52, borderRadius: 8 }} />
+        <div className="sk-shimmer" style={{ width: 260, maxWidth: "70%", height: 52, borderRadius: 8 }} />
+        <div className="sk-shimmer" style={{ width: 420, maxWidth: "88%", height: 16, borderRadius: 4, marginTop: 8 }} />
+        <div className="sk-shimmer" style={{ width: 180, height: 46, borderRadius: 999, marginTop: 12 }} />
       </section>
 
-      {/* Homepage Featured Chart Summary Cards */}
-      <main className="page-shell" style={{ flex: 1, paddingTop: 28 }}>
+      <main className="page-shell" style={{ flex: 1 }}>
+        {/* Animated Banner skeleton */}
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-            gap: 24,
-          }}
-        >
-          {Array.from({ length: 3 }).map((_, cardIdx) => (
-            <div key={cardIdx} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {/* Cobalt section title banner */}
-              <div
-                style={{
-                  background: "var(--cobalt)",
-                  height: 46,
-                  padding: "0 16px",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <div className="sk-shimmer" style={{ width: 160, height: 18, opacity: 0.35, borderRadius: 4 }} />
-              </div>
+          className="sk-shimmer"
+          style={{ width: "100%", height: 240, borderRadius: 18, marginBottom: 36 }}
+        />
 
-              {/* 5 ranked preview rows */}
-              {Array.from({ length: 5 }).map((_, rowIdx) => (
-                <div
-                  key={rowIdx}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "10px 6px",
-                    borderBottom: "1px solid rgba(0, 0, 0, 0.08)",
-                  }}
-                >
-                  <div className="sk-shimmer" style={{ width: 22, height: 22, borderRadius: 4 }} />
-                  <div className="sk-shimmer" style={{ width: 48, height: 48, borderRadius: 4, flexShrink: 0 }} />
+        {/* 3-Column Preview Grid skeleton */}
+        <div className="featured-charts-grid" aria-hidden="true">
+          {Array.from({ length: 3 }).map((_, col) => (
+            <div key={col} style={{ padding: 16, background: "#0d0d0d", borderRadius: 12 }}>
+              <div className="sk-shimmer" style={{ width: "60%", height: 18, borderRadius: 4, marginBottom: 18 }} />
+              {Array.from({ length: 5 }).map((__, row) => (
+                <div key={row} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+                  <div className="sk-shimmer" style={{ width: 44, height: 44, borderRadius: 8, flexShrink: 0 }} />
                   <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
-                    <div className="sk-shimmer" style={{ width: "70%", height: 15, borderRadius: 4 }} />
-                    <div className="sk-shimmer" style={{ width: "45%", height: 12, borderRadius: 4 }} />
+                    <div className="sk-shimmer" style={{ width: "70%", height: 14, borderRadius: 4 }} />
+                    <div className="sk-shimmer" style={{ width: "45%", height: 11, borderRadius: 4 }} />
                   </div>
                 </div>
               ))}
