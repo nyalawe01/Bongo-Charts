@@ -3497,17 +3497,6 @@ html.nav-hidden .oc-sticky-header {
   min-height: calc(100dvh - 84px);
   width: 100%;
   background-color: #060a1c;
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(6, 10, 28, 0.56) 0%,
-      rgba(15, 66, 192, 0.42) 55%,
-      rgba(4, 7, 20, 0.84) 100%
-    ),
-    url("/images/hero-banner.png");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -3515,6 +3504,30 @@ html.nav-hidden .oc-sticky-header {
   align-items: center;
   overflow: hidden;
   text-align: center;
+}
+
+.bc-hero-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.bc-hero-bg-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 10, 28, 0.54) 0%,
+    rgba(15, 66, 192, 0.4) 55%,
+    rgba(4, 7, 20, 0.86) 100%
+  );
+  z-index: 1;
+  pointer-events: none;
 }
 
 .bc-hero-container {
