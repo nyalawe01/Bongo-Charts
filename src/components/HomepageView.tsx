@@ -359,7 +359,7 @@ export function HomepageView({
                   <div className="featured-meta">
                     <div className="featured-title">{entry.display_title}</div>
                     <div className="featured-artist">
-                      {entry.total_points.toFixed(1)} pts
+                      Tanzania Artist
                     </div>
                   </div>
                 </div>

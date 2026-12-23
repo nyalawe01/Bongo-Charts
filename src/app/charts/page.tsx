@@ -64,7 +64,7 @@ function getDspTopper(
         : first.artwork_url;
     const subtitle =
       category === "artists"
-        ? `${first.total_points.toFixed(1)} pts`
+        ? "Current #1 Artist"
         : first.display_artist || "Tanzania #1";
     return {
       title: first.display_title,

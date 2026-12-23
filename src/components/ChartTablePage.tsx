@@ -135,7 +135,7 @@ export function ChartTablePage({
 
   const getNativeMetricLabel = (entry: HydratedChartEntry): string | null => {
     if (mode === "all-dsp") {
-      return `${entry.total_points.toFixed(1)} pts`;
+      return null;
     }
     if (dsp?.dsp_slug === "youtube") {
       const yt = entry.dsp_breakdown.youtube;
@@ -155,11 +155,7 @@ export function ChartTablePage({
       }
       const streams = sp?.streams ?? entry.total_points;
       if (streams && streams > 0) return `${formatNumber(streams)} streams`;
-      const pop = sp?.popularity;
-      if (pop && pop > 0) return `Pop ${pop}`;
-    }
-    if (category === "artists") {
-      return `${entry.total_points.toFixed(1)} pts`;
+      return null;
     }
     return null;
   };
