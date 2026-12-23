@@ -54,7 +54,7 @@ export function GlobalNav(_props: GlobalNavProps) {
             aria-label="Bongo Charts Home"
           >
             <img
-              src="/images/bongo-charts-logo.png"
+              src="/images/bongo-charts-logo-white.png"
               alt="Bongo Charts"
               style={{ height: 64, width: "auto", objectFit: "contain", display: "block" }}
             />
