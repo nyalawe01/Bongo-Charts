@@ -194,7 +194,12 @@ export function getChartPageData(opts: {
   scope?: ChartScope;
 }) {
   const db = getDb();
-  const periodType: PeriodType = opts.periodType === "monthly" ? "monthly" : "weekly";
+  const periodType: PeriodType =
+    opts.periodType === "daily"
+      ? "daily"
+      : opts.periodType === "monthly"
+      ? "monthly"
+      : "weekly";
   const scope: ChartScope = opts.scope === "all_tz" ? "all_tz" : "tanzanian";
   const editions = getAvailableEditions(periodType);
   const activeEdition =
