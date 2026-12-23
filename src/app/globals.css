@@ -6084,3 +6084,13 @@ body {
     display: block !important;
   }
 }
+
+
+/* Remove divider lines on homepage preview list items */
+.featured-chart-row,
+.featured-meta,
+.featured-chart-card,
+.featured-chart-head {
+  border: none !important;
+  border-bottom: none !important;
+}
