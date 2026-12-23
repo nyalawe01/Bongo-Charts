@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
+import { ContactForm } from "@/components/ContactForm";
 import { getNavigationShellData } from "@/lib/queries";
 
 export const revalidate = 3600;
@@ -18,61 +19,45 @@ export default function ContactPage() {
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
-      <main className="page-shell" style={{ flex: 1, maxWidth: 880, margin: "0 auto", paddingTop: 32, paddingBottom: 64 }}>
-        <h1 className="oc-chart-intro-title" style={{ marginBottom: 12 }}>
-          Contact Bongo Charts
+      <main
+        className="page-shell"
+        style={{ flex: 1, maxWidth: 760, margin: "0 auto", paddingTop: 36, paddingBottom: 64 }}
+      >
+        <h1 className="tt-charts-heading" style={{ marginBottom: 8 }}>
+          Contact Us
         </h1>
-        <p className="oc-chart-intro-date" style={{ marginBottom: 24 }}>
-          Dar es Salaam, Tanzania · Editorial, Data &amp; Partnerships
+        <p style={{ margin: "0 0 28px", color: "#b3b3b3", fontSize: "0.95rem", lineHeight: 1.6 }}>
+          Have a question about our charts, artist verification, press inquiries, or partnerships?
+          Send us a message below.
         </p>
 
-        <section style={{ display: "flex", flexDirection: "column", gap: 20, lineHeight: 1.7, color: "var(--ink-soft)" }}>
-          <p>
-            Have a question about chart methodology, want to submit or verify an official Tanzanian
-            artist profile (YouTube, Spotify, Audiomack, or Apple Music), or interested in
-            advertising on Bongo Charts? Reach out to our team directly.
-          </p>
+        <ContactForm />
 
-          <div
-            style={{
-              background: "var(--cobalt)",
-              color: "#ffffff",
-              padding: "24px 24px",
-              borderTop: "6px solid #E3EF4F",
-            }}
-          >
-            <h2 style={{ margin: "0 0 8px", fontSize: "1.2rem", fontWeight: 800, textTransform: "uppercase" }}>
-              General, Press &amp; Artist Verification
-            </h2>
-            <p style={{ margin: "0 0 12px", color: "rgba(255,255,255,0.9)" }}>
-              Email our team anytime — we typically respond within 24–48 hours.
-            </p>
+        {/* Simple, plain, uncolored email details below the form */}
+        <section
+          style={{
+            marginTop: 36,
+            paddingTop: 24,
+            borderTop: "1px solid rgba(255, 255, 255, 0.12)",
+            color: "#b3b3b3",
+            fontSize: "0.92rem",
+            lineHeight: 1.7,
+          }}
+        >
+          <p style={{ margin: "0 0 4px", color: "#ffffff", fontWeight: 700 }}>
+            Direct Email
+          </p>
+          <p style={{ margin: 0 }}>
             <a
               href="mailto:info@bongo-chart.com"
-              style={{
-                display: "inline-block",
-                background: "#E3EF4F",
-                color: "#1F06AC",
-                fontWeight: 800,
-                padding: "10px 20px",
-                textDecoration: "none",
-                borderRadius: 999,
-              }}
+              style={{ color: "#ffffff", textDecoration: "underline" }}
             >
               info@bongo-chart.com
             </a>
-          </div>
-
-          <div>
-            <h2 style={{ color: "var(--ink)", fontSize: "1.2rem", fontWeight: 700, marginBottom: 8 }}>
-              What to Include for Artist Verification
-            </h2>
-            <ul style={{ paddingLeft: 20, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-              <li>Official artist stage name</li>
-              <li>Official YouTube channel URL</li>
-              <li>Official Spotify, Apple Music, and Audiomack artist profile links</li>
-            </ul>
-          </div>
+          </p>
+          <p style={{ margin: "6px 0 0", fontSize: "0.84rem", color: "#8a8a8a" }}>
+            Dar es Salaam, Tanzania · We typically respond within 24–48 hours.
+          </p>
         </section>
       </main>
 

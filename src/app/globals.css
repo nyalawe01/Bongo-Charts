@@ -6402,3 +6402,100 @@ body {
     background-position: -200% 0;
   }
 }
+
+
+/* =========================================================
+   MOBILE NAV: HIDE DESKTOP TABS ON MOBILE (HAMBURGER ONLY)
+   + CONTACT FORM STYLES
+========================================================= */
+@media (max-width: 768px) {
+  .desktop-nav {
+    display: none !important;
+  }
+}
+
+.bc-contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.bc-contact-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bc-contact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bc-contact-field label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.bc-contact-input {
+  width: 100%;
+  padding: 12px 14px;
+  background: #121212;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px !important;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.18s ease;
+}
+
+.bc-contact-input:focus {
+  border-color: #f1920c;
+}
+
+.bc-contact-submit {
+  align-self: flex-start;
+  padding: 12px 28px;
+  background: #f1920c;
+  color: #000000;
+  border: 1px solid #f1920c;
+  border-radius: 999px !important;
+  font-family: var(--font-host-grotesk), "Host Grotesk", sans-serif;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.bc-contact-submit:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+.bc-contact-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.bc-contact-feedback {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.bc-contact-feedback.is-ok {
+  color: #ffffff;
+}
+
+.bc-contact-feedback.is-err {
+  color: #f1920c;
+}
+
+@media (max-width: 640px) {
+  .bc-contact-row {
+    grid-template-columns: 1fr;
+  }
+}
