@@ -4558,22 +4558,33 @@ body {
 .bc-share-copy-btn,
 .bc-share-ach-pill,
 .bc-share-close,
-.bc-share-trigger-icon,
-.oc-more-btn,
 .oc-view-switcher {
   background: #131b33 !important;
   color: #f4f7ff !important;
   border-color: rgba(88, 130, 232, 0.28) !important;
 }
 
+.bc-share-trigger-icon,
+.oc-more-btn {
+  background: transparent !important;
+  color: #e6eeff !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
 .bc-share-format-btn.active,
-.bc-share-trigger-icon:hover,
-.oc-more-btn:hover,
 .bc-share-plat-btn:hover,
 .bc-share-copy-btn:hover {
   background: #0f42c0 !important;
   color: #e3ef4f !important;
   border-color: #5882e8 !important;
+}
+
+.bc-share-trigger-icon:hover,
+.oc-more-btn:hover {
+  background: rgba(88, 130, 232, 0.18) !important;
+  color: #e3ef4f !important;
+  border: none !important;
 }
 
 .bc-share-ach-pill.active {

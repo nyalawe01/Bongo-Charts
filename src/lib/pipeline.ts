@@ -1373,6 +1373,9 @@ export function recomputeChartEdition(
   const wSpotify = cfgMap.get("spotify")?.platform_weight ?? 0.9;
   const incSpotify = (cfgMap.get("spotify")?.include_in_aggregate ?? 1) === 1;
 
+  const wAudiomack = cfgMap.get("audiomack")?.platform_weight ?? 0.75;
+  const incAudiomack = (cfgMap.get("audiomack")?.include_in_aggregate ?? 1) === 1;
+
   const obsQuery =
     periodType === "daily"
       ? `SELECT o.*, m.canonical_id, m.status as mapping_status, m.entity_type
@@ -1479,9 +1482,9 @@ export function recomputeChartEdition(
           upstreamMove: obs.movement ?? undefined,
         };
       }
-    } else if (obs.dsp === "audiomack" && obs.rank) {
+    } else if (obs.dsp === "audiomack" && obs.rank && incAudiomack) {
       const normPts = normalizedRankingPoints(obs.rank, 100);
-      const weighted = Number((0.75 * normPts).toFixed(2));
+      const weighted = Number((wAudiomack * normPts).toFixed(2));
       if (
         !entry.breakdown.audiomack ||
         (periodType !== "daily" && obs.rank < entry.breakdown.audiomack.rank)
@@ -1490,7 +1493,7 @@ export function recomputeChartEdition(
           rank: obs.rank,
           chartSize: 100,
           normPoints: normPts,
-          weight: 0.75,
+          weight: wAudiomack,
           points: weighted,
         };
       }
