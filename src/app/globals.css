@@ -3884,7 +3884,7 @@ html.nav-hidden .oc-sticky-header {
   border-top: 3px solid #E3EF4F;
   border-bottom: 3px solid #0F42C0;
   overflow: hidden;
-  padding: 14px 0;
+  padding: 26px 0;
 }
 
 .tt-marquee-track {
@@ -3900,12 +3900,12 @@ html.nav-hidden .oc-sticky-header {
 .tt-marquee-group {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding-right: 24px;
+  gap: 36px;
+  padding-right: 36px;
   font-family: "Nohemi", var(--font-host-grotesk), sans-serif;
-  font-size: 1rem;
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
 }
