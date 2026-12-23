@@ -217,6 +217,11 @@ const DEFAULT_TZ_YOUTUBE_CHANNELS: Array<{ handle: string; name: string }> = [
   { handle: "UCQ5-ELcRv0CMX9paMeJ0Icw", name: "Phina" },
   { handle: "UCxScsQvbRpMwnCrCVr4WxcQ", name: "Whozu" },
   { handle: "UCm6BWe0wB3pylgZEhO-LrQQ", name: "Platform TZ" },
+  { handle: "UCJeKWvD7x32iHEhXevb5tbw", name: "Zabron Singers" },
+  { handle: "UCO8YLZYLw1XMLs6bpj1mK3Q", name: "Sifaeli Mwabuka" },
+  { handle: "UCf7LjDdlW2_CAWz7QLaMo-g", name: "Christopher Mwahangila" },
+  { handle: "UCk4bzB__ecrC-rlYMp76qLw", name: "Martha Mwaipaja" },
+  { handle: "UCPHgr5zfZppLjSePznmPQZA", name: "Joel Lwaga" },
 ];
 
 export async function syncAllTimeCharts(): Promise<{
