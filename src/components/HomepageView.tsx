@@ -6,7 +6,8 @@ import { GlobalNav } from "./GlobalNav";
 import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
-import { HeroCarousel, type HeroSlide } from "./HeroCarousel";
+import type { HeroSlide } from "./HeroCarousel";
+import { AnimatedBanner } from "./ui/animated-banner";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import type { ChartEditionInfo, ChartScope, HydratedChartEntry } from "@/lib/queries";
 
@@ -251,8 +252,18 @@ export function HomepageView({
         </div>
 
         <main className="page-shell" style={{ flex: 1 }}>
-          {/* HERO CAROUSEL */}
-          <HeroCarousel slides={heroSlides} />
+          {/* ANIMATED BANNER */}
+          <div className="ab-banner-wrap">
+            <AnimatedBanner
+              title="Official Bongo Top 50"
+              subtitle="Next weekly chart drop — Tanzania's biggest songs, albums & artists across all platforms."
+              ctaLabel="Explore the Charts"
+              href="/charts/all-dsp/songs?period=weekly"
+              overlayColor="#000000"
+              posterSrc="https://cdn.21st.dev/assets/mirror/8b/8bff605e5d14065f55207c156fec990baef960c1511cec14d017898bdb63857f.jpg"
+              videoSrc="https://cdn.21st.dev/assets/mirror/52/5235c63d93989b3d4c94c55d10c6d7e4df11bd462d9bc711535de3b1f8377f89.mp4"
+            />
+          </div>
 
           <div className="section-header-row" style={{ marginBottom: 20 }}>
             <div>

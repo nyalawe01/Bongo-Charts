@@ -6094,3 +6094,158 @@ body {
   border: none !important;
   border-bottom: none !important;
 }
+
+
+/* =========================================================
+   ANIMATED BANNER (src/components/ui/animated-banner.tsx)
+========================================================= */
+.ab-banner-wrap {
+  margin: 0 0 36px;
+}
+
+.ab-banner {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  min-height: 220px;
+  max-height: 360px;
+  overflow: hidden;
+  border-radius: 18px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0d0d0d;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.ab-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ab-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--banner-overlay, #000000) 0%,
+    rgba(0, 0, 0, 0.72) 55%,
+    rgba(0, 0, 0, 0.15) 100%
+  );
+}
+
+.ab-overlay-hover {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--banner-overlay, #000000) 0%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.ab-banner:hover .ab-overlay-hover,
+.ab-banner:focus-visible .ab-overlay-hover {
+  opacity: 0.45;
+}
+
+.ab-content {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  height: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px;
+  color: #ffffff;
+}
+
+.ab-text {
+  min-width: 0;
+  max-width: 440px;
+}
+
+.ab-title {
+  margin: 0;
+  font-family: var(--font-host-grotesk), "Host Grotesk", sans-serif;
+  font-size: clamp(1.35rem, 2.6vw, 2rem);
+  font-weight: 900;
+  line-height: 1.12;
+  color: #ffffff;
+}
+
+.ab-subtitle {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.ab-cta {
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #f1920c;
+  transition: gap 0.2s ease;
+}
+
+.ab-banner:hover .ab-cta {
+  gap: 10px;
+}
+
+.ab-countdown {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-code), monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.ab-countdown-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ab-countdown-box {
+  padding: 6px 9px;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+.ab-countdown-sep {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+@media (max-width: 640px) {
+  .ab-banner {
+    aspect-ratio: auto;
+    min-height: 230px;
+  }
+
+  .ab-content {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 20px;
+    gap: 14px;
+  }
+
+  .ab-subtitle {
+    font-size: 0.82rem;
+  }
+}
