@@ -6249,3 +6249,42 @@ body {
     font-size: 0.82rem;
   }
 }
+
+
+/* =========================================================
+   EXPLORE THE CHARTS CTA: PILL-ROUNDED DARK BUTTON WITH
+   LEFT-TO-RIGHT #F1920C SWEEP ON HOVER
+========================================================= */
+.bc-hero-cta {
+  position: relative !important;
+  overflow: hidden !important;
+  z-index: 1 !important;
+  border-radius: 999px !important;
+  background: #141414 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  transition: color 0.28s ease, border-color 0.28s ease !important;
+}
+
+.bc-hero-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #f1920c;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+}
+
+.bc-hero-cta:hover,
+.bc-hero-cta:focus-visible {
+  background: #141414 !important;
+  color: #000000 !important;
+  border-color: #f1920c !important;
+}
+
+.bc-hero-cta:hover::before,
+.bc-hero-cta:focus-visible::before {
+  transform: scaleX(1);
+}
