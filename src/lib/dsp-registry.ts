@@ -148,7 +148,7 @@ export const INITIAL_DSP_REGISTRY: Omit<DspIntegrationRecord, "active_entry_coun
     status: "partial",
     api_source_type: "Spotify Web API (market=TZ) + Public oEmbed",
     country_coverage: "TZ Catalog Market (No public Spotify Charts TZ Top 200 published)",
-    supported_categories: ["songs", "artists"],
+    supported_categories: ["songs", "albums", "artists"],
     available_metrics: ["Catalog Popularity Index (0–100)", "Artist Followers", "ISRC Metadata"],
     unavailable_metrics_note:
       "Spotify Charts does not publish a public Tanzania Top 200 stream feed. Enabled for individual charts only when SPOTIFY_CLIENT_ID & SPOTIFY_CLIENT_SECRET populate verified TZ catalog observations.",

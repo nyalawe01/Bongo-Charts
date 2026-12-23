@@ -55,7 +55,40 @@ function ChartArrowIcon() {
 }
 
 export function ChartsDirectoryClient({ tabs }: { tabs: ChartDirectoryTab[] }) {
-  const [activeTabId, setActiveTabId] = useState<string>(tabs[0]?.id ?? "flagship");
+  const [activeTabId, setActiveTabId] = useState<string>(tabs[0]?.id ?? "official-bongo-charts");
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("tab")?.trim().toLowerCase();
+    if (!requested) return;
+    const aliases: Record<string, string> = {
+      flagship: "official-bongo-charts",
+      "official-bongo-charts": "official-bongo-charts",
+      "all-dsp": "official-bongo-charts",
+      youtube: "youtube",
+      "apple-music": "apple-music",
+      apple_music: "apple-music",
+      spotify: "spotify",
+      audiomack: "audiomack",
+      "all-time": "all-time",
+      all_time: "all-time",
+    };
+    const resolved = aliases[requested] || requested;
+    if (tabs.some((t) => t.id === resolved)) {
+      setActiveTabId(resolved);
+    }
+  }, [tabs]);
+
+  const handleSelectTab = (id: string) => {
+    setActiveTabId(id);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", id);
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
+
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
 
   return (
@@ -72,7 +105,7 @@ export function ChartsDirectoryClient({ tabs }: { tabs: ChartDirectoryTab[] }) {
               role="tab"
               aria-selected={isActive}
               className={`chart_tab ${isActive ? "active" : ""}`}
-              onClick={() => setActiveTabId(tab.id)}
+              onClick={() => handleSelectTab(tab.id)}
             >
               {tab.label}
             </button>

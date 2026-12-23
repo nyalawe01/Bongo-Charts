@@ -40,6 +40,15 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://www.bongo-chart.com",
   },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.png",
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -73,14 +82,6 @@ export const metadata: Metadata = {
       "max-image-preview": "large",
       "max-snippet": -1,
     },
-  },
-  icons: {
-    icon: [
-      { url: "/favicon.ico?v=2", sizes: "any" },
-      { url: "/images/bongo-charts-logo.png?v=2", type: "image/png" },
-    ],
-    shortcut: "/favicon.ico?v=2",
-    apple: "/images/bongo-charts-logo.png?v=2",
   },
 };
 

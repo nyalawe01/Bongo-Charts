@@ -48,7 +48,7 @@ export default async function HomePage() {
           ? `#1 on YouTube Tanzania · ${topVideo.views.toLocaleString()} views`
           : `#1 on YouTube Tanzania Music Videos Daily`,
         artworkUrl: topVideo.thumbnailUrl,
-        href: "/charts/youtube/videos-daily",
+        href: "/charts?tab=youtube",
         ctaLabel: "View YouTube Videos Daily →",
         dspSlug: "youtube",
       });
@@ -139,7 +139,7 @@ export default async function HomePage() {
     extraPreviews.push({
       id: "all-time-songs",
       title: "All-Time Most Streamed Songs",
-      href: "/charts/all-time/all-dsp/songs",
+      href: "/charts?tab=all-time",
       items: atSongs.entries.slice(0, 5).map((e) => ({
         id: String(e.id),
         rank: e.rank,
@@ -155,7 +155,7 @@ export default async function HomePage() {
     extraPreviews.push({
       id: "all-time-artists",
       title: "All-Time Most Streamed Artists",
-      href: "/charts/all-time/all-dsp/artists",
+      href: "/charts?tab=all-time",
       items: atArtists.entries.slice(0, 5).map((e) => ({
         id: String(e.id),
         rank: e.rank,
@@ -173,7 +173,7 @@ export default async function HomePage() {
       extraPreviews.push({
         id: "yt-videos-daily",
         title: "YouTube Music Videos",
-        href: "/charts/youtube/videos-daily",
+        href: "/charts?tab=youtube",
         items: ytVideosDaily.entries.slice(0, 5).map((e) => ({
           id: `ytvd-${e.rank}`,
           rank: e.rank,

@@ -139,7 +139,7 @@ export function HomepageView({
                 {/* #1 Spotlight Card */}
                 {featured.songs[0] && (
                   <Link
-                    href={`/charts/all-dsp/songs?period=weekly&scope=${scope}`}
+                    href="/charts?tab=flagship"
                     className="tt-no1-card"
                   >
                     <div className="tt-no1-art-wrap">
@@ -193,7 +193,7 @@ export function HomepageView({
                 {featured.songs.slice(0, 10).map((entry) => (
                   <Link
                     key={entry.id}
-                    href={`/charts/all-dsp/songs?period=weekly&scope=${scope}`}
+                    href="/charts?tab=flagship"
                     className="tt-mc-card"
                   >
                     <div className="tt-mc-img-wrap">
@@ -221,7 +221,7 @@ export function HomepageView({
               </div>
 
               <div style={{ textAlign: "center", marginTop: 28 }}>
-                <Link href={`/charts/all-dsp/songs?period=weekly&scope=${scope}`} className="bc-hero-cta">
+                <Link href="/charts?tab=flagship" className="bc-hero-cta">
                   Explore the Full Top 50 →
                 </Link>
               </div>
@@ -242,7 +242,7 @@ export function HomepageView({
                 <span aria-hidden="true">•</span>
                 <Link href="/charts/dsp/apple-music/songs?period=daily">Apple Music Tanzania</Link>
                 <span aria-hidden="true">•</span>
-                <Link href="/charts/youtube/songs">YouTube Tanzania</Link>
+                <Link href="/charts?tab=youtube">YouTube Tanzania</Link>
                 <span aria-hidden="true">•</span>
                 <Link href="/charts/all-time/all-dsp/songs">All-Time Most Streamed</Link>
                 <span aria-hidden="true">•</span>
@@ -280,7 +280,7 @@ export function HomepageView({
           <div className="featured-chart-card">
             <div className="featured-chart-header">
               <h3 className="featured-chart-title">Bongo Top 50 Songs</h3>
-              <Link href={`/charts/all-dsp/songs?period=weekly&scope=${scope}`} className="featured-chart-link">
+              <Link href="/charts?tab=flagship" className="featured-chart-link">
                 Full Chart →
               </Link>
             </div>
@@ -310,7 +310,7 @@ export function HomepageView({
           <div className="featured-chart-card">
             <div className="featured-chart-header">
               <h3 className="featured-chart-title">Bongo Top 50 Albums</h3>
-              <Link href={`/charts/all-dsp/albums?period=weekly&scope=${scope}`} className="featured-chart-link">
+              <Link href="/charts?tab=flagship" className="featured-chart-link">
                 Full Chart →
               </Link>
             </div>
@@ -340,7 +340,7 @@ export function HomepageView({
           <div className="featured-chart-card">
             <div className="featured-chart-header">
               <h3 className="featured-chart-title">Bongo Top 25 Artists</h3>
-              <Link href={`/charts/all-dsp/artists?period=weekly&scope=${scope}`} className="featured-chart-link">
+              <Link href="/charts?tab=flagship" className="featured-chart-link">
                 Full Chart →
               </Link>
             </div>

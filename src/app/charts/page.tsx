@@ -308,12 +308,28 @@ export default async function ChartsDirectoryPage() {
       heading: "Spotify Tanzania",
       cards: [
         {
+          title: "Spotify Daily Top 50 Songs",
+          description:
+            "Top 50 Tanzanian songs on Spotify ranked by verified 24-hour daily stream counts.",
+          href: "/charts/dsp/spotify/songs?period=daily",
+          topper: getDspTopper("individual-dsp", "songs", "daily", avatarMap, "spotify"),
+          variant: "amber",
+        },
+        {
+          title: "Spotify Daily Top Albums",
+          description:
+            "Tanzanian albums and EPs on Spotify ranked by verified 24-hour daily album streams.",
+          href: "/charts/dsp/spotify/albums?period=daily",
+          topper: getDspTopper("individual-dsp", "albums", "daily", avatarMap, "spotify"),
+          variant: "dark",
+        },
+        {
           title: "Spotify Top Artists — Monthly Listeners",
           description:
             "Tanzanian artists ranked by live Spotify monthly listeners across global and regional audiences.",
           href: "/charts/dsp/spotify/artists?period=weekly",
           topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "spotify"),
-          variant: "amber",
+          variant: "elevated",
         },
         {
           title: "Spotify All-Time Most Streamed Songs",
