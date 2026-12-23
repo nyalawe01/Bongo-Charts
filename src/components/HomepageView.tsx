@@ -131,27 +131,6 @@ export function HomepageView({
               </Link>
             </div>
           </div>
-
-          <div className="bc-hero-wave" aria-hidden="true">
-            {Array.from({ length: 64 }).map((_, i) => {
-              // Deterministic organic amplitude pattern + staggered phase for talk-pause-talk wave
-              const pattern = [0.35, 0.65, 1, 0.72, 0.42, 0.25, 0.55, 0.88, 0.95, 0.5];
-              const maxH = pattern[i % pattern.length];
-              const delay = ((i * 0.07) % 1.4).toFixed(2);
-              return (
-                <span
-                  key={i}
-                  className="bc-wave-bar"
-                  style={
-                    {
-                      "--bar-max": maxH,
-                      animationDelay: `${delay}s`,
-                    } as React.CSSProperties
-                  }
-                />
-              );
-            })}
-          </div>
         </section>
 
         {/* TURNTABLE-INSPIRED OFFICIAL TOP 10 SHOWCASE */}
