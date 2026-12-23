@@ -104,7 +104,7 @@ export function HomepageView({
         {/* FULL-VIEWPORT EDITORIAL HERO (fills entire screen before scrolling) */}
         <section className="bc-hero" aria-label="Bongo Charts Tanzania">
           <img
-            src="/images/hero-banner-v2.webp"
+            src="/images/hero-banner-4k.webp"
             alt=""
             aria-hidden="true"
             fetchPriority="high"
