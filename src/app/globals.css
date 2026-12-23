@@ -6346,3 +6346,35 @@ body {
     gap: 8px !important;
   }
 }
+
+
+/* =========================================================
+   ACTIVE / INACTIVE MENU BAR TABS (GlobalNav)
+========================================================= */
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.desktop-nav .nav-item {
+  padding: 8px 18px !important;
+  border-radius: 999px !important;
+  color: rgba(255, 255, 255, 0.62) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  font-weight: 700 !important;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease !important;
+}
+
+.desktop-nav .nav-item:hover {
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.desktop-nav .nav-item.active {
+  background: #f1920c !important;
+  color: #000000 !important;
+  border-color: #f1920c !important;
+  font-weight: 800 !important;
+}
