@@ -5515,3 +5515,70 @@ body {
     height: 52px;
   }
 }
+
+
+/* =========================================================
+   TURNTABLE /CHARTS CONTAINER & TABS
+========================================================= */
+.tt-charts-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 0 40px;
+}
+
+.tt-charts-heading {
+  margin: 0 0 24px;
+  font-family: var(--font-host-grotesk), "Host Grotesk", sans-serif;
+  font-size: clamp(2.2rem, 4.8vw, 3.5rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.chart_tabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.chart_tab {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #0d0d0d;
+  color: #b3b3b3;
+  font-family: var(--font-host-grotesk), "Host Grotesk", sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 10px 22px;
+  border-radius: 999px !important;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.chart_tab:hover {
+  color: #ffffff;
+  border-color: rgba(241, 146, 12, 0.65);
+}
+
+.chart_tab.active {
+  background: #f1920c;
+  color: #000000;
+  border-color: #f1920c;
+}
+
+@media (max-width: 640px) {
+  .chart_tabs {
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+
+  .chart_tab {
+    font-size: 0.82rem;
+    padding: 8px 16px;
+  }
+}

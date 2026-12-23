@@ -363,15 +363,6 @@ export function OfficialChartList({
                           canonicalUrl: `${canonicalPath}${canonicalPath.includes("?") ? "&" : "?"}entry=${entry.rank}`,
                         }}
                       />
-                      <button
-                        type="button"
-                        className="oc-more-btn"
-                        aria-label="Read more data about this item"
-                        aria-expanded={isExpanded}
-                        onClick={() => setExpandedId(isExpanded ? null : entry.id)}
-                      >
-                        {isExpanded ? "×" : "i"}
-                      </button>
                     </div>
                   </div>
 

@@ -1,8 +1,12 @@
 import React from "react";
-import Link from "next/link";
 import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
 import { AdSlot } from "@/components/AdSlot";
+import {
+  ChartsDirectoryClient,
+  type ChartDirectoryTab,
+  type ChartTopper,
+} from "@/components/ChartsDirectoryClient";
 import { getChartPageData, getNavigationShellData } from "@/lib/queries";
 import { getPublishedYouTubeChart } from "@/lib/youtube-ingestion";
 import { getAllTimeChartAsync } from "@/lib/all-time-streams";
@@ -14,12 +18,6 @@ import type { YouTubeSourceKey } from "@/lib/connectors/serpapi-youtube";
 import type { AllTimeCategory, AllTimePlatform } from "@/lib/all-time-streams";
 
 export const revalidate = 300;
-
-interface ChartTopper {
-  title: string;
-  subtitle: string;
-  imageUrl: string | null;
-}
 
 interface ChartDirectoryCard {
   title: string;
@@ -385,82 +383,27 @@ export default async function ChartsDirectoryPage() {
     },
   ];
 
+  const tabs: ChartDirectoryTab[] = sections.map((s) => ({
+    id: s.id,
+    label:
+      s.id === "official-bongo-charts"
+        ? "Flagship"
+        : s.id === "youtube"
+        ? "YouTube"
+        : s.id === "apple-music"
+        ? "Apple Music"
+        : s.id === "audiomack"
+        ? "Audiomack"
+        : "All-Time",
+    cards: s.cards,
+  }));
+
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
       <main className="page-shell tt-charts-hub" style={{ flex: 1 }}>
-        {/* Centered Editorial Header */}
-        <section className="tt-hub-header">
-          <h1 className="tt-page-heading">
-            <span className="tt-heading-white">Official Bongo</span>
-            <span className="tt-heading-accent">Music Charts</span>
-          </h1>
-          <p className="tt-page-subtitle">
-            Explore Tanzania&apos;s official weekly, daily, and all-time music rankings across
-            Apple Music, YouTube, Audiomack, and our combined All-DSP Bongo Charts.
-          </p>
-        </section>
-
-        {/* TurnTable-Style Chart Categories */}
-        {sections.map((section) => (
-          <section
-            key={section.id}
-            className="tt-hub-section"
-            aria-labelledby={section.id}
-          >
-            <div className="tt-hub-section-head">
-              <h2 id={section.id} className="tt-hub-section-title">
-                {section.heading}
-              </h2>
-            </div>
-
-            <div className="tt-chart-categories">
-              {section.cards.map((card) => (
-                <div
-                  key={card.href}
-                  className={`tt-chart-card tt-chart-card--${card.variant}`}
-                >
-                  <Link href={card.href} className="tt-chart-card-link">
-                    <div className="tt-chart-topper">
-                      <div className="tt-chart-topper-img">
-                        {card.topper?.imageUrl ? (
-                          <img
-                            src={card.topper.imageUrl}
-                            alt={card.topper.title}
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="tt-chart-topper-fallback">#1</div>
-                        )}
-                      </div>
-                      <div className="tt-chart-topper-details">
-                        <p className="tt-topper-title">
-                          {card.topper?.title || "Current #1"}
-                        </p>
-                        <p className="tt-topper-sub">
-                          {card.topper?.subtitle || "Bongo Charts"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="tt-chart-open">
-                      <span>(Go to Chart)</span>
-                    </div>
-
-                    <div className="tt-chart-meta">
-                      <div className="tt-chart-meta-text">
-                        <h3 className="tt-card-title">{card.title}</h3>
-                        <p className="tt-card-desc">{card.description}</p>
-                      </div>
-                      <ChartArrowIcon />
-                    </div>
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
+        <ChartsDirectoryClient tabs={tabs} />
 
         <AdSlot
           slotId="charts-directory-footer"
