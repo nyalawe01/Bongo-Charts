@@ -4426,3 +4426,149 @@ html.nav-hidden .oc-sticky-header {
   }
 }
 
+/* ==========================================================================
+   Global Dark Theme Surface Overrides (Zero White Spaces)
+   ========================================================================== */
+html,
+body {
+  background-color: #070b18 !important;
+  color: #f4f7ff !important;
+}
+
+.site-header {
+  background: rgba(7, 11, 24, 0.94) !important;
+  border-bottom: 1px solid rgba(88, 130, 232, 0.22) !important;
+  backdrop-filter: blur(12px);
+}
+
+.site-header .brand-logo-img {
+  filter: brightness(0) invert(1);
+}
+
+.nav-link,
+.desktop-nav a,
+.desktop-nav button {
+  color: #f4f7ff !important;
+}
+
+.nav-link:hover,
+.nav-link.active,
+.desktop-nav a:hover {
+  color: #e3ef4f !important;
+}
+
+.tt-top10-section {
+  background: #070b18 !important;
+  border-bottom: 1px solid rgba(88, 130, 232, 0.18) !important;
+}
+
+.tt-top10-heading,
+.oc-chart-intro-title,
+.section-heading,
+.bc-share-title {
+  color: #ffffff !important;
+}
+
+.tt-top10-rank,
+.tt-mc-rank-num,
+.oc-rank-num {
+  color: #e3ef4f !important;
+}
+
+.tt-top10-row {
+  border-bottom-color: rgba(88, 130, 232, 0.18) !important;
+}
+
+.tt-mc-card,
+.panel,
+.featured-chart-card,
+.charts-dir-card,
+.oc-chart-item,
+.oc-toolbar,
+.oc-item-info,
+.ad-slot-default,
+.ad-slot-infeed,
+.bc-share-modal {
+  background: #0d1326 !important;
+  color: #f4f7ff !important;
+  border-color: rgba(88, 130, 232, 0.2) !important;
+}
+
+.oc-chart-item-no1 {
+  background: #131c3a !important;
+  border-left: 4px solid #e3ef4f !important;
+}
+
+.oc-chart-item-no1 .oc-rank-num {
+  color: #e3ef4f !important;
+}
+
+.oc-name,
+.tt-top10-title,
+.tt-mc-title,
+.oc-stat-val {
+  color: #ffffff !important;
+}
+
+.oc-artist,
+.tt-top10-artist,
+.tt-mc-artist,
+.oc-chart-intro-date,
+.oc-chart-intro-desc,
+.oc-toolbar-date,
+.oc-stat-chip {
+  color: #b2c0de !important;
+}
+
+.breakdown-chip,
+.oc-metric-pill,
+.bc-share-format-btn,
+.bc-share-plat-btn,
+.bc-share-copy-btn,
+.bc-share-ach-pill,
+.bc-share-close,
+.bc-share-trigger-icon,
+.oc-more-btn,
+.oc-view-switcher {
+  background: #131b33 !important;
+  color: #f4f7ff !important;
+  border-color: rgba(88, 130, 232, 0.28) !important;
+}
+
+.bc-share-format-btn.active,
+.bc-share-trigger-icon:hover,
+.oc-more-btn:hover,
+.bc-share-plat-btn:hover,
+.bc-share-copy-btn:hover {
+  background: #0f42c0 !important;
+  color: #e3ef4f !important;
+  border-color: #5882e8 !important;
+}
+
+.bc-share-ach-pill.active {
+  background: #e3ef4f !important;
+  color: #1f06ac !important;
+  border-color: #e3ef4f !important;
+}
+
+.bc-share-status {
+  background: #131b33 !important;
+  color: #e3ef4f !important;
+  border-left-color: #e3ef4f !important;
+}
+
+.editorial-input,
+input[type="text"],
+input[type="email"],
+input[type="search"],
+input[type="date"],
+input[type="url"],
+input[type="number"],
+textarea,
+select {
+  background: #111933 !important;
+  color: #f4f7ff !important;
+  border-color: rgba(88, 130, 232, 0.3) !important;
+}
+
+
