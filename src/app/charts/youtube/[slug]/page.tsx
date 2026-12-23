@@ -95,7 +95,7 @@ export default async function YouTubeOfficialChartPage({
             <OfficialChartList
               title={chart.source.displayName}
               dateLabel={chart.snapshot.reportingDate}
-              description={`The ${chart.source.displayName} ranks the most-watched Tanzanian music on YouTube based on verified official views and chart performance, compiled by Bongo Charts.`}
+              description={`The ${chart.source.period} ranking of Tanzania's most-watched ${chart.source.chartType === "artists" ? "artists" : chart.source.chartType === "songs" ? "songs" : "music videos"} on YouTube.`}
               adPrefix={`yt-${slug}`}
               entries={rows}
             />

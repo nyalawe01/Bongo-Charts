@@ -23,19 +23,19 @@ const ALL_DSP_META: Record<
     chartSlug: "all_dsp_songs",
     title: "Bongo Top 50 Songs",
     subtitle:
-      "Tanzania's flagship aggregate song ranking calculated from normalized platform ranking performance across verified digital streaming platforms.",
+      "Tanzania's flagship weekly ranking of the biggest and most popular songs across the country.",
   },
   albums: {
     chartSlug: "all_dsp_albums",
     title: "Bongo Top 50 Albums / EPs",
     subtitle:
-      "Tanzania's flagship Top 50 full-length albums and EPs matched across verified DSPs with edition-preserving release normalization.",
+      "Tanzania's flagship weekly ranking of the top-performing full-length albums and EPs.",
   },
   artists: {
     chartSlug: "all_dsp_artists",
     title: "Bongo Top 25 Artists",
     subtitle:
-      "Tanzania's flagship Top 25 recording artists scored from lead song credits, featured artist contributions, and charting albums/EPs.",
+      "Tanzania's flagship weekly ranking of the most influential and top-performing recording artists.",
   },
 };
 

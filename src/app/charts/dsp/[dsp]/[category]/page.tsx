@@ -111,9 +111,9 @@ export default async function IndividualDspChartRoute({
   }
 
   const title = `${result.dsp.name} ${CAT_HEADINGS[category]}`;
-  const subtitle = `${result.dsp.name} Tanzania independent ${CAT_HEADINGS[
-    category
-  ].toLowerCase()} ranking (${result.dsp.api_source_type}).`;
+  const cadenceLabel =
+    periodType === "daily" ? "daily" : periodType === "monthly" ? "monthly" : "weekly";
+  const subtitle = `The ${cadenceLabel} ranking of Tanzania's top-performing ${category} on ${result.dsp.name}.`;
 
   const avatarMap = category === "artists" ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
   const entries =

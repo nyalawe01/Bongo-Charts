@@ -112,7 +112,7 @@ export default async function AllTimeChartPage({
             <OfficialChartList
               title={title}
               dateLabel={`Updated ${formatDate(chart.snapshotDate)}`}
-              description={`The ${title} tracks cumulative all-time performance for Tanzanian artists based on verified historical stream and view totals, compiled by Bongo Charts.`}
+              description={`The all-time ranking of Tanzania's biggest ${category} by cumulative lifetime performance.`}
               adPrefix={`all-time-${platform}-${category}`}
               entries={rows}
               emptyMessage={`No verified all-time stream entries available yet for ${title}. Run a sync in Curator Studio or wait for the next scheduled update.`}
