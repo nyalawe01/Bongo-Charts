@@ -118,8 +118,8 @@ const NavLink: React.FC<NavLinkProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        borderBottom: "1px solid rgba(88, 130, 232, 0.38)",
-        padding: "14px 0",
+        borderBottom: "1px solid rgba(255, 255, 255, 0.14)",
+        padding: "10px 0",
         textTransform: "uppercase",
       }}
     >
@@ -132,10 +132,10 @@ const NavLink: React.FC<NavLinkProps> = ({
         <div style={{ position: "relative", display: "flex", alignItems: "baseline" }}>
           <span
             style={{
-              color: "#E3EF4F",
-              fontSize: "1.45rem",
+              color: "#F1920C",
+              fontSize: "0.95rem",
               fontWeight: 700,
-              marginRight: 12,
+              marginRight: 10,
               lineHeight: 1,
             }}
           >
@@ -145,7 +145,7 @@ const NavLink: React.FC<NavLinkProps> = ({
             <motion.span
               variants={{
                 initial: { x: 0 },
-                whileHover: { x: -12 },
+                whileHover: { x: -10 },
               }}
               transition={{
                 type: "spring",
@@ -156,11 +156,11 @@ const NavLink: React.FC<NavLinkProps> = ({
                 position: "relative",
                 zIndex: 10,
                 display: "block",
-                fontSize: "1.65rem",
+                fontSize: "1.15rem",
                 fontWeight: 600,
                 color: "#ffffff",
-                letterSpacing: "-0.015em",
-                lineHeight: 1.15,
+                letterSpacing: "-0.01em",
+                lineHeight: 1.2,
               }}
             >
               {heading.split("").map((letter, i) => (

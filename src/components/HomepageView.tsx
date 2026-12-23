@@ -278,7 +278,7 @@ export function HomepageView({
             {/* Top 50 Songs */}
           <div className="featured-chart-card">
             <div className="featured-chart-header">
-              <h3 className="featured-chart-title">Bongo Top 50 Songs · Weekly</h3>
+              <h3 className="featured-chart-title">Bongo Top 50 Songs</h3>
               <Link href={`/charts/all-dsp/songs?period=weekly&scope=${scope}`} className="featured-chart-link">
                 Full Chart →
               </Link>
@@ -308,7 +308,7 @@ export function HomepageView({
           {/* Top 50 Albums */}
           <div className="featured-chart-card">
             <div className="featured-chart-header">
-              <h3 className="featured-chart-title">Bongo Top 50 Albums · Weekly</h3>
+              <h3 className="featured-chart-title">Bongo Top 50 Albums</h3>
               <Link href={`/charts/all-dsp/albums?period=weekly&scope=${scope}`} className="featured-chart-link">
                 Full Chart →
               </Link>
@@ -338,7 +338,7 @@ export function HomepageView({
           {/* Top 25 Artists */}
           <div className="featured-chart-card">
             <div className="featured-chart-header">
-              <h3 className="featured-chart-title">Bongo Top 25 Artists · Weekly</h3>
+              <h3 className="featured-chart-title">Bongo Top 25 Artists</h3>
               <Link href={`/charts/all-dsp/artists?period=weekly&scope=${scope}`} className="featured-chart-link">
                 Full Chart →
               </Link>
@@ -396,7 +396,7 @@ export function HomepageView({
                     <div className="featured-chart-header">
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <DspLogo slug={dsp.dsp_slug} size={22} onDark />
-                        <h3 className="featured-chart-title">{dsp.name} · Weekly</h3>
+                        <h3 className="featured-chart-title">{dsp.name}</h3>
                       </div>
                       <Link href={fullHref} className="featured-chart-link">
                         Full Chart →

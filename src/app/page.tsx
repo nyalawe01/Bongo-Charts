@@ -172,7 +172,7 @@ export default async function HomePage() {
     if (ytVideosDaily && ytVideosDaily.entries.length > 0) {
       extraPreviews.push({
         id: "yt-videos-daily",
-        title: "YouTube Music Videos · Daily",
+        title: "YouTube Music Videos",
         href: "/charts/youtube/videos-daily",
         items: ytVideosDaily.entries.slice(0, 5).map((e) => ({
           id: `ytvd-${e.rank}`,
