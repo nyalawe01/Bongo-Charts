@@ -7,13 +7,8 @@ import { getVerifiedArtistAvatarMap, resolveArtistAvatar } from "@/lib/artist-av
 
 export const revalidate = 300;
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ scope?: string }>;
-}) {
-  const sp = await searchParams;
-  const scope: ChartScope = sp.scope === "all_tz" ? "all_tz" : "tanzanian";
+export default async function HomePage() {
+  const scope: ChartScope = "tanzanian";
   const data = getHomepageData(scope);
 
   const heroSlides: HeroSlide[] = [];
