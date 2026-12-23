@@ -8,6 +8,7 @@ import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
 import { ChartSidebar } from "./ChartSidebar";
+import { ShareButton } from "./sharing/ShareButton";
 import type { ChartCategorySlug, DspIntegrationRecord } from "@/lib/dsp-registry";
 import type {
   ChartEditionInfo,
@@ -207,10 +208,30 @@ export function ChartTablePage({
                 </div>
               </div>
 
-          {/* Toolbar: Date, Edition Selector & List/Cards View Switcher */}
+          {/* Toolbar: Date, Share Chart & List/Cards View Switcher */}
           <div className="oc-toolbar">
             <div className="oc-toolbar-date">{dateLabel}</div>
             <div className="oc-toolbar-actions">
+              {entries.length > 0 && (
+                <ShareButton
+                  variant="toolbar"
+                  label="Share Chart"
+                  payload={{
+                    type: "chart",
+                    title,
+                    artworkUrl: entries[0]?.artwork_url ?? null,
+                    chartName: title,
+                    platform: dsp?.name || "All Platforms · Tanzania",
+                    periodLabel: dateLabel,
+                    topHighlights: entries.slice(0, 3).map((e) => ({
+                      rank: e.rank,
+                      title: e.display_title,
+                      artist: category === "artists" ? undefined : e.display_artist,
+                    })),
+                    canonicalUrl: buildUrl({}),
+                  }}
+                />
+              )}
               <button
                 type="button"
                 className="oc-view-switcher"
@@ -356,18 +377,51 @@ export function ChartTablePage({
                           </div>
                         </div>
 
-                        {/* Circular Info Toggle Button */}
-                        <button
-                          type="button"
-                          className="oc-more-btn"
-                          aria-label="Read more data about this item"
-                          aria-expanded={isExpanded}
-                          onClick={() =>
-                            setExpandedId(isExpanded ? null : entry.id)
-                          }
-                        >
-                          {isExpanded ? "×" : "i"}
-                        </button>
+                        {/* Action Buttons: Share + Info */}
+                        <div className="oc-row-actions">
+                          <ShareButton
+                            variant="icon"
+                            payload={{
+                              type:
+                                category === "artists"
+                                  ? "artist"
+                                  : category === "albums"
+                                  ? "album"
+                                  : "song",
+                              title: entry.display_title,
+                              artist:
+                                category === "artists" ? undefined : entry.display_artist,
+                              artworkUrl: entry.artwork_url,
+                              rank: entry.rank,
+                              previousRank: edition.has_prior_edition
+                                ? entry.last_week_rank
+                                : null,
+                              peakRank: entry.peak_rank,
+                              weeksOnChart: entry.weeks_on_chart,
+                              periodUnit: periodType === "daily" ? "Days" : "Weeks",
+                              movementType: entry.movement_type,
+                              movementDelta: entry.movement_delta,
+                              chartName: title,
+                              platform: dsp?.name || "All Platforms · Tanzania",
+                              periodLabel: dateLabel,
+                              metricBadge,
+                              chartingSongsCount: entry.dsp_breakdown.chartingSongs ?? null,
+                              chartingAlbumsCount: entry.dsp_breakdown.chartingAlbums ?? null,
+                              canonicalUrl: `${buildUrl({})}&entry=${entry.rank}`,
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="oc-more-btn"
+                            aria-label="Read more data about this item"
+                            aria-expanded={isExpanded}
+                            onClick={() =>
+                              setExpandedId(isExpanded ? null : entry.id)
+                            }
+                          >
+                            {isExpanded ? "×" : "i"}
+                          </button>
+                        </div>
                       </div>
 
                       {/* Expandable Details Drawer */}

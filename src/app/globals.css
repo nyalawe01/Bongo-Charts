@@ -4015,3 +4015,337 @@ html.nav-hidden .oc-sticky-header {
     color: var(--ink);
   }
 }
+
+/* ==========================================================================
+   Social Sharing & Dynamic Achievement Card Modal
+   ========================================================================== */
+.oc-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.bc-share-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  font-family: var(--font-host-grotesk), "Host Grotesk", sans-serif;
+  font-weight: 700;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.bc-share-trigger-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(15, 66, 192, 0.25);
+  background: #ffffff;
+  color: #0F42C0;
+}
+
+.bc-share-trigger-icon:hover {
+  background: #0F42C0;
+  color: #E3EF4F;
+  border-color: #0F42C0;
+}
+
+.bc-share-trigger-toolbar {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #0F42C0;
+  background: #0F42C0;
+  color: #ffffff;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+}
+
+.bc-share-trigger-toolbar:hover {
+  background: #1F06AC;
+  color: #E3EF4F;
+}
+
+.bc-share-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(8, 18, 48, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.bc-share-modal {
+  width: 100%;
+  max-width: 860px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-top: 6px solid #0F42C0;
+  box-shadow: 0 24px 64px rgba(8, 18, 48, 0.35);
+  color: var(--ink);
+}
+
+.bc-share-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.bc-share-title {
+  margin: 0;
+  font-family: "Nohemi", var(--font-host-grotesk), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #1F06AC;
+}
+
+.bc-share-sub {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.bc-share-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #f5f7fb;
+  color: var(--ink);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bc-share-close:hover {
+  background: #1F06AC;
+  color: #ffffff;
+}
+
+.bc-share-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 22px;
+}
+
+.bc-share-format-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.bc-share-format-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 8px 6px;
+  border: 1.5px solid var(--border);
+  background: #f8faff;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 0.74rem;
+}
+
+.bc-share-format-btn span {
+  font-size: 0.66rem;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.bc-share-format-btn.active {
+  border-color: #0F42C0;
+  background: #0F42C0;
+  color: #ffffff;
+}
+
+.bc-share-format-btn.active span {
+  color: #E3EF4F;
+}
+
+.bc-share-preview-frame {
+  position: relative;
+  width: 100%;
+  background: #1F06AC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  max-height: 440px;
+}
+
+.bc-share-preview-frame.format-1-1 {
+  aspect-ratio: 1 / 1;
+}
+
+.bc-share-preview-frame.format-4-5 {
+  aspect-ratio: 4 / 5;
+}
+
+.bc-share-preview-frame.format-9-16 {
+  aspect-ratio: 9 / 16;
+  max-width: 250px;
+  margin: 0 auto;
+}
+
+.bc-share-preview-skeleton {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #E3EF4F;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.bc-share-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.bc-share-preview-img.loaded {
+  opacity: 1;
+}
+
+.bc-share-actions-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bc-share-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+}
+
+.bc-share-ach-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bc-share-ach-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(15, 66, 192, 0.24);
+  background: #ffffff;
+  color: #1F06AC;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bc-share-ach-pill.active {
+  background: #E3EF4F;
+  border-color: #1F06AC;
+  color: #1F06AC;
+}
+
+.bc-share-primary-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.bc-share-btn {
+  padding: 11px 16px;
+  border-radius: 999px;
+  border: none;
+  font-weight: 800;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.bc-share-btn-primary {
+  background: #0F42C0;
+  color: #ffffff;
+}
+
+.bc-share-btn-accent {
+  background: #E3EF4F;
+  color: #1F06AC;
+}
+
+.bc-share-platforms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.bc-share-plat-btn {
+  padding: 9px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.bc-share-plat-btn:hover {
+  border-color: #0F42C0;
+  color: #0F42C0;
+  background: #f4f7ff;
+}
+
+.bc-share-copy-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.bc-share-copy-btn {
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(15, 66, 192, 0.28);
+  background: #f5f8ff;
+  color: #1F06AC;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.bc-share-copy-btn:hover {
+  background: #1F06AC;
+  color: #ffffff;
+}
+
+.bc-share-status {
+  padding: 10px 12px;
+  background: #f0f5ff;
+  border-left: 4px solid #0F42C0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1F06AC;
+}
+
+@media (max-width: 760px) {
+  .bc-share-body {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .bc-share-preview-frame {
+    max-height: 300px;
+  }
+}
+

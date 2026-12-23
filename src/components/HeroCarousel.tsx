@@ -28,7 +28,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
     if (count <= 1 || paused) return;
     const timer = setInterval(() => {
       setStep((prev) => prev + 1);
-    }, 6000);
+    }, 5000);
     return () => clearInterval(timer);
   }, [count, paused]);
 
@@ -36,13 +36,6 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
   const activeIndex = ((step % count) + count) % count;
   const slide = slides[activeIndex];
-
-  const goPrev = () => setStep((prev) => prev - 1);
-  const goNext = () => setStep((prev) => prev + 1);
-  const goTo = (targetIdx: number) => {
-    const diff = targetIdx - activeIndex;
-    if (diff !== 0) setStep((prev) => prev + diff);
-  };
 
   // Map slides onto the 4 faces of the 3D cube so the active face and its neighbors always show the right artwork
   const activeFace = ((step % 4) + 4) % 4;
@@ -104,46 +97,6 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           ))}
         </div>
       </div>
-
-      {count > 1 && (
-        <div className="hero-carousel-controls">
-          <div className="hero-carousel-dots" role="tablist" aria-label="Choose slide">
-            {slides.map((s, idx) => (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                aria-selected={idx === activeIndex}
-                aria-label={`Slide ${idx + 1}: ${s.bannerTitle}`}
-                className={`hero-carousel-dot ${idx === activeIndex ? "active" : ""}`}
-                onClick={() => goTo(idx)}
-              />
-            ))}
-          </div>
-
-          <div className="hero-carousel-arrows">
-            <button
-              type="button"
-              className="hero-carousel-arrow"
-              aria-label="Previous highlight"
-              onClick={goPrev}
-            >
-              ‹
-            </button>
-            <span className="hero-carousel-counter">
-              {activeIndex + 1} / {count}
-            </span>
-            <button
-              type="button"
-              className="hero-carousel-arrow"
-              aria-label="Next highlight"
-              onClick={goNext}
-            >
-              ›
-            </button>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
