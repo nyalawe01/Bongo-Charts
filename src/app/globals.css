@@ -5746,3 +5746,10 @@ body {
 .featured-chart-row:hover {
   background: #0d0d0d !important;
 }
+
+
+/* Rounded corners on Share Chart and View as Cards buttons */
+.bc-share-toolbar-btn,
+.oc-view-switcher {
+  border-radius: 999px !important;
+}
