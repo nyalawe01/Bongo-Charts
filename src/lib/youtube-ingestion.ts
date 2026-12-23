@@ -385,7 +385,7 @@ async function fetchYouTubeDailyViaDataApi(
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const entries: SerpApiYouTubeChartEntry[] = items.map((item, idx) => {
+  const entries: SerpApiChartResult["entries"] = items.map((item, idx) => {
     const rawTitle = item.snippet?.title?.trim() || "Untitled Video";
     const channel = item.snippet?.channelTitle?.trim() || "Unknown Artist";
     const parts = rawTitle.split(/\s+[-–—]\s+/);
@@ -431,12 +431,12 @@ async function fetchYouTubeDailyViaDataApi(
           featuredArtists: w.featuredArtists ?? [],
           videoId: w.videoId ?? null,
           videoUrl: w.videoUrl ?? null,
-          channelId: w.channelId ?? null,
-          kgmid: w.kgmid ?? null,
+          channelId: null,
+          kgmid: null,
           views: w.views ?? null,
           viewsChangePct: w.viewsChangePct ?? null,
           periodsOnChart: w.periodsOnChart ?? 1,
-          releaseDate: w.releaseDate ?? null,
+          releaseDate: null,
           thumbnailUrl: w.thumbnailUrl ?? null,
           raw: { source: "weekly_tz_backfill" },
         });

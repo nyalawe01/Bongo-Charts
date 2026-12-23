@@ -5582,3 +5582,127 @@ body {
     padding: 8px 16px;
   }
 }
+
+
+/* =========================================================
+   /CHARTS EDITORIAL GRID: FULL-WIDTH FIRST CARD + 2-COL REST
+   TOP-RIGHT TOPPER, BIG BREATHING SPACE, HOVER-ONLY ARROW
+========================================================= */
+.tt-chart-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.tt-chart-categories > .tt-chart-card:first-child {
+  grid-column: 1 / -1;
+}
+
+.tt-chart-card-link {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 380px;
+  padding: 32px;
+  gap: 48px;
+}
+
+.tt-chart-categories > .tt-chart-card:first-child .tt-chart-card-link {
+  min-height: 410px;
+  padding: 36px;
+}
+
+/* Top-right topper: cover art + small title/artist */
+.tt-chart-topper {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  align-self: flex-end;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.tt-chart-topper-img {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px !important;
+}
+
+.tt-chart-topper-details {
+  text-align: right;
+  gap: 2px;
+}
+
+.tt-topper-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.tt-topper-sub {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #f1920c;
+}
+
+/* Bottom-left title + short small description */
+.tt-card-title {
+  margin: 0 0 6px;
+  font-size: clamp(1.5rem, 2.5vw, 2.15rem);
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.tt-chart-categories > .tt-chart-card:first-child .tt-card-title {
+  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+}
+
+.tt-card-desc {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #a3a3a3;
+  max-width: 360px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Bottom-right arrow: hidden until hover */
+.tt-card-arrow {
+  width: 68px;
+  height: 68px;
+  opacity: 0;
+  transform: translate(-6px, 6px);
+  color: #f1920c;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.tt-chart-card:hover .tt-card-arrow,
+.tt-chart-card:focus-within .tt-card-arrow {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+@media (max-width: 900px) {
+  .tt-chart-categories {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .tt-chart-categories > .tt-chart-card:first-child {
+    grid-column: auto;
+  }
+
+  .tt-chart-card-link,
+  .tt-chart-categories > .tt-chart-card:first-child .tt-chart-card-link {
+    min-height: 290px;
+    padding: 22px;
+    gap: 36px;
+  }
+
+  .tt-card-arrow {
+    width: 52px;
+    height: 52px;
+  }
+}

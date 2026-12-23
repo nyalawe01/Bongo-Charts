@@ -109,10 +109,6 @@ export function ChartsDirectoryClient({ tabs }: { tabs: ChartDirectoryTab[] }) {
                 </div>
               </div>
 
-              <div className="tt-chart-open">
-                <span>(Go to Chart)</span>
-              </div>
-
               <div className="tt-chart-meta">
                 <div className="tt-chart-meta-text">
                   <h2 className="tt-card-title">{card.title}</h2>
