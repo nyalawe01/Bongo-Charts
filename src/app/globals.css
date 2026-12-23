@@ -3493,7 +3493,7 @@ html.nav-hidden .oc-sticky-header {
    ========================================================================== */
 .bc-hero {
   position: relative;
-  margin-top: 84px;
+  margin-top: 0;
   min-height: calc(100dvh - 84px);
   width: 100%;
   background: radial-gradient(circle at 50% 25%, rgba(15, 66, 192, 0.42) 0%, #060a1c 68%, #040714 100%);
@@ -3618,8 +3618,8 @@ html.nav-hidden .oc-sticky-header {
 
 @media (max-width: 768px) {
   .bc-hero {
-    margin-top: 72px;
-    min-height: calc(100dvh - 72px);
+    margin-top: 0;
+    min-height: calc(100dvh - 70px);
   }
 
   .bc-hero-container {
