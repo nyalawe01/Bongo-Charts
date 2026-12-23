@@ -4504,9 +4504,32 @@ body {
 }
 
 .oc-name,
+.oc-name a,
+.oc-title-row,
+.oc-title-row a,
 .tt-top10-title,
 .tt-mc-title,
-.oc-stat-val {
+.oc-stat-val,
+.oc-stat-pill,
+.charts-dir-card,
+.charts-dir-card h2,
+.charts-dir-card h3,
+.charts-dir-card p,
+.charts-dir-card a,
+.charts-dir-card span,
+.featured-chart-card,
+.featured-chart-card h2,
+.featured-chart-card h3,
+.featured-chart-card p,
+.featured-chart-card a,
+.featured-chart-card span,
+.oc-chart-item,
+.oc-chart-item a,
+.oc-chart-item span,
+.oc-chart-item strong,
+.oc-item-info,
+.oc-item-info span,
+.oc-item-info strong {
   color: #ffffff !important;
 }
 
@@ -4516,8 +4539,16 @@ body {
 .oc-chart-intro-date,
 .oc-chart-intro-desc,
 .oc-toolbar-date,
-.oc-stat-chip {
-  color: #b2c0de !important;
+.oc-stat-chip,
+.oc-stat-chip span {
+  color: #e6eeff !important;
+}
+
+.oc-rank-num,
+.oc-chart-item-no1 .oc-rank-num,
+.tt-top10-rank,
+.tt-mc-rank-num {
+  color: #e3ef4f !important;
 }
 
 .breakdown-chip,
