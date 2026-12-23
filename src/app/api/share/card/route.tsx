@@ -114,7 +114,7 @@ export async function GET(request: NextRequest) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(155deg, #1F06AC 0%, #0F42C0 55%, #081848 100%)",
+          background: "linear-gradient(155deg, #000000 0%, #141414 55%, #000000 100%)",
           color: "#FFFFFF",
           padding: `${padY}px ${padX}px`,
           fontFamily: "sans-serif",
@@ -129,7 +129,7 @@ export async function GET(request: NextRequest) {
             left: 0,
             right: 0,
             height: 12,
-            background: "#E3EF4F",
+            background: "#f1920c",
             display: "flex",
           }}
         />
@@ -154,7 +154,7 @@ export async function GET(request: NextRequest) {
                 letterSpacing: "0.06em",
               }}
             >
-              <span style={{ color: "#E3EF4F" }}>BONGO</span>
+              <span style={{ color: "#f1920c" }}>BONGO</span>
               <span>CHARTS</span>
             </div>
             <div
@@ -173,8 +173,8 @@ export async function GET(request: NextRequest) {
             style={{
               display: "flex",
               alignItems: "center",
-              background: "#E3EF4F",
-              color: "#1F06AC",
+              background: "#f1920c",
+              color: "#000000",
               padding: isOg ? "10px 20px" : "12px 26px",
               fontSize: isOg ? 18 : 22,
               fontWeight: 900,
@@ -207,7 +207,7 @@ export async function GET(request: NextRequest) {
                 height: artworkSize,
                 flexShrink: 0,
                 background: "#16047D",
-                border: "4px solid rgba(227, 239, 79, 0.7)",
+                border: "4px solid rgba(241, 146, 12, 0.7)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -224,7 +224,7 @@ export async function GET(request: NextRequest) {
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               ) : (
-                <div style={{ display: "flex", fontSize: 110, fontWeight: 900, color: "#E3EF4F" }}>
+                <div style={{ display: "flex", fontSize: 110, fontWeight: 900, color: "#f1920c" }}>
                   {getInitials(title)}
                 </div>
               )}
@@ -235,8 +235,8 @@ export async function GET(request: NextRequest) {
                     position: "absolute",
                     top: 0,
                     left: 0,
-                    background: "#E3EF4F",
-                    color: "#1F06AC",
+                    background: "#f1920c",
+                    color: "#000000",
                     padding: "8px 18px",
                     fontSize: 36,
                     fontWeight: 900,
@@ -261,7 +261,7 @@ export async function GET(request: NextRequest) {
                 style={{
                   fontSize: 22,
                   fontWeight: 700,
-                  color: "#E3EF4F",
+                  color: "#f1920c",
                   textTransform: "uppercase",
                   letterSpacing: "0.04em",
                 }}
@@ -325,7 +325,7 @@ export async function GET(request: NextRequest) {
                       <span style={{ fontSize: 13, color: "rgba(255,255,255,0.72)", fontWeight: 700 }}>
                         {s.label}
                       </span>
-                      <span style={{ fontSize: 26, fontWeight: 900, color: "#E3EF4F", marginTop: 2 }}>
+                      <span style={{ fontSize: 26, fontWeight: 900, color: "#f1920c", marginTop: 2 }}>
                         {s.value}
                       </span>
                     </div>
@@ -354,7 +354,7 @@ export async function GET(request: NextRequest) {
                 width: artworkSize,
                 height: artworkSize,
                 background: "#16047D",
-                border: "5px solid rgba(227, 239, 79, 0.75)",
+                border: "5px solid rgba(241, 146, 12, 0.75)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -371,7 +371,7 @@ export async function GET(request: NextRequest) {
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               ) : (
-                <div style={{ display: "flex", fontSize: 150, fontWeight: 900, color: "#E3EF4F" }}>
+                <div style={{ display: "flex", fontSize: 150, fontWeight: 900, color: "#f1920c" }}>
                   {getInitials(title)}
                 </div>
               )}
@@ -382,8 +382,8 @@ export async function GET(request: NextRequest) {
                     position: "absolute",
                     top: 0,
                     left: 0,
-                    background: "#E3EF4F",
-                    color: "#1F06AC",
+                    background: "#f1920c",
+                    color: "#000000",
                     padding: "12px 24px",
                     fontSize: isStory ? 54 : 46,
                     fontWeight: 900,
@@ -409,7 +409,7 @@ export async function GET(request: NextRequest) {
                 style={{
                   fontSize: isStory ? 30 : 24,
                   fontWeight: 800,
-                  color: "#E3EF4F",
+                  color: "#f1920c",
                   textTransform: "uppercase",
                   letterSpacing: "0.05em",
                 }}
@@ -501,7 +501,7 @@ export async function GET(request: NextRequest) {
                       style={{
                         fontSize: isStory ? 38 : 32,
                         fontWeight: 900,
-                        color: "#E3EF4F",
+                        color: "#f1920c",
                         marginTop: 4,
                       }}
                     >
@@ -529,7 +529,7 @@ export async function GET(request: NextRequest) {
           }}
         >
           <span>TANZANIA&apos;S OFFICIAL MUSIC CHARTS</span>
-          <span style={{ color: "#E3EF4F" }}>bongo-chart.com</span>
+          <span style={{ color: "#f1920c" }}>bongo-chart.com</span>
         </div>
       </div>
     ),

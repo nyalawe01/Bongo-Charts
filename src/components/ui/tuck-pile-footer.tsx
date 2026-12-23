@@ -169,43 +169,43 @@ const CSS =
   ".tpf-card.is-settling{z-index:20}" +
   ".tpf-face{position:absolute;inset:0;display:block;padding:calc(var(--cw) * .03);background:#f3f1ec;border-radius:0;" +
   "box-shadow:0 1px 0 rgba(255,255,255,.08),0 10px 26px -8px rgba(0,0,0,.65);transition:box-shadow .6s ease}" +
-  ".tpf-card.is-up .tpf-face{box-shadow:0 2px 0 rgba(227,239,79,.35),0 26px 48px -12px rgba(0,0,0,.8)}" +
-  ".tpf-card:focus-visible .tpf-face{outline:2px solid #e3ef4f;outline-offset:4px}" +
-  ".tpf-img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;background:#0f42c0;user-select:none;-webkit-user-drag:none}" +
-  ".tpf-note .tpf-face{background:#120566;padding:0;box-shadow:inset 0 0 0 1px rgba(227,239,79,.28),0 10px 26px -8px rgba(0,0,0,.7)}" +
+  ".tpf-card.is-up .tpf-face{box-shadow:0 2px 0 rgba(241, 146, 12,.35),0 26px 48px -12px rgba(0,0,0,.8)}" +
+  ".tpf-card:focus-visible .tpf-face{outline:2px solid #f1920c;outline-offset:4px}" +
+  ".tpf-img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;background:#f1920c;user-select:none;-webkit-user-drag:none}" +
+  ".tpf-note .tpf-face{background:#0d0d0d;padding:0;box-shadow:inset 0 0 0 1px rgba(241, 146, 12,.28),0 10px 26px -8px rgba(0,0,0,.7)}" +
   ".tpf-holes{position:absolute;left:8%;right:8%;top:calc(var(--cw) * .05);display:flex;justify-content:space-between}" +
   ".tpf-holes i{display:block;width:calc(var(--cw) * .032);height:calc(var(--cw) * .032);border-radius:50%;background:#0a033b;box-shadow:inset 0 1px 1px rgba(0,0,0,.8)}" +
   ".tpf-hand{position:absolute;left:8%;right:5%;top:calc(var(--cw) * .2);margin:0;transform:rotate(3deg);transform-origin:0 0;" +
-  "font-family:'Gochi Hand','Comic Sans MS',cursive;font-size:calc(var(--cw) * .056);line-height:1.75;color:#e3ef4f;text-align:left}" +
+  "font-family:'Gochi Hand','Comic Sans MS',cursive;font-size:calc(var(--cw) * .056);line-height:1.75;color:#f1920c;text-align:left}" +
   ".tpf-hand span{display:block;white-space:nowrap}" +
-  ".tpf-sketch .tpf-face svg{display:block;width:100%;height:100%;max-width:none;background:#0f42c0}" +
+  ".tpf-sketch .tpf-face svg{display:block;width:100%;height:100%;max-width:none;background:#f1920c}" +
   ".tpf-sticker{position:absolute;z-index:31;left:calc(var(--cx) * 100% - var(--cw) * .42);width:calc(var(--cw) * .62);height:calc(var(--cw) * .62);" +
   "bottom:calc(var(--cw) * -.72);display:block;transform:translate(0,0) rotate(-14deg);transition:transform .55s cubic-bezier(.3,1.35,.5,1);" +
   "--cx:var(--wcx);outline:none;-webkit-tap-highlight-color:transparent}" +
   ".tpf-sticker.is-up{transform:translate(0,calc(var(--cw) * -.84)) rotate(-6deg);transition-delay:.12s}" +
   ".tpf-sticker.is-up:hover{transform:translate(0,calc(var(--cw) * -.92)) rotate(4deg);transition-delay:0s}" +
   ".tpf-sticker svg{display:block;width:100%;height:100%;max-width:none;overflow:visible;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}" +
-  ".tpf-sticker:focus-visible svg{outline:2px solid #e3ef4f;outline-offset:4px}" +
+  ".tpf-sticker:focus-visible svg{outline:2px solid #f1920c;outline-offset:4px}" +
   ".tpf-bottom{position:relative;z-index:2;display:grid;grid-template-columns:calc(46% - 32px) repeat(3,minmax(0,1fr));column-gap:20px;" +
-  "padding:56px 32px 40px;background:#1f06ac;border-top:3px solid #e3ef4f}" +
+  "padding:56px 32px 40px;background:#000000;border-top:3px solid #f1920c}" +
   ".tpf-brand{grid-column:1;grid-row:1;display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:100%}" +
   ".tpf-mark{display:inline-flex;color:#ffffff;outline:none;text-decoration:none}" +
-  ".tpf-mark:focus-visible{outline:2px solid #e3ef4f;outline-offset:4px}" +
+  ".tpf-mark:focus-visible{outline:2px solid #f1920c;outline-offset:4px}" +
   ".tpf-tag{margin:0;font-weight:700;font-size:clamp(18px,1.86cqw,24px);line-height:1.22;letter-spacing:-0.015em;color:#ffffff}" +
-  ".tpf-tag span{display:block}.tpf-tag span:last-child{color:#e3ef4f}" +
+  ".tpf-tag span{display:block}.tpf-tag span:last-child{color:#f1920c}" +
   ".tpf-col{min-width:0}" +
-  ".tpf-ct{margin:0 0 14px;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#e3ef4f}" +
+  ".tpf-ct{margin:0 0 14px;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#f1920c}" +
   ".tpf-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}" +
   ".tpf-a{position:relative;display:inline-flex;align-items:center;gap:7px;padding:2px 0;font-size:14.5px;line-height:18px;color:#ffffff;text-decoration:none;" +
   "outline:none;transition:color .25s ease}" +
-  ".tpf-a:hover{color:#e3ef4f}" +
+  ".tpf-a:hover{color:#f1920c}" +
   ".tpf-a>b{font-weight:inherit;position:relative}" +
   ".tpf-a>b::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:100% 50%;" +
   "transition:transform .45s cubic-bezier(.22,.8,.24,1)}" +
   ".tpf-a:hover>b::after,.tpf-a:focus-visible>b::after{transform:scaleX(1);transform-origin:0 50%}" +
-  ".tpf-a:focus-visible{outline:2px solid #e3ef4f;outline-offset:3px}" +
-  ".tpf-a[aria-current]{color:#5882e8}.tpf-a[aria-current]>b::after{transform:scaleX(1);opacity:.6}" +
-  ".tpf-badge{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 5px;border-radius:8px;background:#e3ef4f;color:#1f06ac;font-size:10px;line-height:1;font-weight:800}" +
+  ".tpf-a:focus-visible{outline:2px solid #f1920c;outline-offset:3px}" +
+  ".tpf-a[aria-current]{color:#f1920c}.tpf-a[aria-current]>b::after{transform:scaleX(1);opacity:.6}" +
+  ".tpf-badge{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 5px;border-radius:8px;background:#f1920c;color:#000000;font-size:10px;line-height:1;font-weight:800}" +
   ".tpf-copy,.tpf-bottom{transition:opacity .7s ease,transform .7s cubic-bezier(.22,.8,.24,1)}" +
   ".tpf-root:not(.is-in) .tpf-copy,.tpf-root:not(.is-in) .tpf-bottom .tpf-col,.tpf-root:not(.is-in) .tpf-brand{opacity:0;transform:translateY(14px)}" +
   ".tpf-bottom .tpf-col,.tpf-brand{transition:opacity .7s ease,transform .7s cubic-bezier(.22,.8,.24,1);transition-delay:calc(var(--i) * 80ms + 250ms)}" +
@@ -232,9 +232,9 @@ function Sketch() {
         <path d="M128 58 L164 57 L165 116 L130 117 Z M130 117 L164 58" />
         <path d="M100 140 C98 162 102 178 98 196 M90 186 L98 198 L107 187" />
       </g>
-      <ellipse cx="62" cy="236" rx="44" ry="24" fill="none" stroke="#e3ef4f" strokeWidth="2.2" transform="rotate(-6 62 236)" />
+      <ellipse cx="62" cy="236" rx="44" ry="24" fill="none" stroke="#f1920c" strokeWidth="2.2" transform="rotate(-6 62 236)" />
       <g fontFamily="'Gochi Hand','Comic Sans MS',cursive" fill="#ffffff">
-        <text x="36" y="242" fontSize="16" transform="rotate(-6 62 236)" fill="#e3ef4f">Top 50</text>
+        <text x="36" y="242" fontSize="16" transform="rotate(-6 62 236)" fill="#f1920c">Top 50</text>
         <text x="110" y="162" fontSize="13" opacity=".85">weekly</text>
         <text x="26" y="292" fontSize="18" transform="rotate(-3 26 292)">bongo charts →</text>
       </g>
@@ -252,18 +252,18 @@ function Sticker() {
         <path d="M14 84 L64 70 L74 108 L24 122 Z" />
         <path d="M64 32 C58 24 68 18 62 8 M84 32 C78 24 88 18 82 8" fill="none" />
       </g>
-      <g stroke="#1f06ac" strokeWidth="3.4" strokeLinejoin="round" strokeLinecap="round">
-        <path d={cup} fill="#e3ef4f" />
+      <g stroke="#000000" strokeWidth="3.4" strokeLinejoin="round" strokeLinecap="round">
+        <path d={cup} fill="#f1920c" />
         <path d="M40 46 C56 52 88 52 104 46" fill="none" />
         <path d="M104 62 C122 60 124 92 101 96" fill="none" />
-        <circle cx="64" cy="70" r="3.6" fill="#1f06ac" />
-        <circle cx="86" cy="70" r="3.6" fill="#1f06ac" />
+        <circle cx="64" cy="70" r="3.6" fill="#000000" />
+        <circle cx="86" cy="70" r="3.6" fill="#000000" />
         <path d="M66 84 C72 92 80 92 86 84" fill="none" />
         <path d="M64 32 C58 24 68 18 62 8 M84 32 C78 24 88 18 82 8" fill="none" strokeWidth="2.6" />
         <path d="M14 84 L64 70 L74 108 L24 122 Z" fill="#fff" />
         <path d="M14 84 L46 100 L64 70" fill="none" />
       </g>
-      <circle cx="58" cy="90" r="4.6" fill="#0f42c0" />
+      <circle cx="58" cy="90" r="4.6" fill="#f1920c" />
     </svg>
   )
 }
@@ -392,7 +392,7 @@ export default function TuckPileFooter({
       className={rootCls}
       style={{
         minHeight: height,
-        background: "linear-gradient(180deg, #0f42c0 0%, #1f06ac 100%)",
+        background: "linear-gradient(180deg, #0d0d0d 0%, #000000 100%)",
         color: "#ffffff",
         ...style,
       }}

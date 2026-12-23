@@ -101,36 +101,90 @@ export function OfficialChartList({
     );
   };
 
+  const splitChartTitle = (raw: string): [string, string] => {
+    const topMatch = raw.match(/^(.*?)\s+(Top\s+\d+.*)$/i);
+    if (topMatch) return [topMatch[1].trim(), topMatch[2].trim()];
+    const dashMatch = raw.match(/^(.*?)\s*[–—-]\s*(.+)$/);
+    if (dashMatch) return [dashMatch[1].trim(), dashMatch[2].trim()];
+    const words = raw.trim().split(/\s+/);
+    if (words.length >= 3) {
+      return [words.slice(0, -2).join(" "), words.slice(-2).join(" ")];
+    }
+    return [raw, ""];
+  };
+
+  const [titleLine1, titleLine2] = splitChartTitle(title);
+
   return (
     <section
-      className={`oc-chart-section ${viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"}`}
+      className={`oc-chart-section tt-single-chart-page ${viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"}`}
     >
-      {/* Chart Editorial Intro */}
-      <div className="oc-chart-intro">
-        <h1 className="oc-chart-intro-title">{title}</h1>
-        <p className="oc-chart-intro-date">{dateLabel}</p>
-        {description && <p className="oc-chart-intro-desc">{description}</p>}
-      </div>
+      {/* TurnTable-Style Centered Two-Line Header + Date Bar */}
+      <div className="tt-page-header">
+        <h1 className="tt-page-heading">
+          <span className="tt-heading-white">{titleLine1}</span>
+          {titleLine2 && (
+            <span className="tt-heading-accent">{titleLine2}</span>
+          )}
+        </h1>
 
-      {/* Sticky Cobalt Header Bar */}
-      <div className="oc-sticky-header">
-        <div className="oc-title-bar">
-          <img
-            src="/images/bongo-charts-logo-white.png"
-            alt="Bongo Charts"
-            className="oc-title-logo"
-          />
-          <h2 className="oc-title-text">
-            <span>{title}</span>
-            {subtitle && <span className="oc-title-sub">{subtitle}</span>}
-          </h2>
+        <div className="tt-date-wrapper">
+          <button
+            type="button"
+            className="tt-arrow-btn tt-arrow-left"
+            aria-label="Previous edition"
+            disabled
+          >
+            <svg width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+              <rect width="38" height="38" rx="19" fill="#333333" />
+              <path
+                d="m21.5 24-5-5 5-5"
+                stroke="#ffffff"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+
+          <div className="tt-date-container">
+            <svg
+              className="tt-calendar-icon"
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z" />
+            </svg>
+            <p className="tt-date-text">{dateLabel}</p>
+          </div>
+
+          <button
+            type="button"
+            className="tt-arrow-btn tt-arrow-right"
+            aria-label="Next edition"
+            disabled
+          >
+            <svg width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+              <rect width="38" height="38" rx="19" fill="#333333" />
+              <path
+                d="m16.5 24 5-5-5-5"
+                stroke="#ffffff"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
         </div>
-      </div>
 
-      {/* Toolbar: Date + Share Chart + List/Cards Switcher */}
-      <div className="oc-toolbar">
-        <div className="oc-toolbar-date">{dateLabel}</div>
-        <div className="oc-toolbar-actions">
+        {(description || subtitle) && (
+          <p className="tt-page-subtitle">{description || subtitle}</p>
+        )}
+
+        <div className="tt-header-actions">
           {entries.length > 0 && (
             <ShareButton
               variant="toolbar"

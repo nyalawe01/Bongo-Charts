@@ -73,7 +73,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           <Link
             href={slide.href}
             className="btn-primary"
-            style={{ background: "#E3EF4F", color: "#1F06AC" }}
+            style={{ background: "#f1920c", color: "#000000" }}
           >
             {slide.ctaLabel}
           </Link>

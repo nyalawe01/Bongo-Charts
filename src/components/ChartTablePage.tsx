@@ -172,6 +172,30 @@ export function ChartTablePage({
       ? `Monthly · ${edition.period_key}`
       : `Week of ${formatChartDate(edition.publication_date)}`;
 
+  const splitChartTitle = (raw: string): [string, string] => {
+    const topMatch = raw.match(/^(.*?)\s+(Top\s+\d+.*)$/i);
+    if (topMatch) return [topMatch[1].trim(), topMatch[2].trim()];
+    const dashMatch = raw.match(/^(.*?)\s*[–—-]\s*(.+)$/);
+    if (dashMatch) return [dashMatch[1].trim(), dashMatch[2].trim()];
+    const words = raw.trim().split(/\s+/);
+    if (words.length >= 3) {
+      return [words.slice(0, -2).join(" "), words.slice(-2).join(" ")];
+    }
+    return [raw, ""];
+  };
+
+  const [titleLine1, titleLine2] = splitChartTitle(title);
+
+  const currentEditionIdx = availableEditions.findIndex(
+    (e) => e.period_key === edition.period_key
+  );
+  const olderEdition =
+    currentEditionIdx >= 0 && currentEditionIdx + 1 < availableEditions.length
+      ? availableEditions[currentEditionIdx + 1]
+      : null;
+  const newerEdition =
+    currentEditionIdx > 0 ? availableEditions[currentEditionIdx - 1] : null;
+
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
@@ -180,81 +204,129 @@ export function ChartTablePage({
         <div className="oc-two-col">
           <div className="oc-main-col">
             <section
-              className={`oc-chart-section ${
+              className={`oc-chart-section tt-single-chart-page ${
                 viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"
               }`}
             >
-              {/* Chart Editorial Intro */}
-              <div className="oc-chart-intro">
-                <h1 className="oc-chart-intro-title">{title}</h1>
-                <p className="oc-chart-intro-date">{dateLabel}</p>
-                <p className="oc-chart-intro-desc">
+              {/* TurnTable-Style Centered Two-Line Header + Date Navigation */}
+              <div className="tt-page-header">
+                <h1 className="tt-page-heading">
+                  <span className="tt-heading-white">{titleLine1}</span>
+                  {titleLine2 && (
+                    <span className="tt-heading-accent">{titleLine2}</span>
+                  )}
+                </h1>
+                <div className="tt-date-wrapper">
+                  <button
+                    type="button"
+                    className="tt-arrow-btn tt-arrow-left"
+                    aria-label="Previous edition"
+                    disabled={!olderEdition}
+                    onClick={() => {
+                      if (olderEdition) {
+                        router.push(buildUrl({ edition: olderEdition.period_key }));
+                      }
+                    }}
+                  >
+                    <svg width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+                      <rect width="38" height="38" rx="19" fill="#333333" />
+                      <path
+                        d="m21.5 24-5-5 5-5"
+                        stroke="#ffffff"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+
+                  <div className="tt-date-container">
+                    <svg
+                      className="tt-calendar-icon"
+                      viewBox="0 0 24 24"
+                      width="20"
+                      height="20"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z" />
+                    </svg>
+                    <p className="tt-date-text">{dateLabel}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="tt-arrow-btn tt-arrow-right"
+                    aria-label="Next edition"
+                    disabled={!newerEdition}
+                    onClick={() => {
+                      if (newerEdition) {
+                        router.push(buildUrl({ edition: newerEdition.period_key }));
+                      }
+                    }}
+                  >
+                    <svg width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+                      <rect width="38" height="38" rx="19" fill="#333333" />
+                      <path
+                        d="m16.5 24 5-5-5-5"
+                        stroke="#ffffff"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                <p className="tt-page-subtitle">
                   {subtitle ||
                     `The ${title} reflects Tanzania's biggest ${category} based on verified audio and video streams across official digital streaming platforms, compiled by Bongo Charts.`}
                 </p>
-              </div>
 
-              {/* Sticky Cobalt Header Bar */}
-              <div className="oc-sticky-header">
-                <div className="oc-title-bar">
-                  <img
-                    src="/images/bongo-charts-logo-white.png"
-                    alt="Bongo Charts"
-                    className="oc-title-logo"
-                  />
-                  <h2 className="oc-title-text">
-                    <span>{title}</span>
-                  </h2>
+                <div className="tt-header-actions">
+                  {entries.length > 0 && (
+                    <ShareButton
+                      variant="toolbar"
+                      label="Share Chart"
+                      payload={{
+                        type: "chart",
+                        title,
+                        artworkUrl: entries[0]?.artwork_url ?? null,
+                        chartName: title,
+                        platform: dsp?.name || "All Platforms · Tanzania",
+                        periodLabel: dateLabel,
+                        topHighlights: entries.slice(0, 3).map((e) => ({
+                          rank: e.rank,
+                          title: e.display_title,
+                          artist: category === "artists" ? undefined : e.display_artist,
+                        })),
+                        canonicalUrl: buildUrl({}),
+                      }}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    className="oc-view-switcher"
+                    onClick={() => setViewMode(viewMode === "list" ? "cards" : "list")}
+                  >
+                    {viewMode === "list" ? (
+                      <>
+                        <svg viewBox="0 0 512 512" aria-hidden="true">
+                          <path d="M464 224c0-8.8-7.2-16-16-16H64c-8.8 0-16 7.2-16 16v224c0 8.8 7.2 16 16 16h384c8.8 0 16-7.2 16-16V224zm-16-64c35.3 0 64 28.7 64 64v224c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V224c0-35.3 28.7-64 64-64h384zm-8-80c13.3 0 24 10.7 24 24s-10.7 24-24 24H72c-13.3 0-24-10.7-24-24s10.7-24 24-24h368zM392 0c13.3 0 24 10.7 24 24s-10.7 24-24 24H120c-13.3 0-24-10.7-24-24S106.7 0 120 0h272z" />
+                        </svg>
+                        <span>view as cards</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg viewBox="0 0 512 512" aria-hidden="true">
+                          <path d="M40 48C26.7 48 16 58.7 16 72v48c0 13.3 10.7 24 24 24h48c13.3 0 24-10.7 24-24V72c0-13.3-10.7-24-24-24H40zm152 16c-17.7 0-32 14.3-32 32s14.3 32 32 32h288c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32h288c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32h288c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zM16 232v48c0 13.3 10.7 24 24 24h48c13.3 0 24-10.7 24-24v-48c0-13.3-10.7-24-24-24H40c-13.3 0-24 10.7-24 24zm24 136c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24h48c13.3 0 24-10.7 24-24v-48c0-13.3-10.7-24-24-24H40z" />
+                        </svg>
+                        <span>view as list</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
-
-          {/* Toolbar: Date, Share Chart & List/Cards View Switcher */}
-          <div className="oc-toolbar">
-            <div className="oc-toolbar-date">{dateLabel}</div>
-            <div className="oc-toolbar-actions">
-              {entries.length > 0 && (
-                <ShareButton
-                  variant="toolbar"
-                  label="Share Chart"
-                  payload={{
-                    type: "chart",
-                    title,
-                    artworkUrl: entries[0]?.artwork_url ?? null,
-                    chartName: title,
-                    platform: dsp?.name || "All Platforms · Tanzania",
-                    periodLabel: dateLabel,
-                    topHighlights: entries.slice(0, 3).map((e) => ({
-                      rank: e.rank,
-                      title: e.display_title,
-                      artist: category === "artists" ? undefined : e.display_artist,
-                    })),
-                    canonicalUrl: buildUrl({}),
-                  }}
-                />
-              )}
-              <button
-                type="button"
-                className="oc-view-switcher"
-                onClick={() => setViewMode(viewMode === "list" ? "cards" : "list")}
-              >
-                {viewMode === "list" ? (
-                  <>
-                    <svg viewBox="0 0 512 512" aria-hidden="true">
-                      <path d="M464 224c0-8.8-7.2-16-16-16H64c-8.8 0-16 7.2-16 16v224c0 8.8 7.2 16 16 16h384c8.8 0 16-7.2 16-16V224zm-16-64c35.3 0 64 28.7 64 64v224c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V224c0-35.3 28.7-64 64-64h384zm-8-80c13.3 0 24 10.7 24 24s-10.7 24-24 24H72c-13.3 0-24-10.7-24-24s10.7-24 24-24h368zM392 0c13.3 0 24 10.7 24 24s-10.7 24-24 24H120c-13.3 0-24-10.7-24-24S106.7 0 120 0h272z" />
-                    </svg>
-                    <span>view as cards</span>
-                  </>
-                ) : (
-                  <>
-                    <svg viewBox="0 0 512 512" aria-hidden="true">
-                      <path d="M40 48C26.7 48 16 58.7 16 72v48c0 13.3 10.7 24 24 24h48c13.3 0 24-10.7 24-24V72c0-13.3-10.7-24-24-24H40zm152 16c-17.7 0-32 14.3-32 32s14.3 32 32 32h288c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32h288c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32h288c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zM16 232v48c0 13.3 10.7 24 24 24h48c13.3 0 24-10.7 24-24v-48c0-13.3-10.7-24-24-24H40c-13.3 0-24 10.7-24 24zm24 136c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24h48c13.3 0 24-10.7 24-24v-48c0-13.3-10.7-24-24-24H40z" />
-                    </svg>
-                    <span>view as list</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
 
           {filteredEntries.length === 0 ? (
             <div className="panel" style={{ padding: 36, textAlign: "center" }}>

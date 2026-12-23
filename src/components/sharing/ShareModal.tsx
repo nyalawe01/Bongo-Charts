@@ -356,8 +356,8 @@ export function ShareModal({ payload, onClose }: ShareModalProps) {
                 disabled={busyAction !== null}
                 onClick={() => handleNativeShare(format)}
               >
-                <span className="yt-share-circle" style={{ background: "#0F42C0" }}>
-                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#E3EF4F" strokeWidth="2.2" aria-hidden="true">
+                <span className="yt-share-circle" style={{ background: "#f1920c" }}>
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#000000" strokeWidth="2.2" aria-hidden="true">
                     <circle cx="18" cy="5" r="3" />
                     <circle cx="6" cy="12" r="3" />
                     <circle cx="18" cy="19" r="3" />

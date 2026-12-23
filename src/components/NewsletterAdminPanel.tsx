@@ -107,7 +107,7 @@ export function NewsletterAdminPanel() {
           )}
         </div>
         {statusMsg && (
-          <p style={{ margin: 0, fontSize: "0.86rem", fontWeight: 600, color: "#0F42C0" }}>
+          <p style={{ margin: 0, fontSize: "0.86rem", fontWeight: 600, color: "#f1920c" }}>
             {statusMsg}
           </p>
         )}
