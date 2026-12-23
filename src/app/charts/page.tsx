@@ -15,32 +15,41 @@ import type { AllTimeCategory, AllTimePlatform } from "@/lib/all-time-streams";
 
 export const revalidate = 300;
 
-interface ChartDirectoryTile {
+interface ChartTopper {
   title: string;
-  subtitle?: string;
+  subtitle: string;
+  imageUrl: string | null;
+}
+
+interface ChartDirectoryCard {
+  title: string;
+  description: string;
   href: string;
-  covers: (string | null)[];
+  topper: ChartTopper | null;
+  variant: "dark" | "elevated" | "amber";
 }
 
 interface ChartDirectorySection {
   id: string;
   heading: string;
-  tiles: ChartDirectoryTile[];
+  cards: ChartDirectoryCard[];
 }
 
-function padCovers(urls: (string | null | undefined)[]): (string | null)[] {
-  const clean = urls.filter((u): u is string => Boolean(u && u.trim())).slice(0, 4);
-  while (clean.length < 4) clean.push(null as unknown as string);
-  return clean;
+function formatMetric(n: number | null | undefined, unit: string): string {
+  if (n == null || !Number.isFinite(n) || n <= 0) return "";
+  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B ${unit}`;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M ${unit}`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K ${unit}`;
+  return `${n.toLocaleString()} ${unit}`;
 }
 
-function getDspCovers(
+function getDspTopper(
   mode: "all-dsp" | "individual-dsp",
   category: "songs" | "albums" | "artists",
   period: "daily" | "weekly",
   avatarMap: Map<string, string>,
   dspSlug?: string
-): (string | null)[] {
+): ChartTopper | null {
   try {
     const chartSlug =
       mode === "all-dsp" ? `all_dsp_${category}` : `${dspSlug}_${category}`;
@@ -49,55 +58,108 @@ function getDspCovers(
       periodType: period,
       scope: "tanzanian",
     });
-    return padCovers(
-      snap.entries.slice(0, 4).map((e) =>
-        category === "artists"
-          ? resolveArtistAvatar(e.display_title, e.artwork_url, avatarMap)
-          : e.artwork_url
-      )
-    );
+    const first = snap.entries[0];
+    if (!first) return null;
+    const imageUrl =
+      category === "artists"
+        ? resolveArtistAvatar(first.display_title, first.artwork_url, avatarMap)
+        : first.artwork_url;
+    const subtitle =
+      category === "artists"
+        ? `${first.total_points.toFixed(1)} pts`
+        : first.display_artist || "Tanzania #1";
+    return {
+      title: first.display_title,
+      subtitle,
+      imageUrl: imageUrl || null,
+    };
   } catch {
-    return [null, null, null, null];
+    return null;
   }
 }
 
-function getYouTubeCovers(
+function getYouTubeTopper(
   sourceKey: YouTubeSourceKey,
   avatarMap: Map<string, string>
-): (string | null)[] {
+): ChartTopper | null {
   try {
     const chart = getPublishedYouTubeChart(sourceKey);
-    if (!chart) return [null, null, null, null];
+    const first = chart?.entries[0];
+    if (!chart || !first) return null;
     const isArtists = chart.source.chartType === "artists";
-    return padCovers(
-      chart.entries.slice(0, 4).map((e) =>
-        isArtists
-          ? resolveArtistAvatar(e.title, e.thumbnailUrl, avatarMap)
-          : e.thumbnailUrl
-      )
-    );
+    const imageUrl = isArtists
+      ? resolveArtistAvatar(first.title, first.thumbnailUrl, avatarMap)
+      : first.thumbnailUrl;
+    const subtitle = isArtists
+      ? formatMetric(first.views, "views") || "YouTube #1"
+      : first.artist || formatMetric(first.views, "views") || "YouTube #1";
+    return {
+      title: first.title,
+      subtitle,
+      imageUrl: imageUrl || null,
+    };
   } catch {
-    return [null, null, null, null];
+    return null;
   }
 }
 
-async function getAllTimeCovers(
+async function getAllTimeTopper(
   platform: AllTimePlatform,
   category: AllTimeCategory,
   avatarMap: Map<string, string>
-): Promise<(string | null)[]> {
+): Promise<ChartTopper | null> {
   try {
     const chart = await getAllTimeChartAsync(platform, category);
-    return padCovers(
-      chart.entries.slice(0, 4).map((e) =>
-        category === "artists"
-          ? resolveArtistAvatar(e.title, e.artworkUrl, avatarMap)
-          : e.artworkUrl
-      )
-    );
+    const first = chart.entries[0];
+    if (!first) return null;
+    const imageUrl =
+      category === "artists"
+        ? resolveArtistAvatar(first.title, first.artworkUrl, avatarMap)
+        : first.artworkUrl;
+    const unit = platform === "youtube" ? "views" : "streams";
+    const subtitle =
+      category === "artists"
+        ? formatMetric(first.totalStreams, unit) || "All-Time #1"
+        : first.artist || formatMetric(first.totalStreams, unit) || "All-Time #1";
+    return {
+      title: first.title,
+      subtitle,
+      imageUrl: imageUrl || null,
+    };
   } catch {
-    return [null, null, null, null];
+    return null;
   }
+}
+
+function ChartArrowIcon() {
+  return (
+    <div className="tt-card-arrow" aria-hidden="true">
+      <svg
+        width="1em"
+        height="1em"
+        viewBox="0 0 110 110"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="tt-arrow-svg"
+      >
+        <rect
+          x="1.25"
+          y="1.25"
+          width="107.5"
+          height="107.5"
+          rx="25.75"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        />
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M43.573 42.474a2.72 2.72 0 0 1 .802-1.85 2.719 2.719 0 0 1 1.849-.802l21.974-.526a2.469 2.469 0 0 1 1.813.715 2.47 2.47 0 0 1 .714 1.812L70.2 63.797a2.723 2.723 0 0 1-.817 1.821 2.718 2.718 0 0 1-1.833.786 2.47 2.47 0 0 1-1.798-.699 2.466 2.466 0 0 1-.73-1.783l.376-15.723-21.724 21.724a2.72 2.72 0 0 1-1.85.802 2.469 2.469 0 0 1-1.812-.714 2.47 2.47 0 0 1-.715-1.813 2.719 2.719 0 0 1 .802-1.85l21.724-21.724-15.722.377a2.469 2.469 0 0 1-1.813-.715 2.469 2.469 0 0 1-.714-1.812Z"
+          fill="currentColor"
+        />
+      </svg>
+    </div>
+  );
 }
 
 export default async function ChartsDirectoryPage() {
@@ -113,175 +175,211 @@ export default async function ChartsDirectoryPage() {
     atAmSongs,
     atAmArtists,
   ] = await Promise.all([
-    getAllTimeCovers("all_dsp", "songs", avatarMap),
-    getAllTimeCovers("all_dsp", "albums", avatarMap),
-    getAllTimeCovers("all_dsp", "artists", avatarMap),
-    getAllTimeCovers("youtube", "songs", avatarMap),
-    getAllTimeCovers("youtube", "artists", avatarMap),
-    getAllTimeCovers("audiomack", "songs", avatarMap),
-    getAllTimeCovers("audiomack", "artists", avatarMap),
+    getAllTimeTopper("all_dsp", "songs", avatarMap),
+    getAllTimeTopper("all_dsp", "albums", avatarMap),
+    getAllTimeTopper("all_dsp", "artists", avatarMap),
+    getAllTimeTopper("youtube", "songs", avatarMap),
+    getAllTimeTopper("youtube", "artists", avatarMap),
+    getAllTimeTopper("audiomack", "songs", avatarMap),
+    getAllTimeTopper("audiomack", "artists", avatarMap),
   ]);
 
   const sections: ChartDirectorySection[] = [
     {
       id: "official-bongo-charts",
       heading: "Official Bongo Charts",
-      tiles: [
+      cards: [
         {
-          title: "Top 50 Songs",
-          subtitle: "Weekly",
+          title: "Official Bongo Top 50 Songs",
+          description:
+            "Tanzania's flagship weekly standard music chart combining verified streaming across all major digital platforms.",
           href: "/charts/all-dsp/songs?period=weekly",
-          covers: getDspCovers("all-dsp", "songs", "weekly", avatarMap),
+          topper: getDspTopper("all-dsp", "songs", "weekly", avatarMap),
+          variant: "dark",
         },
         {
-          title: "Top 50 Songs",
-          subtitle: "Daily",
-          href: "/charts/all-dsp/songs?period=daily",
-          covers: getDspCovers("all-dsp", "songs", "daily", avatarMap),
-        },
-        {
-          title: "Top 50 Albums / EPs",
-          subtitle: "Weekly",
+          title: "Official Bongo Top 50 Albums",
+          description:
+            "An aggregated weekly albums & EPs chart combining verified streaming performance across major platforms in Tanzania.",
           href: "/charts/all-dsp/albums?period=weekly",
-          covers: getDspCovers("all-dsp", "albums", "weekly", avatarMap),
+          topper: getDspTopper("all-dsp", "albums", "weekly", avatarMap),
+          variant: "elevated",
         },
         {
-          title: "Top 25 Artists",
-          subtitle: "Weekly",
+          title: "Official Top 25 Artists",
+          description:
+            "An aggregated weekly chart ranking the biggest Tanzanian artists across all tracked streaming platforms.",
           href: "/charts/all-dsp/artists?period=weekly",
-          covers: getDspCovers("all-dsp", "artists", "weekly", avatarMap),
-        },
-      ],
-    },
-    {
-      id: "apple-music",
-      heading: "Apple Music Tanzania",
-      tiles: [
-        {
-          title: "Top 50 Songs",
-          subtitle: "Daily",
-          href: "/charts/dsp/apple-music/songs?period=daily",
-          covers: getDspCovers("individual-dsp", "songs", "daily", avatarMap, "apple_music"),
+          topper: getDspTopper("all-dsp", "artists", "weekly", avatarMap),
+          variant: "amber",
         },
         {
-          title: "Top 50 Songs",
-          subtitle: "Weekly",
-          href: "/charts/dsp/apple-music/songs?period=weekly",
-          covers: getDspCovers("individual-dsp", "songs", "weekly", avatarMap, "apple_music"),
-        },
-        {
-          title: "Top 25 Albums / EPs",
-          subtitle: "Daily",
-          href: "/charts/dsp/apple-music/albums?period=daily",
-          covers: getDspCovers("individual-dsp", "albums", "daily", avatarMap, "apple_music"),
-        },
-        {
-          title: "Top 25 Albums / EPs",
-          subtitle: "Weekly",
-          href: "/charts/dsp/apple-music/albums?period=weekly",
-          covers: getDspCovers("individual-dsp", "albums", "weekly", avatarMap, "apple_music"),
-        },
-        {
-          title: "Top 25 Artists",
-          subtitle: "Weekly",
-          href: "/charts/dsp/apple-music/artists?period=weekly",
-          covers: getDspCovers("individual-dsp", "artists", "weekly", avatarMap, "apple_music"),
+          title: "Official Bongo Daily Top 50",
+          description:
+            "Daily snapshot of the fastest-moving Tanzanian songs across combined streaming services.",
+          href: "/charts/all-dsp/songs?period=daily",
+          topper: getDspTopper("all-dsp", "songs", "daily", avatarMap),
+          variant: "dark",
         },
       ],
     },
     {
       id: "youtube",
       heading: "YouTube Tanzania",
-      tiles: [
+      cards: [
         {
-          title: "Top 50 Songs",
-          subtitle: "Weekly",
+          title: "YouTube Top 50 Songs",
+          description:
+            "Weekly ranking of the most-played Tanzanian songs on YouTube across official audio and video streams.",
           href: "/charts/youtube/songs",
-          covers: getYouTubeCovers("youtube_songs_weekly_tz", avatarMap),
+          topper: getYouTubeTopper("youtube_songs_weekly_tz", avatarMap),
+          variant: "elevated",
         },
         {
-          title: "Top 25 Artists",
-          subtitle: "Weekly",
+          title: "YouTube Top 25 Artists",
+          description:
+            "Weekly ranking of the most-viewed Tanzanian recording artists on YouTube.",
           href: "/charts/youtube/artists",
-          covers: getYouTubeCovers("youtube_artists_weekly_tz", avatarMap),
+          topper: getYouTubeTopper("youtube_artists_weekly_tz", avatarMap),
+          variant: "dark",
         },
         {
-          title: "Top 50 Music Videos",
-          subtitle: "Daily",
+          title: "YouTube Daily Music Videos",
+          description:
+            "The top 50 trending and most-watched Tanzanian music videos on YouTube updated daily.",
           href: "/charts/youtube/videos-daily",
-          covers: getYouTubeCovers("youtube_videos_daily_tz", avatarMap),
+          topper: getYouTubeTopper("youtube_videos_daily_tz", avatarMap),
+          variant: "amber",
         },
         {
-          title: "Top 50 Music Videos",
-          subtitle: "Weekly",
+          title: "YouTube Weekly Music Videos",
+          description:
+            "The biggest Tanzanian official music videos on YouTube over the past 7 days.",
           href: "/charts/youtube/videos-weekly",
-          covers: getYouTubeCovers("youtube_videos_weekly_tz", avatarMap),
+          topper: getYouTubeTopper("youtube_videos_weekly_tz", avatarMap),
+          variant: "elevated",
+        },
+      ],
+    },
+    {
+      id: "apple-music",
+      heading: "Apple Music Tanzania",
+      cards: [
+        {
+          title: "Apple Music Top 50 Songs (Daily)",
+          description:
+            "Daily top-performing Tanzanian songs on Apple Music Tanzania.",
+          href: "/charts/dsp/apple-music/songs?period=daily",
+          topper: getDspTopper("individual-dsp", "songs", "daily", avatarMap, "apple_music"),
+          variant: "dark",
+        },
+        {
+          title: "Apple Music Top 50 Songs (Weekly)",
+          description:
+            "Weekly aggregated ranking of the biggest Tanzanian songs on Apple Music.",
+          href: "/charts/dsp/apple-music/songs?period=weekly",
+          topper: getDspTopper("individual-dsp", "songs", "weekly", avatarMap, "apple_music"),
+          variant: "elevated",
+        },
+        {
+          title: "Apple Music Top 25 Albums",
+          description:
+            "The top Tanzanian albums and EPs streaming on Apple Music Tanzania this week.",
+          href: "/charts/dsp/apple-music/albums?period=weekly",
+          topper: getDspTopper("individual-dsp", "albums", "weekly", avatarMap, "apple_music"),
+          variant: "amber",
+        },
+        {
+          title: "Apple Music Top 25 Artists",
+          description:
+            "Weekly ranking of Tanzania's top-performing artists on Apple Music.",
+          href: "/charts/dsp/apple-music/artists?period=weekly",
+          topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "apple_music"),
+          variant: "dark",
         },
       ],
     },
     {
       id: "audiomack",
       heading: "Audiomack Tanzania",
-      tiles: [
+      cards: [
         {
-          title: "Top 50 Songs",
-          subtitle: "Weekly",
+          title: "Audiomack Top 50 Songs",
+          description:
+            "Weekly ranking of the most-streamed Tanzanian songs on Audiomack.",
           href: "/charts/dsp/audiomack/songs?period=weekly",
-          covers: getDspCovers("individual-dsp", "songs", "weekly", avatarMap, "audiomack"),
+          topper: getDspTopper("individual-dsp", "songs", "weekly", avatarMap, "audiomack"),
+          variant: "elevated",
         },
         {
-          title: "Top 25 Artists",
-          subtitle: "Weekly",
+          title: "Audiomack Top 25 Artists",
+          description:
+            "Weekly ranking of the most-streamed Tanzanian artists on Audiomack.",
           href: "/charts/dsp/audiomack/artists?period=weekly",
-          covers: getDspCovers("individual-dsp", "artists", "weekly", avatarMap, "audiomack"),
+          topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "audiomack"),
+          variant: "dark",
         },
       ],
     },
     {
       id: "all-time",
       heading: "All-Time Most Streamed",
-      tiles: [
+      cards: [
         {
-          title: "Bongo All-Time Songs",
-          subtitle: "All-DSP",
-          href: "/charts/all-time/all-dsp/songs",
-          covers: atAllSongs,
-        },
-        {
-          title: "Bongo All-Time Albums",
-          subtitle: "All-DSP",
-          href: "/charts/all-time/all-dsp/albums",
-          covers: atAllAlbums,
-        },
-        {
-          title: "Bongo All-Time Artists",
-          subtitle: "All-DSP",
-          href: "/charts/all-time/all-dsp/artists",
-          covers: atAllArtists,
+          title: "YouTube Most Viewed Artists",
+          description:
+            "All-time lifetime YouTube channel views leaderboard for Tanzanian artists across Bongo Flava, Gospel, and Hip-Hop.",
+          href: "/charts/all-time/youtube/artists",
+          topper: atYtArtists,
+          variant: "amber",
         },
         {
           title: "YouTube Most Viewed Songs",
-          subtitle: "All-Time",
+          description:
+            "The most-watched Tanzanian music videos of all time on YouTube based on verified lifetime views.",
           href: "/charts/all-time/youtube/songs",
-          covers: atYtSongs,
+          topper: atYtSongs,
+          variant: "dark",
         },
         {
-          title: "YouTube Most Viewed Artists",
-          subtitle: "All-Time",
-          href: "/charts/all-time/youtube/artists",
-          covers: atYtArtists,
+          title: "Bongo All-Time Songs",
+          description:
+            "Combined all-time streaming leaderboard for the biggest Tanzanian songs across all platforms.",
+          href: "/charts/all-time/all-dsp/songs",
+          topper: atAllSongs,
+          variant: "elevated",
+        },
+        {
+          title: "Bongo All-Time Artists",
+          description:
+            "Combined all-time lifetime streaming ranking of Tanzania's biggest recording artists.",
+          href: "/charts/all-time/all-dsp/artists",
+          topper: atAllArtists,
+          variant: "dark",
+        },
+        {
+          title: "Bongo All-Time Albums",
+          description:
+            "The highest-streaming Tanzanian albums and EPs of all time across all tracked platforms.",
+          href: "/charts/all-time/all-dsp/albums",
+          topper: atAllAlbums,
+          variant: "elevated",
         },
         {
           title: "Audiomack All-Time Songs",
-          subtitle: "All-Time",
+          description:
+            "The most-streamed Tanzanian songs of all time on Audiomack.",
           href: "/charts/all-time/audiomack/songs",
-          covers: atAmSongs,
+          topper: atAmSongs,
+          variant: "dark",
         },
         {
           title: "Audiomack All-Time Artists",
-          subtitle: "All-Time",
+          description:
+            "The most-streamed Tanzanian artists of all time on Audiomack.",
           href: "/charts/all-time/audiomack/artists",
-          covers: atAmArtists,
+          topper: atAmArtists,
+          variant: "amber",
         },
       ],
     },
@@ -291,75 +389,84 @@ export default async function ChartsDirectoryPage() {
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
-      <main className="page-shell oc-dir-page" style={{ flex: 1 }}>
-        {/* Intro Prose */}
-        <section className="oc-dir-intro">
-          <h1 className="oc-dir-h1">The Official Bongo Charts</h1>
-          <p className="oc-dir-lead">
-            Welcome to Tanzania&apos;s Official Music Charts. Explore weekly, daily, and all-time
-            rankings across Apple Music, YouTube, Audiomack, and our combined All-DSP Bongo Charts.
+      <main className="page-shell tt-charts-hub" style={{ flex: 1 }}>
+        {/* Centered Editorial Header */}
+        <section className="tt-hub-header">
+          <h1 className="tt-page-heading">
+            <span className="tt-heading-white">Official Bongo</span>
+            <span className="tt-heading-accent">Music Charts</span>
+          </h1>
+          <p className="tt-page-subtitle">
+            Explore Tanzania&apos;s official weekly, daily, and all-time music rankings across
+            Apple Music, YouTube, Audiomack, and our combined All-DSP Bongo Charts.
           </p>
         </section>
 
-        {/* Two Prominent Cobalt Feature Tiles */}
-        <section className="oc-dir-hero-grid" aria-label="Featured charts">
-          <Link href="/charts/all-dsp/songs?period=weekly" className="oc-dir-hero-tile">
-            <span className="oc-dir-hero-title">Official Bongo Top 50 Songs</span>
-            <span className="oc-dir-hero-arrow" aria-hidden="true">→</span>
-          </Link>
-          <Link href="/charts/all-dsp/albums?period=weekly" className="oc-dir-hero-tile">
-            <span className="oc-dir-hero-title">Official Bongo Top 50 Albums</span>
-            <span className="oc-dir-hero-arrow" aria-hidden="true">→</span>
-          </Link>
-        </section>
-
-        {/* Grouped Chart Sections with 2x2 Cover Collages */}
-        {sections.map((section, idx) => (
-          <React.Fragment key={section.id}>
-            {idx > 0 && <hr className="oc-dir-divider" />}
-            <section className="oc-dir-section" aria-labelledby={section.id}>
-              <h2 id={section.id} className="oc-dir-section-title">
+        {/* TurnTable-Style Chart Categories */}
+        {sections.map((section) => (
+          <section
+            key={section.id}
+            className="tt-hub-section"
+            aria-labelledby={section.id}
+          >
+            <div className="tt-hub-section-head">
+              <h2 id={section.id} className="tt-hub-section-title">
                 {section.heading}
               </h2>
+            </div>
 
-              <div className="oc-dir-grid">
-                {section.tiles.map((tile) => (
-                  <Link
-                    key={tile.href}
-                    href={tile.href}
-                    className="oc-dir-card"
-                  >
-                    <ol className="oc-dir-collage">
-                      {tile.covers.map((src, i) => (
-                        <li key={i} className="oc-dir-collage-cell">
-                          {src ? (
-                            <img
-                              src={src}
-                              alt={`${tile.title} #${i + 1}`}
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div
-                              className={`oc-dir-collage-fallback ${
-                                i % 2 === 0 ? "alt-a" : "alt-b"
-                              }`}
-                            />
-                          )}
-                        </li>
-                      ))}
-                    </ol>
-                    <div className="oc-dir-card-title">{tile.title}</div>
-                    {tile.subtitle && (
-                      <div className="oc-dir-card-sub">{tile.subtitle}</div>
-                    )}
+            <div className="tt-chart-categories">
+              {section.cards.map((card) => (
+                <div
+                  key={card.href}
+                  className={`tt-chart-card tt-chart-card--${card.variant}`}
+                >
+                  <Link href={card.href} className="tt-chart-card-link">
+                    <div className="tt-chart-topper">
+                      <div className="tt-chart-topper-img">
+                        {card.topper?.imageUrl ? (
+                          <img
+                            src={card.topper.imageUrl}
+                            alt={card.topper.title}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="tt-chart-topper-fallback">#1</div>
+                        )}
+                      </div>
+                      <div className="tt-chart-topper-details">
+                        <p className="tt-topper-title">
+                          {card.topper?.title || "Current #1"}
+                        </p>
+                        <p className="tt-topper-sub">
+                          {card.topper?.subtitle || "Bongo Charts"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="tt-chart-open">
+                      <span>(Go to Chart)</span>
+                    </div>
+
+                    <div className="tt-chart-meta">
+                      <div className="tt-chart-meta-text">
+                        <h3 className="tt-card-title">{card.title}</h3>
+                        <p className="tt-card-desc">{card.description}</p>
+                      </div>
+                      <ChartArrowIcon />
+                    </div>
                   </Link>
-                ))}
-              </div>
-            </section>
-          </React.Fragment>
+                </div>
+              ))}
+            </div>
+          </section>
         ))}
 
-        <AdSlot slotId="charts-directory-footer" label="Advertisement" format="horizontal" />
+        <AdSlot
+          slotId="charts-directory-footer"
+          label="Advertisement"
+          format="horizontal"
+        />
       </main>
 
       <Footer enabledDsps={nav.enabledDsps} />

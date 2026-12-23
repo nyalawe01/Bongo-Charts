@@ -5289,3 +5289,229 @@ body {
     border-right: none !important;
   }
 }
+
+
+/* =========================================================
+   TURNTABLE-STYLE /CHARTS DIRECTORY (chart_categories)
+========================================================= */
+.tt-charts-hub {
+  padding-top: 24px;
+  padding-bottom: 56px;
+}
+
+.tt-hub-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 20px 12px 36px;
+}
+
+.tt-hub-section {
+  margin-bottom: 44px;
+}
+
+.tt-hub-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.tt-hub-section-title {
+  margin: 0;
+  font-family: var(--font-host-grotesk), "Host Grotesk", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f1920c;
+}
+
+.tt-chart-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.tt-chart-card {
+  position: relative;
+  border-radius: 22px !important;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.tt-chart-card--dark {
+  background: #0d0d0d;
+}
+
+.tt-chart-card--elevated {
+  background: #141414;
+}
+
+.tt-chart-card--amber {
+  background: linear-gradient(145deg, #1b1203 0%, #0d0d0d 72%);
+  border-color: rgba(241, 146, 12, 0.28);
+}
+
+.tt-chart-card:hover {
+  transform: translateY(-4px);
+  border-color: #f1920c;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(241, 146, 12, 0.35);
+}
+
+.tt-chart-card-link {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 290px;
+  padding: 26px;
+  text-decoration: none;
+  color: #ffffff;
+  gap: 22px;
+}
+
+.tt-chart-topper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tt-chart-topper-img {
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 12px !important;
+  overflow: hidden;
+  background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.tt-chart-topper-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tt-chart-topper-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 1.25rem;
+  color: #f1920c;
+  background: #161616;
+}
+
+.tt-chart-topper-details {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tt-topper-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tt-topper-sub {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #f1920c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tt-chart-open {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.55);
+  transition: color 0.2s ease;
+}
+
+.tt-chart-card:hover .tt-chart-open {
+  color: #f1920c;
+}
+
+.tt-chart-meta {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.tt-chart-meta-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.tt-card-title {
+  margin: 0 0 8px;
+  font-family: var(--font-host-grotesk), "Host Grotesk", sans-serif;
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-weight: 900;
+  line-height: 1.12;
+  color: #ffffff;
+  letter-spacing: -0.015em;
+}
+
+.tt-card-desc {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.48;
+  color: #b3b3b3;
+  max-width: 400px;
+}
+
+.tt-card-arrow {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  transition: transform 0.22s ease, color 0.22s ease;
+}
+
+.tt-arrow-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tt-chart-card:hover .tt-card-arrow {
+  color: #f1920c;
+  transform: translate(3px, -3px);
+}
+
+@media (max-width: 900px) {
+  .tt-chart-categories {
+    grid-template-columns: 1fr;
+  }
+
+  .tt-chart-card-link {
+    min-height: 230px;
+    padding: 20px;
+  }
+
+  .tt-card-arrow {
+    width: 52px;
+    height: 52px;
+  }
+}
