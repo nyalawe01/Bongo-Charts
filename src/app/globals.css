@@ -5623,9 +5623,14 @@ body {
 }
 
 .tt-chart-topper-img {
-  width: 56px;
-  height: 56px;
-  border-radius: 10px !important;
+  width: 96px;
+  height: 96px;
+  border-radius: 12px !important;
+}
+
+.tt-chart-categories > .tt-chart-card:first-child .tt-chart-topper-img {
+  width: 112px;
+  height: 112px;
 }
 
 .tt-chart-topper-details {
