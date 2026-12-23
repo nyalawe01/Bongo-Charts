@@ -336,9 +336,56 @@ async function fetchYouTubeDailyViaDataApi(
       statistics?: { viewCount?: string };
     }>;
   };
-  const items = json.items ?? [];
+  const items = [...(json.items ?? [])];
+  const seenIds = new Set(items.map((i) => i.id));
+
+  // Supplement with recent high-view Tanzanian music videos so we always have 50+ TZ candidates
+  try {
+    const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+    const searchUrl = new URL("https://www.googleapis.com/youtube/v3/search");
+    searchUrl.searchParams.set("part", "snippet");
+    searchUrl.searchParams.set("type", "video");
+    searchUrl.searchParams.set("videoCategoryId", "10");
+    searchUrl.searchParams.set("regionCode", "TZ");
+    searchUrl.searchParams.set("order", "viewCount");
+    searchUrl.searchParams.set("publishedAfter", ninetyDaysAgo);
+    searchUrl.searchParams.set("q", "official video tanzania bongo");
+    searchUrl.searchParams.set("maxResults", "50");
+    searchUrl.searchParams.set("key", ytKey);
+
+    const sRes = await fetch(searchUrl.toString(), { cache: "no-store" });
+    if (sRes.ok) {
+      const sJson = (await sRes.json()) as {
+        items?: Array<{ id?: { videoId?: string } }>;
+      };
+      const extraIds = (sJson.items ?? [])
+        .map((i) => i.id?.videoId)
+        .filter((id): id is string => Boolean(id && !seenIds.has(id)))
+        .slice(0, 50);
+
+      if (extraIds.length > 0) {
+        const vUrl = new URL("https://www.googleapis.com/youtube/v3/videos");
+        vUrl.searchParams.set("part", "snippet,statistics");
+        vUrl.searchParams.set("id", extraIds.join(","));
+        vUrl.searchParams.set("key", ytKey);
+        const vRes = await fetch(vUrl.toString(), { cache: "no-store" });
+        if (vRes.ok) {
+          const vJson = (await vRes.json()) as typeof json;
+          for (const v of vJson.items ?? []) {
+            if (!seenIds.has(v.id)) {
+              seenIds.add(v.id);
+              items.push(v);
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // Non-fatal: continue with mostPopular items + weekly backfill
+  }
+
   const today = new Date().toISOString().slice(0, 10);
-  const entries = items.map((item, idx) => {
+  const entries: SerpApiYouTubeChartEntry[] = items.map((item, idx) => {
     const rawTitle = item.snippet?.title?.trim() || "Untitled Video";
     const channel = item.snippet?.channelTitle?.trim() || "Unknown Artist";
     const parts = rawTitle.split(/\s+[-–—]\s+/);
@@ -369,6 +416,33 @@ async function fetchYouTubeDailyViaDataApi(
       raw: item as unknown as Record<string, unknown>,
     };
   });
+
+  // Backfill from latest verified weekly TZ music videos so the Daily Top 50 always has 50 Tanzanian videos
+  const weekly = getPublishedYouTubeChart("youtube_videos_weekly_tz");
+  if (weekly?.entries?.length) {
+    for (const w of weekly.entries) {
+      if (w.videoId && !seenIds.has(w.videoId)) {
+        seenIds.add(w.videoId);
+        entries.push({
+          rank: entries.length + 1,
+          previousRank: null,
+          title: w.title,
+          artist: w.artist,
+          featuredArtists: w.featuredArtists ?? [],
+          videoId: w.videoId ?? null,
+          videoUrl: w.videoUrl ?? null,
+          channelId: w.channelId ?? null,
+          kgmid: w.kgmid ?? null,
+          views: w.views ?? null,
+          viewsChangePct: w.viewsChangePct ?? null,
+          periodsOnChart: w.periodsOnChart ?? 1,
+          releaseDate: w.releaseDate ?? null,
+          thumbnailUrl: w.thumbnailUrl ?? null,
+          raw: { source: "weekly_tz_backfill" },
+        });
+      }
+    }
+  }
 
   return {
     sourceKey,
