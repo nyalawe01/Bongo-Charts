@@ -112,17 +112,15 @@ export function ChartTablePage({
     const delta = entry.movement_delta ?? 0;
     if (delta > 0) {
       return (
-        <span className="oc-move-badge oc-move-up" title={`Up ${delta}`}>
+        <span className="oc-move-badge oc-move-up" title="Up">
           <span className="oc-tri oc-tri-up" aria-hidden="true" />
-          <span>{delta}</span>
         </span>
       );
     }
     if (delta < 0) {
       return (
-        <span className="oc-move-badge oc-move-down" title={`Down ${Math.abs(delta)}`}>
+        <span className="oc-move-badge oc-move-down" title="Down">
           <span className="oc-tri oc-tri-down" aria-hidden="true" />
-          <span>{Math.abs(delta)}</span>
         </span>
       );
     }
@@ -458,9 +456,13 @@ export function ChartTablePage({
 
                         {/* Dedicated Desktop Columns: Last Wk, WoC, Peak */}
                         <div className="tt-metric-col tt-col-lw">
-                          {edition.has_prior_edition && entry.last_week_rank
-                            ? entry.last_week_rank
-                            : "—"}
+                          {entry.movement_type === "new" ? (
+                            <span className="tt-new-star" title="New entry" aria-label="New entry">★</span>
+                          ) : edition.has_prior_edition && entry.last_week_rank ? (
+                            entry.last_week_rank
+                          ) : (
+                            "—"
+                          )}
                         </div>
                         <div className="tt-metric-col tt-col-woc">
                           {entry.weeks_on_chart}

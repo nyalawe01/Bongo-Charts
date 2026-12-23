@@ -78,20 +78,15 @@ export function OfficialChartList({
     }
     if (entry.movementType === "up") {
       return (
-        <span className="oc-move-badge oc-move-up" title={`Up ${entry.movementDelta ?? ""}`}>
+        <span className="oc-move-badge oc-move-up" title="Up">
           <span className="oc-tri oc-tri-up" aria-hidden="true" />
-          {entry.movementDelta ? <span>{entry.movementDelta}</span> : null}
         </span>
       );
     }
     if (entry.movementType === "down") {
       return (
-        <span
-          className="oc-move-badge oc-move-down"
-          title={`Down ${entry.movementDelta ? Math.abs(entry.movementDelta) : ""}`}
-        >
+        <span className="oc-move-badge oc-move-down" title="Down">
           <span className="oc-tri oc-tri-down" aria-hidden="true" />
-          {entry.movementDelta ? <span>{Math.abs(entry.movementDelta)}</span> : null}
         </span>
       );
     }
@@ -343,7 +338,13 @@ export function OfficialChartList({
 
                     {/* Dedicated Desktop Columns: Last Wk, WoC, Peak */}
                     <div className="tt-metric-col tt-col-lw">
-                      {entry.lastWeekRank != null ? entry.lastWeekRank : "—"}
+                      {entry.movementType === "new" ? (
+                        <span className="tt-new-star" title="New entry" aria-label="New entry">★</span>
+                      ) : entry.lastWeekRank != null ? (
+                        entry.lastWeekRank
+                      ) : (
+                        "—"
+                      )}
                     </div>
                     <div className="tt-metric-col tt-col-woc">
                       {entry.periodsOnChart != null ? entry.periodsOnChart : "—"}
