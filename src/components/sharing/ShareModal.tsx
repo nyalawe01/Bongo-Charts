@@ -33,6 +33,7 @@ export function ShareModal({ payload, onClose }: ShareModalProps) {
   const [selectedAchIdx, setSelectedAchIdx] = useState(0);
   const [format, setFormat] = useState<ShareImageFormat>("1:1");
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [hasNativeShare, setHasNativeShare] = useState(false);
@@ -57,6 +58,7 @@ export function ShareModal({ payload, onClose }: ShareModalProps) {
 
   useEffect(() => {
     setImgLoaded(false);
+    setImgError(false);
   }, [cardUrl]);
 
   useEffect(() => {
@@ -175,12 +177,26 @@ export function ShareModal({ payload, onClose }: ShareModalProps) {
       <div className="yt-share-dialog">
         {/* Top Live Preview Image Container (YouTube Music Charts style) */}
         <div className="yt-share-preview-container">
-          {!imgLoaded && <div className="yt-share-preview-skeleton">Generating card…</div>}
+          {!imgLoaded && !imgError && (
+            <div className="yt-share-preview-skeleton">Generating card…</div>
+          )}
+          {imgError && (
+            <div className="yt-share-preview-skeleton">
+              Preview unavailable — try another format or Copy link below.
+            </div>
+          )}
           <img
             src={cardUrl}
             alt={`${payload.title} Bongo Charts share card`}
             className={`yt-share-preview-img ${imgLoaded ? "loaded" : ""}`}
-            onLoad={() => setImgLoaded(true)}
+            onLoad={() => {
+              setImgLoaded(true);
+              setImgError(false);
+            }}
+            onError={() => {
+              setImgLoaded(false);
+              setImgError(true);
+            }}
           />
 
           <div className="yt-share-format-bar" role="tablist" aria-label="Card size">

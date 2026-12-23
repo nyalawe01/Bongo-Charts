@@ -159,12 +159,13 @@ export async function GET(request: NextRequest) {
             </div>
             <div
               style={{
+                display: "flex",
                 fontSize: isOg ? 16 : 20,
                 color: "rgba(255,255,255,0.75)",
                 marginTop: 4,
               }}
             >
-              {platform} · {period}
+              {`${platform} · ${period}`}
             </div>
           </div>
 
@@ -223,13 +224,14 @@ export async function GET(request: NextRequest) {
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               ) : (
-                <div style={{ fontSize: 110, fontWeight: 900, color: "#E3EF4F" }}>
+                <div style={{ display: "flex", fontSize: 110, fontWeight: 900, color: "#E3EF4F" }}>
                   {getInitials(title)}
                 </div>
               )}
               {rank && (
                 <div
                   style={{
+                    display: "flex",
                     position: "absolute",
                     top: 0,
                     left: 0,
@@ -240,7 +242,7 @@ export async function GET(request: NextRequest) {
                     fontWeight: 900,
                   }}
                 >
-                  #{rank}
+                  {`#${rank}`}
                 </div>
               )}
             </div>
@@ -369,13 +371,14 @@ export async function GET(request: NextRequest) {
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               ) : (
-                <div style={{ fontSize: 150, fontWeight: 900, color: "#E3EF4F" }}>
+                <div style={{ display: "flex", fontSize: 150, fontWeight: 900, color: "#E3EF4F" }}>
                   {getInitials(title)}
                 </div>
               )}
               {rank && (
                 <div
                   style={{
+                    display: "flex",
                     position: "absolute",
                     top: 0,
                     left: 0,
@@ -386,7 +389,7 @@ export async function GET(request: NextRequest) {
                     fontWeight: 900,
                   }}
                 >
-                  #{rank}
+                  {`#${rank}`}
                 </div>
               )}
             </div>
