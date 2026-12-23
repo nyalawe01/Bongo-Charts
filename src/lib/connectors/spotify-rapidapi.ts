@@ -206,7 +206,10 @@ export async function fetchSpotifyRapidTanzaniaCatalog(
             title: t.name,
             artists: artists.length ? artists : [name],
             playcount: Number.isFinite(playcount) ? playcount : 0,
-            artworkUrl: t.albumOfTrack?.coverArt?.sources?.[0]?.url ?? null,
+            artworkUrl:
+              (t as { album?: { coverArt?: { sources?: Array<{ url?: string }> } } }).album?.coverArt?.sources?.[0]?.url ??
+              t.albumOfTrack?.coverArt?.sources?.[0]?.url ??
+              null,
             albumName: t.albumOfTrack?.name ?? null,
             albumId: t.albumOfTrack?.id ?? null,
           };

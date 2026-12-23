@@ -301,6 +301,12 @@ export function getAllDspIntegrations(db: DatabaseSync): DspIntegrationRecord[] 
       .get() as { cnt: number } | undefined
   )?.cnt ?? 0;
 
+  const spEntryCount = (
+    db
+      .prepare("SELECT COUNT(*) as cnt FROM chart_entries WHERE chart_slug LIKE 'spotify_%'")
+      .get() as { cnt: number } | undefined
+  )?.cnt ?? 0;
+
   const ytApi = hasYouTubeApiKey();
   const spApi = hasSpotifyCredentials();
 
@@ -310,7 +316,7 @@ export function getAllDspIntegrations(db: DatabaseSync): DspIntegrationRecord[] 
     let dynamicSource = r.api_source_type;
 
     if (r.dsp_slug === "spotify") {
-      if (spApi && spObsCount > 0) {
+      if (spEntryCount > 0 || (spApi && spObsCount > 0)) {
         dynamicStatus = "operational";
         dynamicError = null;
       } else {
