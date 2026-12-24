@@ -194,24 +194,6 @@ export async function GET(request: NextRequest) {
               </span>
             </div>
           </div>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              padding: "10px 20px",
-              borderRadius: "999px",
-              border: "1px solid rgba(255,255,255,0.22)",
-              backgroundColor: "rgba(0,0,0,0.55)",
-              fontSize: "16px",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              color: "#FFFFFF",
-              textTransform: "uppercase",
-            }}
-          >
-            {period}
-          </div>
         </div>
 
         {/* 2. HERO CENTERPIECE */}
@@ -373,12 +355,12 @@ export async function GET(request: NextRequest) {
                 <div
                   style={{
                     position: "absolute",
-                    bottom: "-24px",
-                    right: "-24px",
+                    bottom: "-26px",
+                    right: "-26px",
                     backgroundColor: "#F1920C",
-                    color: "#000000",
-                    padding: "14px 28px",
-                    borderRadius: "18px",
+                    color: "#FFFFFF",
+                    padding: "16px 32px",
+                    borderRadius: "20px",
                     border: "4px solid #000000",
                     display: "flex",
                     alignItems: "baseline",
@@ -386,13 +368,14 @@ export async function GET(request: NextRequest) {
                     boxShadow: "0 14px 36px rgba(0,0,0,0.7)",
                   }}
                 >
-                  <span style={{ fontSize: "28px", fontWeight: 900 }}>#</span>
+                  <span style={{ fontSize: "36px", fontWeight: 900, color: "#FFFFFF" }}>#</span>
                   <span
                     style={{
-                      fontSize: isSquare ? "54px" : "64px",
+                      fontSize: isSquare ? "64px" : "78px",
                       fontWeight: 900,
-                      lineHeight: 0.95,
+                      lineHeight: 0.92,
                       letterSpacing: "-0.03em",
+                      color: "#FFFFFF",
                     }}
                   >
                     {rank}
@@ -478,9 +461,10 @@ export async function GET(request: NextRequest) {
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: isOg ? "16px" : "24px",
+            gap: isOg ? "16px" : "28px",
             position: "relative",
             width: "100%",
+            marginTop: isOg ? "0px" : "-22px",
           }}
         >
           {stats.length > 0 ? (
@@ -490,9 +474,10 @@ export async function GET(request: NextRequest) {
                 flexDirection: "row",
                 justifyContent: "space-between",
                 alignItems: "center",
-                borderTop: "1px solid rgba(255,255,255,0.18)",
-                borderBottom: "1px solid rgba(255,255,255,0.18)",
-                padding: isOg ? "16px 8px" : "24px 12px",
+                borderTop: "1px solid rgba(255,255,255,0.2)",
+                borderBottom: "1px solid rgba(255,255,255,0.2)",
+                padding: isOg ? "16px 8px" : "26px 12px",
+                marginBottom: isOg ? "0px" : "10px",
                 width: "100%",
               }}
             >
@@ -508,10 +493,10 @@ export async function GET(request: NextRequest) {
                 >
                   <span
                     style={{
-                      fontSize: "14px",
-                      fontWeight: 700,
-                      letterSpacing: "0.16em",
-                      color: "rgba(255,255,255,0.55)",
+                      fontSize: isOg ? "15px" : "18px",
+                      fontWeight: 800,
+                      letterSpacing: "0.15em",
+                      color: "rgba(255,255,255,0.68)",
                       textTransform: "uppercase",
                     }}
                   >
@@ -519,10 +504,10 @@ export async function GET(request: NextRequest) {
                   </span>
                   <span
                     style={{
-                      fontSize: isOg ? "30px" : "38px",
+                      fontSize: isOg ? "38px" : "50px",
                       fontWeight: 900,
                       color: s.label === "RANK" ? "#F1920C" : "#FFFFFF",
-                      marginTop: "4px",
+                      marginTop: "6px",
                       lineHeight: 1,
                     }}
                   >
