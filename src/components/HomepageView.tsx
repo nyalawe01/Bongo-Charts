@@ -8,6 +8,7 @@ import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
 import type { HeroSlide } from "./HeroCarousel";
 import { AnimatedBanner } from "./ui/animated-banner";
+import { TiltedGridHero, type TiltedGridImage } from "./ui/tilted-grid-hero";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import type { ChartEditionInfo, ChartScope, HydratedChartEntry } from "@/lib/queries";
 
@@ -98,30 +99,75 @@ export function HomepageView({
 }: HomepageProps) {
   const { nav, scope, featured, dspPreviews } = data;
 
+  // Build deduplicated cover art list from charting songs & albums
+  const heroCoverImages: TiltedGridImage[] = [];
+  const seenArt = new Set<string>();
+  const addArt = (url: string | null | undefined, alt: string) => {
+    if (!url || seenArt.has(url)) return;
+    seenArt.add(url);
+    heroCoverImages.push({ src: url, alt });
+  };
+
+  // Interleave charting songs and albums for rich visual variety
+  const maxLen = Math.max(featured.songs.length, featured.albums.length);
+  for (let i = 0; i < maxLen && heroCoverImages.length < 18; i++) {
+    const s = featured.songs[i];
+    if (s) addArt(s.artwork_url, `${s.display_title} — ${s.display_artist}`);
+    const a = featured.albums[i];
+    if (a) addArt(a.artwork_url, `${a.display_title} — ${a.display_artist}`);
+  }
+  for (const slide of heroSlides) {
+    if (heroCoverImages.length >= 18) break;
+    addArt(slide.artworkUrl, `${slide.itemTitle} — ${slide.itemSubtitle}`);
+  }
+
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <GlobalNav enabledDsps={nav.enabledDsps} />
 
-        {/* FULL-VIEWPORT EDITORIAL HERO (fills entire screen before scrolling) */}
-        <section className="bc-hero" aria-label="Bongo Charts Tanzania">
-          <div className="bc-hero-container">
-            <div className="bc-hero-middle">
-              <h1 className="bc-hero-heading">Tanzania&apos;s Official</h1>
-              <h1 className="bc-hero-heading">Music Chart</h1>
-            </div>
+        {/* TILTED GRID CURVED COVER-ART HERO */}
+        <section aria-label="Bongo Charts Tanzania" className="w-full bg-black">
+          <TiltedGridHero
+            images={heroCoverImages}
+            aspectRatio={1}
+            tileHeight={28}
+            axis={52}
+            speed={3.6}
+            curve={78}
+            fade={14}
+            className="h-[calc(100svh-64px)] min-h-[560px] max-h-[820px] w-full bg-black"
+          >
+            {/* Subtle top/bottom vignette so hero typography stays razor-sharp */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-[1]"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.22) 38%, rgba(0,0,0,0.22) 64%, rgba(0,0,0,0.92) 100%)",
+              }}
+            />
 
-            <p className="bc-hero-sub">
-              Bongo Charts brings to you the best performing songs, artists, and albums
-              <br />
-              tracked across streaming platforms in Tanzania every week.
-            </p>
+            <div className="relative z-10 mx-auto flex h-full max-w-4xl flex-col items-center justify-between px-6 py-12 text-center sm:py-16">
+              <div className="bc-hero-middle">
+                <h1 className="bc-hero-heading">Tanzania&apos;s Official</h1>
+                <h1 className="bc-hero-heading">Music Chart</h1>
+              </div>
 
-            <div className="bc-hero-cta-wrap">
-              <Link href="/charts" className="bc-hero-cta">
-                Explore the Charts
-              </Link>
+              <div className="flex flex-col items-center gap-6">
+                <p className="bc-hero-sub">
+                  Bongo Charts brings to you the best performing songs, artists, and albums
+                  <br className="hidden sm:inline" />{" "}
+                  tracked across streaming platforms in Tanzania every week.
+                </p>
+
+                <div className="bc-hero-cta-wrap" style={{ marginTop: 0 }}>
+                  <Link href="/charts" className="bc-hero-cta">
+                    Explore the Charts
+                  </Link>
+                </div>
+              </div>
             </div>
-          </div>
+          </TiltedGridHero>
         </section>
 
         {/* TURNTABLE-INSPIRED OFFICIAL TOP 10 SHOWCASE */}
