@@ -26,12 +26,12 @@ interface ShareModalProps {
   onClose: () => void;
 }
 
-const SELECTABLE_FORMATS: ShareImageFormat[] = ["1:1", "4:5", "9:16"];
+const SELECTABLE_FORMATS: ShareImageFormat[] = ["4:5", "1:1", "9:16"];
 
 export function ShareModal({ payload, onClose }: ShareModalProps) {
   const achievements = useMemo(() => detectAchievements(payload), [payload]);
   const [selectedAchIdx, setSelectedAchIdx] = useState(0);
-  const [format, setFormat] = useState<ShareImageFormat>("1:1");
+  const [format, setFormat] = useState<ShareImageFormat>("4:5");
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
