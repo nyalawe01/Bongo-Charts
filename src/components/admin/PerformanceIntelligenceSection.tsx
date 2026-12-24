@@ -1,0 +1,439 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { AdminDataTable } from "./AdminDataTable";
+import type { PerformanceRow } from "@/lib/intelligence";
+
+function fmt(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "Unavailable";
+  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return n.toLocaleString("en-US");
+}
+
+export function PerformanceIntelligenceSection({
+  mode,
+}: {
+  mode: "performance" | "dsp-analytics" | "flagship-analytics" | "chart-records";
+}) {
+  // Performance Intelligence state
+  const [period, setPeriod] = useState<"daily" | "weekly" | "monthly" | "lifetime">("lifetime");
+  const [entityType, setEntityType] = useState<"song" | "artist" | "album">("song");
+  const [dsp, setDsp] = useState("all");
+  const [perfRows, setPerfRows] = useState<PerformanceRow[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  // DSP Analytics state
+  const [activeDsp, setActiveDsp] = useState("spotify");
+  const [dspData, setDspData] = useState<{
+    integration: { name: string; status: string; updateFrequency: string; availableMetrics: string[]; unavailableNote: string; lastSyncAt: string | null } | null;
+    songs: PerformanceRow[];
+    artists: PerformanceRow[];
+    albums: PerformanceRow[];
+    lifetimeSongs: PerformanceRow[];
+    lifetimeArtists: PerformanceRow[];
+  } | null>(null);
+  const [dspTab, setDspTab] = useState<"songs" | "artists" | "albums" | "lifetime">("songs");
+  const [compareQuery, setCompareQuery] = useState("");
+  const [compareResults, setCompareResults] = useState<Array<{ dsp: string; chart: string; entity: string; artist: string; rank: number | null; metricValue: number | null; metricUnit: string; period: string }>>([]);
+
+  // Flagship Analytics state
+  const [flagshipCat, setFlagshipCat] = useState<"songs" | "artists" | "albums">("songs");
+  const [flagshipData, setFlagshipData] = useState<{
+    trackingWeek: string | null;
+    entries: Array<{ id: number; rank: number; previousRank: number | null; peakRank: number; weeksOnChart: number; movementType: string; movementDelta: number | null; title: string; artist: string; dspCount: number; totalPoints: number; breakdown: Record<string, unknown> }>;
+    climbers: Array<{ rank: number; title: string; artist: string; movementDelta: number | null; previousRank: number | null }>;
+    fallers: Array<{ rank: number; title: string; artist: string; movementDelta: number | null; previousRank: number | null }>;
+    newEntries: Array<{ rank: number; title: string; artist: string }>;
+  } | null>(null);
+
+  // Records state
+  const [records, setRecords] = useState<{
+    longestChartingSongs: Array<{ title: string; artist: string; value: number; peak_rank: number; chart_slug: string }>;
+    mostNumberOnes: Array<{ title: string; artist: string; value: number; chart_slug: string }>;
+    allTimeTopSongs: Array<{ title: string; artist: string; platform: string; total_streams: number; snapshot_date: string }>;
+  } | null>(null);
+  const [recordTab, setRecordTab] = useState<"longest" | "no1" | "alltime">("longest");
+
+  useEffect(() => {
+    if (mode !== "performance") return;
+    setLoading(true);
+    fetch(`/api/admin/intelligence?section=performance&period=${period}&entity=${entityType}&dsp=${dsp}`)
+      .then((r) => r.json())
+      .then((j) => setPerfRows(j.rows || []))
+      .finally(() => setLoading(false));
+  }, [mode, period, entityType, dsp]);
+
+  useEffect(() => {
+    if (mode !== "dsp-analytics") return;
+    setLoading(true);
+    fetch(`/api/admin/intelligence?section=dsp&dsp=${activeDsp}`)
+      .then((r) => r.json())
+      .then((j) => setDspData(j.data || null))
+      .finally(() => setLoading(false));
+  }, [mode, activeDsp]);
+
+  useEffect(() => {
+    if (mode !== "flagship-analytics") return;
+    setLoading(true);
+    fetch(`/api/admin/intelligence?section=flagship&category=${flagshipCat}`)
+      .then((r) => r.json())
+      .then((j) => setFlagshipData(j.data || null))
+      .finally(() => setLoading(false));
+  }, [mode, flagshipCat]);
+
+  useEffect(() => {
+    if (mode !== "chart-records") return;
+    setLoading(true);
+    fetch(`/api/admin/intelligence?section=records`)
+      .then((r) => r.json())
+      .then((j) => setRecords(j.data || null))
+      .finally(() => setLoading(false));
+  }, [mode]);
+
+  const handleCompare = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!compareQuery.trim()) return;
+    const res = await fetch(`/api/admin/intelligence?section=compare&q=${encodeURIComponent(compareQuery)}`);
+    const j = await res.json();
+    setCompareResults(j.matches || []);
+  };
+
+  if (mode === "chart-records") {
+    const activeRows: Array<{ id: string; title: string; artist: string; chart_slug: string; metricLabel: string; value: number }> =
+      recordTab === "longest"
+        ? (records?.longestChartingSongs || []).map((r, i) => ({
+            id: `lc-${i}`,
+            title: r.title,
+            artist: r.artist,
+            chart_slug: r.chart_slug,
+            value: r.value,
+            metricLabel: `${r.value} weeks (Peak #${r.peak_rank})`,
+          }))
+        : recordTab === "no1"
+        ? (records?.mostNumberOnes || []).map((r, i) => ({
+            id: `no1-${i}`,
+            title: r.title,
+            artist: r.artist,
+            chart_slug: r.chart_slug,
+            value: r.value,
+            metricLabel: `${r.value} editions at #1`,
+          }))
+        : (records?.allTimeTopSongs || []).map((r, i) => ({
+            id: `at-${i}`,
+            title: r.title,
+            artist: r.artist,
+            chart_slug: r.platform,
+            value: r.total_streams,
+            metricLabel: `${fmt(r.total_streams)} ${r.platform === "spotify" ? "streams" : "views"}`,
+          }));
+
+    return (
+      <div>
+        <div className="adm-page-head">
+          <div>
+            <h1 className="adm-page-title">Chart Records</h1>
+            <p className="adm-page-sub">Verified historical milestones, longest-charting runs, and #1 streaks from stored snapshots.</p>
+          </div>
+        </div>
+        <div className="adm-tabs">
+          <button type="button" className={`adm-tab ${recordTab === "longest" ? "active" : ""}`} onClick={() => setRecordTab("longest")}>Longest Charting</button>
+          <button type="button" className={`adm-tab ${recordTab === "no1" ? "active" : ""}`} onClick={() => setRecordTab("no1")}>Most #1 Appearances</button>
+          <button type="button" className={`adm-tab ${recordTab === "alltime" ? "active" : ""}`} onClick={() => setRecordTab("alltime")}>All-Time Top Songs</button>
+        </div>
+        <AdminDataTable
+          loading={loading}
+          rows={activeRows}
+          searchPlaceholder="Search records..."
+          searchFn={(r, q) => r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)}
+          exportFilename={`bongo-charts-records-${recordTab}.csv`}
+          columns={[
+            { key: "title", label: "Title", render: (r) => <strong>{r.title}</strong>, csvValue: (r) => r.title },
+            { key: "artist", label: "Artist", render: (r) => <span style={{ color: "#6B7280" }}>{r.artist}</span>, csvValue: (r) => r.artist },
+            { key: "chart", label: "Chart / Platform", render: (r) => <span className="adm-badge">{r.chart_slug}</span>, csvValue: (r) => r.chart_slug },
+            { key: "metric", label: "Verified Record", align: "right", render: (r) => <span className="adm-mono" style={{ fontWeight: 600 }}>{r.metricLabel}</span>, csvValue: (r) => r.metricLabel },
+          ]}
+        />
+      </div>
+    );
+  }
+
+  if (mode === "flagship-analytics") {
+    return (
+      <div>
+        <div className="adm-page-head">
+          <div>
+            <h1 className="adm-page-title">Flagship Analytics</h1>
+            <p className="adm-page-sub">
+              Underlying cross-platform index scores, DSP ranks, and movements for Official Bongo Flagship charts
+              {flagshipData?.trackingWeek ? ` (Week ending ${flagshipData.trackingWeek})` : ""}.
+            </p>
+          </div>
+        </div>
+        <div className="adm-tabs">
+          {(["songs", "artists", "albums"] as const).map((c) => (
+            <button key={c} type="button" className={`adm-tab ${flagshipCat === c ? "active" : ""}`} onClick={() => setFlagshipCat(c)}>
+              Flagship {c.charAt(0).toUpperCase() + c.slice(1)}
+            </button>
+          ))}
+        </div>
+        <div className="adm-kpi-strip">
+          <div className="adm-kpi-cell">
+            <div className="adm-kpi-label">Entries Tracked</div>
+            <div className="adm-kpi-value">{flagshipData?.entries.length ?? 0}</div>
+          </div>
+          <div className="adm-kpi-cell">
+            <div className="adm-kpi-label">New Entries</div>
+            <div className="adm-kpi-value">{flagshipData?.newEntries.length ?? 0}</div>
+          </div>
+          <div className="adm-kpi-cell">
+            <div className="adm-kpi-label">Biggest Climber</div>
+            <div className="adm-kpi-value" style={{ fontSize: "15px" }}>
+              {flagshipData?.climbers[0] ? `${flagshipData.climbers[0].title} (+${flagshipData.climbers[0].movementDelta})` : "—"}
+            </div>
+          </div>
+          <div className="adm-kpi-cell">
+            <div className="adm-kpi-label">Biggest Faller</div>
+            <div className="adm-kpi-value" style={{ fontSize: "15px" }}>
+              {flagshipData?.fallers[0] ? `${flagshipData.fallers[0].title} (-${flagshipData.fallers[0].movementDelta})` : "—"}
+            </div>
+          </div>
+        </div>
+        <AdminDataTable
+          loading={loading}
+          rows={flagshipData?.entries || []}
+          searchPlaceholder="Search flagship entries..."
+          searchFn={(r, q) => r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)}
+          exportFilename={`bongo-flagship-${flagshipCat}.csv`}
+          drawerTitle={(r) => `#${r.rank} ${r.title}`}
+          renderDrawer={(r) => (
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px", fontSize: "13px" }}>
+              <div><strong>Artist:</strong> {r.artist}</div>
+              <div><strong>Current / Last / Peak:</strong> #{r.rank} / {r.previousRank ? `#${r.previousRank}` : "NEW"} / #{r.peakRank}</div>
+              <div><strong>Weeks on Chart:</strong> {r.weeksOnChart}</div>
+              <div><strong>Aggregate Index Points:</strong> {r.totalPoints} pts across {r.dspCount} DSPs</div>
+              <div style={{ borderTop: "1px solid #E5E7EB", paddingTop: "12px" }}>
+                <div style={{ fontWeight: 600, marginBottom: "8px" }}>Raw Platform Breakdown</div>
+                <pre style={{ background: "#F7F8FA", padding: "12px", borderRadius: "6px", fontSize: "11px", overflowX: "auto", border: "1px solid #E5E7EB" }}>
+                  {JSON.stringify(r.breakdown, null, 2)}
+                </pre>
+              </div>
+            </div>
+          )}
+          columns={[
+            { key: "rank", label: "Rank", render: (r) => <strong className="adm-mono">#{r.rank}</strong>, sortValue: (r) => r.rank, csvValue: (r) => r.rank },
+            { key: "title", label: "Entry", render: (r) => <div><div style={{ fontWeight: 500 }}>{r.title}</div><div style={{ fontSize: "11.5px", color: "#6B7280" }}>{r.artist}</div></div>, csvValue: (r) => `${r.title} — ${r.artist}` },
+            { key: "lw", label: "Prev", align: "center", render: (r) => r.previousRank ? `#${r.previousRank}` : <span className="adm-badge adm-badge-cobalt">NEW</span>, sortValue: (r) => r.previousRank ?? 999 },
+            { key: "peak", label: "Peak", align: "center", render: (r) => `#${r.peakRank}`, sortValue: (r) => r.peakRank },
+            { key: "woc", label: "WoC", align: "center", render: (r) => r.weeksOnChart, sortValue: (r) => r.weeksOnChart },
+            { key: "dsps", label: "DSPs", align: "center", render: (r) => r.dspCount, sortValue: (r) => r.dspCount },
+            { key: "pts", label: "Index Score", align: "right", render: (r) => <strong className="adm-mono">{r.totalPoints} pts</strong>, sortValue: (r) => r.totalPoints, csvValue: (r) => r.totalPoints },
+          ]}
+        />
+      </div>
+    );
+  }
+
+  if (mode === "dsp-analytics") {
+    const activeRows =
+      dspTab === "songs"
+        ? dspData?.songs || []
+        : dspTab === "artists"
+        ? dspData?.artists || []
+        : dspTab === "albums"
+        ? dspData?.albums || []
+        : dspData?.lifetimeSongs || [];
+
+    return (
+      <div>
+        <div className="adm-page-head">
+          <div>
+            <h1 className="adm-page-title">DSP Analytics</h1>
+            <p className="adm-page-sub">Platform-native metrics preserving each DSP&apos;s original units without conflating streams and views.</p>
+          </div>
+        </div>
+        <div className="adm-tabs">
+          {[
+            { id: "spotify", label: "Spotify Intelligence" },
+            { id: "youtube", label: "YouTube Intelligence" },
+            { id: "apple_music", label: "Apple Music Intelligence" },
+            { id: "audiomack", label: "Audiomack Intelligence" },
+          ].map((p) => (
+            <button key={p.id} type="button" className={`adm-tab ${activeDsp === p.id ? "active" : ""}`} onClick={() => setActiveDsp(p.id)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        {dspData?.integration ? (
+          <div className="adm-kpi-strip">
+            <div className="adm-kpi-cell">
+              <div className="adm-kpi-label">Platform Status</div>
+              <div className="adm-kpi-value" style={{ fontSize: "16px", textTransform: "capitalize" }}>{dspData.integration.status}</div>
+              <div className="adm-kpi-note">{dspData.integration.updateFrequency}</div>
+            </div>
+            <div className="adm-kpi-cell">
+              <div className="adm-kpi-label">Available Units</div>
+              <div style={{ marginTop: "6px", display: "flex", flexWrap: "wrap", gap: "4px" }}>
+                {dspData.integration.availableMetrics.slice(0, 3).map((m) => (
+                  <span key={m} className="adm-badge">{m}</span>
+                ))}
+              </div>
+            </div>
+            <div className="adm-kpi-cell" style={{ gridColumn: "span 2" }}>
+              <div className="adm-kpi-label">Unavailable Data Note</div>
+              <div style={{ fontSize: "12px", color: "#6B7280", marginTop: "6px" }}>
+                {dspData.integration.unavailableNote || "All primary metrics operational."}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="adm-panel" style={{ marginBottom: "16px" }}>
+          <div className="adm-panel-head">
+            <h2 className="adm-panel-title">Cross-DSP Entity Comparison</h2>
+          </div>
+          <div className="adm-panel-body">
+            <form onSubmit={handleCompare} style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <input
+                type="text"
+                className="adm-input"
+                value={compareQuery}
+                onChange={(e) => setCompareQuery(e.target.value)}
+                placeholder="Compare song, artist, or album across DSPs..."
+                style={{ minWidth: "260px", flex: 1 }}
+              />
+              <button type="submit" className="adm-btn adm-btn-primary">Compare</button>
+            </form>
+            {compareResults.length > 0 ? (
+              <div className="adm-table-wrap" style={{ marginTop: "12px" }}>
+                <table className="adm-table">
+                  <thead>
+                    <tr><th>DSP</th><th>Entity</th><th>Chart</th><th>Rank</th><th>Native Metric</th><th>Period</th></tr>
+                  </thead>
+                  <tbody>
+                    {compareResults.map((m, i) => (
+                      <tr key={i}>
+                        <td><span className="adm-badge">{m.dsp}</span></td>
+                        <td><strong>{m.entity}</strong> <span style={{ color: "#6B7280" }}>— {m.artist}</span></td>
+                        <td>{m.chart}</td>
+                        <td className="adm-mono">{m.rank ? `#${m.rank}` : "—"}</td>
+                        <td className="adm-mono">{m.metricValue !== null ? `${fmt(m.metricValue)} ${m.metricUnit}` : "Rank only"}</td>
+                        <td style={{ color: "#6B7280" }}>{m.period}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="adm-tabs">
+          {(["songs", "artists", "albums", "lifetime"] as const).map((t) => (
+            <button key={t} type="button" className={`adm-tab ${dspTab === t ? "active" : ""}`} onClick={() => setDspTab(t)}>
+              {t === "lifetime" ? "All-Time Songs" : `Weekly ${t.charAt(0).toUpperCase() + t.slice(1)}`}
+            </button>
+          ))}
+        </div>
+
+        <AdminDataTable
+          loading={loading}
+          rows={activeRows}
+          searchPlaceholder="Filter platform entries..."
+          searchFn={(r, q) => r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)}
+          exportFilename={`bongo-${activeDsp}-${dspTab}.csv`}
+          columns={[
+            { key: "rank", label: "Rank", render: (r) => <strong className="adm-mono">#{r.rank}</strong>, sortValue: (r) => r.rank, csvValue: (r) => r.rank },
+            { key: "title", label: "Title", render: (r) => <div><div style={{ fontWeight: 500 }}>{r.title}</div><div style={{ fontSize: "11.5px", color: "#6B7280" }}>{r.artist}</div></div>, csvValue: (r) => `${r.title} — ${r.artist}` },
+            { key: "metric", label: "Platform Metric", align: "right", sortValue: (r) => r.metricValue, render: (r) => <span className="adm-mono" style={{ fontWeight: 600 }}>{r.metricValue !== null ? `${fmt(r.metricValue)} ${r.metricUnit}` : "Rank only"}</span>, csvValue: (r) => (r.metricValue !== null ? `${r.metricValue} ${r.metricUnit}` : "unavailable") },
+            { key: "status", label: "Status", render: (r) => <span className={`adm-badge ${r.verificationStatus === "verified" ? "adm-badge-success" : "adm-badge-warn"}`}>{r.verificationStatus}</span> },
+            { key: "date", label: "Period", render: (r) => <span style={{ color: "#6B7280" }}>{r.snapshotDate}</span> },
+          ]}
+        />
+      </div>
+    );
+  }
+
+  // Default: Performance Intelligence
+  return (
+    <div>
+      <div className="adm-page-head">
+        <div>
+          <h1 className="adm-page-title">Performance Intelligence</h1>
+          <p className="adm-page-sub">
+            Complete private analytics across Daily, Weekly, Monthly, and All-Time Tanzanian music performance.
+          </p>
+        </div>
+      </div>
+
+      <div className="adm-tabs">
+        {([
+          { id: "daily", label: "Daily" },
+          { id: "weekly", label: "Weekly" },
+          { id: "monthly", label: "Monthly" },
+          { id: "lifetime", label: "All-Time" },
+        ] as const).map((p) => (
+          <button key={p.id} type="button" className={`adm-tab ${period === p.id ? "active" : ""}`} onClick={() => setPeriod(p.id)}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <AdminDataTable
+        loading={loading}
+        rows={perfRows}
+        searchPlaceholder="Search songs, artists, albums..."
+        searchFn={(r, q) => r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)}
+        exportFilename={`bongo-performance-${period}-${entityType}-${dsp}.csv`}
+        toolbarExtra={
+          <>
+            <select className="adm-select" value={entityType} onChange={(e) => setEntityType(e.target.value as "song" | "artist" | "album")}>
+              <option value="song">Songs</option>
+              <option value="artist">Artists</option>
+              <option value="album">Albums</option>
+            </select>
+            <select className="adm-select" value={dsp} onChange={(e) => setDsp(e.target.value)}>
+              <option value="all">All DSPs</option>
+              <option value="spotify">Spotify</option>
+              <option value="youtube">YouTube</option>
+              <option value="apple_music">Apple Music</option>
+              <option value="audiomack">Audiomack</option>
+            </select>
+          </>
+        }
+        drawerTitle={(r) => r.title}
+        renderDrawer={(r) => (
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "13px" }}>
+            <div><strong>Artist:</strong> {r.artist}</div>
+            <div><strong>Platform:</strong> <span className="adm-badge">{r.dsp}</span></div>
+            <div><strong>Period:</strong> {r.periodType} ({r.snapshotDate})</div>
+            <div><strong>Metric:</strong> {r.metricValue !== null ? `${r.metricValue.toLocaleString("en-US")} ${r.metricUnit}` : "Unavailable (rank only)"}</div>
+            <div><strong>Rank / Peak:</strong> #{r.rank} / {r.peakRank ? `#${r.peakRank}` : "—"}</div>
+            <div><strong>Verification:</strong> <span className={`adm-badge ${r.verificationStatus === "verified" ? "adm-badge-success" : "adm-badge-warn"}`}>{r.verificationStatus}</span></div>
+          </div>
+        )}
+        columns={[
+          { key: "rank", label: "Rank", render: (r) => <strong className="adm-mono">#{r.rank}</strong>, sortValue: (r) => r.rank, csvValue: (r) => r.rank },
+          { key: "title", label: "Entity", render: (r) => <div><div style={{ fontWeight: 500 }}>{r.title}</div><div style={{ fontSize: "11.5px", color: "#6B7280" }}>{r.artist}</div></div>, csvValue: (r) => `${r.title} — ${r.artist}` },
+          { key: "dsp", label: "DSP", render: (r) => <span className="adm-badge">{r.dsp}</span>, csvValue: (r) => r.dsp },
+          {
+            key: "metric",
+            label: "Performance",
+            align: "right",
+            sortValue: (r) => r.metricValue,
+            csvValue: (r) => (r.metricValue !== null ? `${r.metricValue} ${r.metricUnit}` : "unavailable"),
+            render: (r) => (
+              <span className="adm-mono" style={{ fontWeight: 600 }}>
+                {r.metricValue !== null ? `${fmt(r.metricValue)} ${r.metricUnit}` : "Unavailable"}
+              </span>
+            ),
+          },
+          { key: "status", label: "Verification", render: (r) => <span className={`adm-badge ${r.verificationStatus === "verified" ? "adm-badge-success" : "adm-badge-warn"}`}>{r.verificationStatus}</span> },
+          { key: "date", label: "Snapshot", render: (r) => <span style={{ color: "#6B7280" }}>{r.snapshotDate}</span> },
+        ]}
+      />
+    </div>
+  );
+}

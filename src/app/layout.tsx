@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { Host_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Host_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { CookieConsent } from "@/components/CookieConsent";
 import { TopProgressBar } from "@/components/TopProgressBar";
@@ -11,6 +11,12 @@ const hostGrotesk = Host_Grotesk({
   weight: ["400", "500", "600", "700", "800"],
   subsets: ["latin"],
   variable: "--font-host-grotesk",
+});
+
+const inter = Inter({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  variable: "--font-inter",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -96,7 +102,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${hostGrotesk.variable} ${jetbrainsMono.variable}`}
+      className={`${hostGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         {adsenseClient && (

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { verifyAdminRequest } from "@/lib/admin-auth";
 import { hasSpotifyCredentials } from "@/lib/connectors/spotify";
 import { hasYouTubeApiKey } from "@/lib/connectors/youtube";
 import {
@@ -9,13 +10,31 @@ import {
   PeriodType,
 } from "@/lib/queries";
 
+const PRIVATE_BREAKDOWN_REGEX =
+  /streams|views|listener|followers|playcount|points|metric|weight|freshnessfactor|lagdampened/i;
+
+function sanitizeBreakdownForPublic(obj: unknown): unknown {
+  if (!obj || typeof obj !== "object") return obj;
+  if (Array.isArray(obj)) return obj.map(sanitizeBreakdownForPublic);
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+    if (PRIVATE_BREAKDOWN_REGEX.test(k)) continue;
+    out[k] = sanitizeBreakdownForPublic(v);
+  }
+  return out;
+}
+
 export async function GET(req: NextRequest) {
   const db = getDb();
+  const auth = await verifyAdminRequest(req, "read_only");
+  const isAdmin = auth.ok && auth.actor.authMethod !== "dev_bypass";
+
   const { searchParams } = new URL(req.url);
   const chartSlug = searchParams.get("chart") || "all_dsp_songs";
   const scope: ChartScope = searchParams.get("scope") === "all_tz" ? "all_tz" : "tanzanian";
+  const rawPeriod = searchParams.get("periodType");
   const periodType: PeriodType =
-    searchParams.get("periodType") === "monthly" ? "monthly" : "weekly";
+    rawPeriod === "monthly" ? "monthly" : rawPeriod === "daily" ? "daily" : "weekly";
   const periodKey = searchParams.get("week") || searchParams.get("edition") || undefined;
 
   const pageData = getChartPageData({
@@ -25,6 +44,31 @@ export async function GET(req: NextRequest) {
     scope,
   });
   const nav = getNavigationShellData();
+
+  const publicEntries = isAdmin
+    ? pageData.entries
+    : pageData.entries.map((entry) => {
+        const { total_points: _tp, dsp_breakdown, ...rest } = entry;
+        void _tp;
+        return {
+          ...rest,
+          dsp_breakdown: sanitizeBreakdownForPublic(dsp_breakdown),
+        };
+      });
+
+  if (!isAdmin) {
+    return NextResponse.json({
+      trackingWeek: pageData.edition.period_key,
+      periodType: pageData.periodType,
+      edition: pageData.edition,
+      availableEditions: pageData.availableEditions,
+      availableWeeks: pageData.availableEditions.map((e) => e.period_key),
+      chartSlug: pageData.chartSlug,
+      scope: pageData.scope,
+      entries: publicEntries,
+      enabledDsps: nav.enabledDsps,
+    });
+  }
 
   const latestSync = db
     .prepare("SELECT * FROM sync_runs ORDER BY id DESC LIMIT 1")
@@ -61,7 +105,7 @@ export async function GET(req: NextRequest) {
     availableWeeks: pageData.availableEditions.map((e) => e.period_key),
     chartSlug: pageData.chartSlug,
     scope: pageData.scope,
-    entries: pageData.entries,
+    entries: publicEntries,
     enabledDsps: nav.enabledDsps,
     stats: {
       pendingMatches: counts?.pending_matches ?? 0,

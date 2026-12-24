@@ -401,6 +401,78 @@ function initSchema(db: DatabaseSync): void {
       ('youtube_videos_weekly_tz', 'serpapi', 'TZ', 'music_videos', 'weekly', 'YouTube Top 100 Music Videos – Weekly (Tanzania)', 'https://charts.youtube.com/charts/TopVideos/tz/weekly'),
       ('youtube_songs_weekly_tz', 'serpapi', 'TZ', 'songs', 'weekly', 'YouTube Top 100 Songs – Weekly (Tanzania)', 'https://charts.youtube.com/charts/TopSongs/tz/weekly'),
       ('youtube_artists_weekly_tz', 'serpapi', 'TZ', 'artists', 'weekly', 'YouTube Top 50 Artists – Weekly (Tanzania)', 'https://charts.youtube.com/charts/TopArtists/tz/weekly');
+
+    CREATE TABLE IF NOT EXISTS performance_snapshots (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      dsp TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_key TEXT NOT NULL,
+      title TEXT NOT NULL,
+      artist TEXT NOT NULL,
+      metric_type TEXT NOT NULL,
+      metric_unit TEXT NOT NULL,
+      metric_value REAL,
+      previous_value REAL,
+      metric_delta REAL,
+      period_type TEXT NOT NULL,
+      measurement_date TEXT NOT NULL,
+      verification_status TEXT NOT NULL DEFAULT 'verified',
+      source_url TEXT,
+      ingested_at TEXT NOT NULL,
+      UNIQUE(dsp, entity_type, entity_key, metric_type, period_type, measurement_date)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_perf_snap_lookup
+      ON performance_snapshots(dsp, period_type, measurement_date);
+
+    CREATE TABLE IF NOT EXISTS ingestion_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      source_key TEXT NOT NULL,
+      dsp TEXT NOT NULL,
+      trigger_type TEXT NOT NULL DEFAULT 'scheduled_cron',
+      status TEXT NOT NULL,
+      items_collected INTEGER NOT NULL DEFAULT 0,
+      anomalies_detected INTEGER NOT NULL DEFAULT 0,
+      retry_count INTEGER NOT NULL DEFAULT 0,
+      last_attempted_at TEXT NOT NULL,
+      last_succeeded_at TEXT,
+      error_message TEXT,
+      duration_ms INTEGER
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_ingestion_runs_source
+      ON ingestion_runs(source_key, last_attempted_at);
+
+    CREATE TABLE IF NOT EXISTS content_items (
+      id TEXT PRIMARY KEY,
+      discovery_key TEXT NOT NULL,
+      content_type TEXT NOT NULL,
+      platform_target TEXT NOT NULL,
+      headline TEXT NOT NULL,
+      supporting_stat TEXT NOT NULL,
+      caption TEXT NOT NULL,
+      hashtags TEXT NOT NULL DEFAULT '',
+      entity_title TEXT NOT NULL,
+      entity_artist TEXT NOT NULL,
+      dsp TEXT NOT NULL,
+      chart_name TEXT NOT NULL,
+      measurement_period TEXT NOT NULL,
+      data_timestamp TEXT NOT NULL,
+      source_label TEXT NOT NULL,
+      verification_status TEXT NOT NULL DEFAULT 'verified',
+      editorial_angle TEXT NOT NULL DEFAULT '',
+      graphic_url TEXT,
+      target_url TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'draft',
+      approved_by TEXT,
+      approved_at TEXT,
+      scheduled_for TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_content_items_status
+      ON content_items(status, created_at);
   `);
 }
 

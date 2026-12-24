@@ -39,22 +39,13 @@ function NavItem({
   const hasChildren = Boolean(item.children && item.children.length > 0);
   const [isOpen, setIsOpen] = useState(true);
   const [hovered, setHovered] = useState(false);
-
-  const handleClick = () => {
-    if (hasChildren) {
-      setIsOpen((v) => !v);
-    } else {
-      onSelect(item.id);
-    }
-  };
-
   const Icon = item.icon;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
       <button
         type="button"
-        onClick={handleClick}
+        onClick={() => (hasChildren ? setIsOpen((v) => !v) : onSelect(item.id))}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         style={{
@@ -62,34 +53,34 @@ function NavItem({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: `8px 10px 8px ${level * 12 + 10}px`,
-          borderRadius: "8px",
+          padding: `7px 10px 7px ${level * 12 + 10}px`,
+          borderRadius: "6px",
           border: "none",
           cursor: "pointer",
           textAlign: "left",
-          transition: "background 150ms ease, color 150ms ease",
+          fontFamily: "var(--adm-font)",
+          transition: "background 120ms ease, color 120ms ease",
           background: isActive
-            ? "#000000"
+            ? "#EEF4FC"
             : hovered
-            ? "rgba(0, 0, 0, 0.06)"
+            ? "#F3F4F6"
             : "transparent",
-          color: isActive ? "#FFFFFF" : "#000000",
+          color: isActive ? "#0756C9" : "#374151",
           fontWeight: isActive ? 600 : 500,
         }}
       >
-        <span style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: "9px", minWidth: 0 }}>
           <Icon
-            size={16}
-            strokeWidth={1.75}
+            size={15}
+            strokeWidth={1.7}
             style={{
               flexShrink: 0,
-              color: isActive ? "#FFFFFF" : "#000000",
+              color: isActive ? "#0756C9" : "#6B7280",
             }}
           />
           <span
             style={{
               fontSize: "13px",
-              letterSpacing: "0.01em",
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
@@ -106,15 +97,13 @@ function NavItem({
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                height: "20px",
-                padding: "0 6px",
+                height: "18px",
+                padding: "0 5px",
                 fontSize: "10px",
-                fontFamily: "var(--font-code), monospace",
-                color: isActive ? "#FFFFFF" : "#000000",
-                background: isActive ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.06)",
-                border: isActive
-                  ? "1px solid rgba(255,255,255,0.25)"
-                  : "1px solid rgba(0,0,0,0.14)",
+                fontFamily: "var(--adm-font)",
+                color: "#6B7280",
+                background: "#FFFFFF",
+                border: "1px solid #E5E7EB",
                 borderRadius: "4px",
               }}
             >
@@ -128,14 +117,14 @@ function NavItem({
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                minWidth: "20px",
-                height: "20px",
-                padding: "0 6px",
+                minWidth: "18px",
+                height: "18px",
+                padding: "0 5px",
                 fontSize: "10px",
-                fontWeight: 700,
+                fontWeight: 600,
                 borderRadius: "999px",
-                background: isActive ? "#FFFFFF" : "#000000",
-                color: isActive ? "#000000" : "#FFFFFF",
+                background: isActive ? "#0756C9" : "#F3F4F6",
+                color: isActive ? "#FFFFFF" : "#374151",
               }}
             >
               {item.badge}
@@ -144,12 +133,12 @@ function NavItem({
 
           {hasChildren ? (
             <ChevronRight
-              size={14}
+              size={13}
               strokeWidth={2}
               style={{
-                color: isActive ? "#FFFFFF" : "#000000",
+                color: "#9CA3AF",
                 transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
-                transition: "transform 180ms ease",
+                transition: "transform 160ms ease",
               }}
             />
           ) : null}
@@ -157,25 +146,7 @@ function NavItem({
       </button>
 
       {hasChildren && isOpen ? (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "2px",
-            marginTop: "2px",
-            position: "relative",
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: `${level * 12 + 17}px`,
-              width: "1px",
-              background: "rgba(0,0,0,0.12)",
-            }}
-          />
+        <div style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "2px" }}>
           {item.children!.map((child) => (
             <NavItem
               key={child.id}
@@ -227,7 +198,7 @@ export function DashboardSidebarLayout({
   }, [navGroups, bottomItems]);
 
   const activeItem = allFlatItems.find((i) => i.id === activeId);
-  const activeTitle = activeItem ? activeItem.title : "Dashboard";
+  const activeTitle = activeItem ? activeItem.title : "Overview";
 
   const filteredSearchItems = allFlatItems.filter(
     (item) =>
@@ -263,57 +234,59 @@ export function DashboardSidebarLayout({
         display: "flex",
         minHeight: "100vh",
         width: "100%",
-        background: "#FFFFFF",
-        color: "#000000",
+        background: "#F7F8FA",
+        color: "#111827",
         position: "relative",
+        fontFamily: "var(--adm-font)",
       }}
     >
-      {/* COLLAPSIBLE LEFT SIDEBAR */}
+      {/* PERSISTENT COLLAPSIBLE LEFT SIDEBAR */}
       <aside
         style={{
-          width: sidebarOpen ? "260px" : "0px",
+          width: sidebarOpen ? "248px" : "0px",
           opacity: sidebarOpen ? 1 : 0,
           overflow: "hidden",
           flexShrink: 0,
-          transition: "width 240ms ease, opacity 200ms ease",
+          transition: "width 200ms ease, opacity 160ms ease",
           background: "#FFFFFF",
-          borderRight: sidebarOpen ? "1px solid rgba(0,0,0,0.12)" : "none",
+          borderRight: sidebarOpen ? "1px solid #E5E7EB" : "none",
           display: "flex",
           flexDirection: "column",
         }}
       >
         <div
           style={{
-            width: "260px",
+            width: "248px",
             height: "100%",
             display: "flex",
             flexDirection: "column",
-            padding: "14px 12px",
+            padding: "14px 10px",
           }}
         >
-          {/* Workspace Header */}
+          {/* Brand Header */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "12px",
-              padding: "8px 8px 16px",
+              gap: "10px",
+              padding: "4px 8px 14px",
               marginBottom: "8px",
-              borderBottom: "1px solid rgba(0,0,0,0.1)",
+              borderBottom: "1px solid #E5E7EB",
             }}
           >
             <div
               style={{
-                width: "34px",
-                height: "34px",
-                borderRadius: "8px",
-                background: "#000000",
+                width: "28px",
+                height: "28px",
+                borderRadius: "6px",
+                background: "#111827",
                 color: "#FFFFFF",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontWeight: 900,
-                fontSize: "13px",
+                fontWeight: 700,
+                fontSize: "11px",
+                letterSpacing: "0.02em",
                 flexShrink: 0,
               }}
             >
@@ -322,25 +295,18 @@ export function DashboardSidebarLayout({
             <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
               <span
                 style={{
-                  fontSize: "14px",
-                  fontWeight: 700,
-                  color: "#000000",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  color: "#111827",
                   lineHeight: 1.2,
+                  whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
                 }}
               >
                 {workspaceName}
               </span>
-              <span
-                style={{
-                  fontSize: "11px",
-                  color: "rgba(0,0,0,0.6)",
-                  fontWeight: 600,
-                  marginTop: "2px",
-                }}
-              >
+              <span style={{ fontSize: "11px", color: "#6B7280", marginTop: "1px" }}>
                 {workspaceSubtitle}
               </span>
             </div>
@@ -353,21 +319,21 @@ export function DashboardSidebarLayout({
               overflowY: "auto",
               display: "flex",
               flexDirection: "column",
-              gap: "18px",
-              paddingTop: "6px",
+              gap: "14px",
+              paddingTop: "2px",
             }}
           >
             {navGroups.map((group, idx) => (
-              <div key={idx} style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div key={idx} style={{ display: "flex", flexDirection: "column", gap: "1px" }}>
                 {group.heading ? (
                   <span
                     style={{
-                      padding: "0 10px 6px",
-                      fontSize: "10px",
-                      fontWeight: 700,
-                      letterSpacing: "0.12em",
+                      padding: "0 10px 4px",
+                      fontSize: "10.5px",
+                      fontWeight: 600,
+                      letterSpacing: "0.06em",
                       textTransform: "uppercase",
-                      color: "rgba(0,0,0,0.5)",
+                      color: "#6B7280",
                     }}
                   >
                     {group.heading}
@@ -389,11 +355,11 @@ export function DashboardSidebarLayout({
           <div
             style={{
               marginTop: "auto",
-              paddingTop: "12px",
-              borderTop: "1px solid rgba(0,0,0,0.1)",
+              paddingTop: "10px",
+              borderTop: "1px solid #E5E7EB",
               display: "flex",
               flexDirection: "column",
-              gap: "2px",
+              gap: "1px",
             }}
           >
             {bottomItems.map((item) => (
@@ -408,22 +374,21 @@ export function DashboardSidebarLayout({
         </div>
       </aside>
 
-      {/* MAIN CONTENT AREA */}
+      {/* MAIN WORKSPACE */}
       <div
         style={{
           flex: 1,
           minWidth: 0,
           display: "flex",
           flexDirection: "column",
-          background: "#FFFFFF",
-          color: "#000000",
+          background: "#F7F8FA",
         }}
       >
-        {/* Top Breadcrumb & Quick-Search Bar */}
+        {/* Compact Top Bar */}
         <header
           style={{
-            height: "56px",
-            borderBottom: "1px solid rgba(0,0,0,0.12)",
+            height: "52px",
+            borderBottom: "1px solid #E5E7EB",
             background: "#FFFFFF",
             display: "flex",
             alignItems: "center",
@@ -433,17 +398,17 @@ export function DashboardSidebarLayout({
             flexShrink: 0,
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
             <button
               type="button"
               onClick={() => setSidebarOpen((v) => !v)}
               aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
               style={{
-                padding: "6px",
+                padding: "5px",
                 borderRadius: "6px",
                 background: "#FFFFFF",
-                border: "1px solid rgba(0,0,0,0.16)",
-                color: "#000000",
+                border: "1px solid #E5E7EB",
+                color: "#4B5563",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -451,9 +416,9 @@ export function DashboardSidebarLayout({
               }}
             >
               {sidebarOpen ? (
-                <PanelLeftClose size={17} strokeWidth={1.6} />
+                <PanelLeftClose size={16} strokeWidth={1.6} />
               ) : (
-                <PanelLeftOpen size={17} strokeWidth={1.6} />
+                <PanelLeftOpen size={16} strokeWidth={1.6} />
               )}
             </button>
 
@@ -461,18 +426,18 @@ export function DashboardSidebarLayout({
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "8px",
+                gap: "6px",
                 fontSize: "13px",
-                color: "rgba(0,0,0,0.55)",
+                color: "#6B7280",
                 overflow: "hidden",
               }}
             >
               <span style={{ whiteSpace: "nowrap" }}>{workspaceName}</span>
-              <span>/</span>
+              <span style={{ color: "#D1D5DB" }}>/</span>
               <span
                 style={{
-                  fontWeight: 700,
-                  color: "#000000",
+                  fontWeight: 600,
+                  color: "#111827",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
@@ -483,7 +448,7 @@ export function DashboardSidebarLayout({
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -491,25 +456,26 @@ export function DashboardSidebarLayout({
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "8px",
-                padding: "6px 12px",
-                borderRadius: "8px",
-                background: "#FFFFFF",
-                border: "1px solid rgba(0,0,0,0.18)",
-                color: "#000000",
+                padding: "5px 10px",
+                borderRadius: "6px",
+                background: "#F9FAFB",
+                border: "1px solid #E5E7EB",
+                color: "#6B7280",
                 fontSize: "12px",
                 cursor: "pointer",
+                fontFamily: "var(--adm-font)",
               }}
             >
-              <Search size={14} strokeWidth={1.6} />
-              <span>Quick jump...</span>
+              <Search size={13} strokeWidth={1.7} />
+              <span>Jump to...</span>
               <kbd
                 style={{
                   fontSize: "10px",
-                  fontFamily: "var(--font-code), monospace",
-                  padding: "1px 5px",
+                  padding: "1px 4px",
                   borderRadius: "4px",
-                  background: "rgba(0,0,0,0.06)",
-                  color: "#000000",
+                  background: "#FFFFFF",
+                  border: "1px solid #E5E7EB",
+                  color: "#6B7280",
                 }}
               >
                 ⌘K
@@ -521,22 +487,22 @@ export function DashboardSidebarLayout({
                 display: "flex",
                 alignItems: "center",
                 gap: "8px",
-                padding: "4px 10px 4px 6px",
+                padding: "3px 10px 3px 4px",
                 borderRadius: "999px",
                 background: "#FFFFFF",
-                border: "1px solid rgba(0,0,0,0.18)",
+                border: "1px solid #E5E7EB",
               }}
               title={`${userEmail} (${userRole})`}
             >
               <div
                 style={{
-                  width: "24px",
-                  height: "24px",
+                  width: "22px",
+                  height: "22px",
                   borderRadius: "999px",
-                  background: "#000000",
+                  background: "#0756C9",
                   color: "#FFFFFF",
-                  fontSize: "11px",
-                  fontWeight: 800,
+                  fontSize: "10.5px",
+                  fontWeight: 600,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -547,9 +513,9 @@ export function DashboardSidebarLayout({
               <span
                 style={{
                   fontSize: "12px",
-                  fontWeight: 600,
-                  color: "#000000",
-                  maxWidth: "160px",
+                  fontWeight: 500,
+                  color: "#111827",
+                  maxWidth: "150px",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
@@ -561,27 +527,25 @@ export function DashboardSidebarLayout({
           </div>
         </header>
 
-        {/* Active Panel Body */}
-        <main style={{ flex: 1, padding: "24px", overflowY: "auto", background: "#FFFFFF", color: "#000000" }}>
+        <main style={{ flex: 1, padding: "24px", overflowY: "auto", maxWidth: "1440px", width: "100%", margin: "0 auto" }}>
           {children}
         </main>
       </div>
 
-      {/* ⌘K QUICK SEARCH COMMAND MODAL */}
+      {/* ⌘K QUICK NAVIGATION MODAL */}
       {searchOpen ? (
         <div
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 100,
+            zIndex: 130,
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "center",
             paddingTop: "14vh",
             paddingLeft: "16px",
             paddingRight: "16px",
-            background: "rgba(0,0,0,0.45)",
-            backdropFilter: "blur(4px)",
+            background: "rgba(17,24,39,0.35)",
           }}
           onClick={() => setSearchOpen(false)}
         >
@@ -589,37 +553,37 @@ export function DashboardSidebarLayout({
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
-              maxWidth: "520px",
+              maxWidth: "500px",
               background: "#FFFFFF",
-              border: "1px solid rgba(0,0,0,0.18)",
-              borderRadius: "14px",
+              border: "1px solid #E5E7EB",
+              borderRadius: "10px",
               overflow: "hidden",
-              boxShadow: "0 20px 60px rgba(0,0,0,0.22)",
-              color: "#000000",
+              boxShadow: "0 12px 32px rgba(17,24,39,0.12)",
             }}
           >
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                padding: "0 16px",
-                borderBottom: "1px solid rgba(0,0,0,0.12)",
+                padding: "0 14px",
+                borderBottom: "1px solid #E5E7EB",
               }}
             >
-              <Search size={17} style={{ color: "#000000", marginRight: "10px" }} />
+              <Search size={15} style={{ color: "#6B7280", marginRight: "10px" }} />
               <input
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Jump to a Curator Studio section..."
+                placeholder="Jump to a section..."
                 style={{
                   flex: 1,
                   background: "transparent",
                   border: "none",
                   outline: "none",
-                  padding: "14px 0",
-                  color: "#000000",
-                  fontSize: "14px",
+                  padding: "13px 0",
+                  color: "#111827",
+                  fontSize: "13.5px",
+                  fontFamily: "var(--adm-font)",
                 }}
               />
               <button
@@ -628,31 +592,25 @@ export function DashboardSidebarLayout({
                 style={{
                   background: "transparent",
                   border: "none",
-                  color: "#000000",
+                  color: "#6B7280",
                   cursor: "pointer",
                   padding: "4px",
                 }}
               >
-                <X size={17} />
+                <X size={15} />
               </button>
             </div>
 
-            <div style={{ padding: "8px", maxHeight: "320px", overflowY: "auto" }}>
+            <div style={{ padding: "6px", maxHeight: "320px", overflowY: "auto" }}>
               {filteredSearchItems.length === 0 ? (
-                <div
-                  style={{
-                    padding: "28px 16px",
-                    textAlign: "center",
-                    color: "rgba(0,0,0,0.55)",
-                    fontSize: "13px",
-                  }}
-                >
-                  <Command size={22} style={{ margin: "0 auto 8px", opacity: 0.4 }} />
+                <div style={{ padding: "28px 16px", textAlign: "center", color: "#6B7280", fontSize: "13px" }}>
+                  <Command size={20} style={{ margin: "0 auto 8px", opacity: 0.45 }} />
                   No matching sections
                 </div>
               ) : (
                 filteredSearchItems.map((item) => {
                   const Icon = item.icon;
+                  const isAct = activeId === item.id;
                   return (
                     <button
                       key={item.id}
@@ -666,19 +624,20 @@ export function DashboardSidebarLayout({
                         width: "100%",
                         display: "flex",
                         alignItems: "center",
-                        gap: "10px",
-                        padding: "10px 12px",
-                        borderRadius: "8px",
+                        gap: "9px",
+                        padding: "9px 10px",
+                        borderRadius: "6px",
                         border: "none",
-                        background: activeId === item.id ? "#000000" : "transparent",
-                        color: activeId === item.id ? "#FFFFFF" : "#000000",
+                        background: isAct ? "#EEF4FC" : "transparent",
+                        color: isAct ? "#0756C9" : "#111827",
                         fontSize: "13px",
-                        fontWeight: 500,
+                        fontWeight: isAct ? 600 : 500,
                         cursor: "pointer",
                         textAlign: "left",
+                        fontFamily: "var(--adm-font)",
                       }}
                     >
-                      <Icon size={15} style={{ color: activeId === item.id ? "#FFFFFF" : "#000000" }} />
+                      <Icon size={14} style={{ color: isAct ? "#0756C9" : "#6B7280" }} />
                       <span>{item.title}</span>
                     </button>
                   );

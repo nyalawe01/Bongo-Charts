@@ -44,9 +44,7 @@ export default async function HomePage() {
         bannerTitle: "NO. 1 MUSIC VIDEO · YOUTUBE TODAY",
         itemTitle: topVideo.title,
         itemSubtitle: topVideo.artist,
-        statLine: topVideo.views
-          ? `#1 on YouTube Tanzania · ${topVideo.views.toLocaleString()} views`
-          : `#1 on YouTube Tanzania Music Videos Daily`,
+        statLine: `#1 on YouTube Tanzania Music Videos Daily`,
         artworkUrl: topVideo.thumbnailUrl,
         href: "/charts?tab=youtube",
         ctaLabel: "View YouTube Videos Daily →",
@@ -64,7 +62,7 @@ export default async function HomePage() {
       id: "top-artist",
       bannerTitle: "NO. 1 ARTIST TODAY · BONGO CHARTS",
       itemTitle: topArtist.display_title,
-      itemSubtitle: `${topArtist.dsp_breakdown.chartingSongs ?? 0} charting songs · ${topArtist.total_points.toFixed(1)} pts`,
+      itemSubtitle: `${topArtist.dsp_breakdown.chartingSongs ?? 0} charting songs`,
       statLine: `#1 on Bongo Top 25 Artists · Peak #${topArtist.peak_rank}`,
       artworkUrl: topArtist.artwork_url,
       href: `/charts/all-dsp/artists?scope=${scope}`,
@@ -161,7 +159,7 @@ export default async function HomePage() {
         rank: e.rank,
         previousRank: e.previousRank,
         title: e.title,
-        subtitle: `${(e.totalStreams / 1_000_000).toFixed(1)}M total views`,
+        subtitle: "All-Time Top Artist · Tanzania",
         artworkUrl: resolveArtistAvatar(e.title, e.artworkUrl, avatarMap),
       })),
     });

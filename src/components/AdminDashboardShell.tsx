@@ -3,71 +3,111 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Search,
-  LayoutDashboard,
-  Sliders,
-  PlayCircle,
-  Radio,
-  Mail,
+  Activity,
+  Award,
+  BarChart3,
+  CheckCircle2,
+  Database,
   ExternalLink,
+  FileText,
+  History,
+  Layers,
+  LayoutDashboard,
+  ListMusic,
   LogOut,
+  Radio,
+  RefreshCw,
+  ScrollText,
+  Search,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+  Users,
 } from "lucide-react";
 import {
   DashboardSidebarLayout,
   type NavGroupData,
   type NavItemData,
 } from "@/components/ui/dashboard-sidebar";
-import { AdminStudio } from "@/components/AdminStudio";
-import { DspRegistryAdminPanel } from "@/components/DspRegistryAdminPanel";
-import { YouTubeAdminPanel } from "@/components/YouTubeAdminPanel";
-import { NewsletterAdminPanel } from "@/components/NewsletterAdminPanel";
-import { AudiomackAdminPanel } from "@/components/AudiomackAdminPanel";
+import { OverviewSection } from "@/components/admin/OverviewSection";
+import { PerformanceIntelligenceSection } from "@/components/admin/PerformanceIntelligenceSection";
+import { ContentIntelligenceSection } from "@/components/admin/ContentIntelligenceSection";
+import { DataInfrastructureSection } from "@/components/admin/DataInfrastructureSection";
+import { ChartsAdminSection } from "@/components/admin/ChartsAdminSection";
+import { SettingsAdminSection } from "@/components/admin/SettingsAdminSection";
 
 export function AdminDashboardShell({
   userEmail,
   userRole,
   pendingMatches,
-  initialIntegrations,
 }: {
   userEmail: string;
   userRole: string;
   pendingMatches: number;
-  initialIntegrations: {
-    spotifyApiConfigured: boolean;
-    youtubeApiConfigured: boolean;
-  };
 }) {
   const router = useRouter();
-  const [activeId, setActiveId] = useState("studio");
+  const [activeId, setActiveId] = useState("overview");
 
   const navGroups: NavGroupData[] = [
     {
+      heading: "Workspace",
       items: [
         { id: "search", title: "Quick Search", icon: Search, shortcut: "⌘K" },
+        { id: "overview", title: "Overview", icon: LayoutDashboard },
+        { id: "activity", title: "Activity", icon: Activity },
+      ],
+    },
+    {
+      heading: "Charts",
+      items: [
+        { id: "chart-management", title: "Chart Management", icon: ListMusic },
+        { id: "chart-entries", title: "Chart Entries", icon: Layers },
+        { id: "chart-history", title: "Chart History", icon: History },
+      ],
+    },
+    {
+      heading: "Intelligence",
+      items: [
+        { id: "performance", title: "Performance Intelligence", icon: TrendingUp },
+        { id: "dsp-analytics", title: "DSP Analytics", icon: BarChart3 },
+        { id: "flagship-analytics", title: "Flagship Analytics", icon: Award },
+        { id: "chart-records", title: "Chart Records", icon: ScrollText },
+      ],
+    },
+    {
+      heading: "Content",
+      items: [
+        { id: "content-intelligence", title: "Content Intelligence", icon: Sparkles },
+        { id: "content-library", title: "Content Library", icon: FileText },
+        { id: "publishing", title: "Publishing & Approvals", icon: CheckCircle2 },
+      ],
+    },
+    {
+      heading: "Data Infrastructure",
+      items: [
+        { id: "data-sources", title: "Data Sources", icon: Database },
+        { id: "automated-ingestion", title: "Automated Ingestion", icon: RefreshCw },
+        { id: "ingestion-logs", title: "Ingestion Logs", icon: ScrollText },
         {
-          id: "studio",
-          title: "Curator Studio",
-          icon: LayoutDashboard,
+          id: "data-quality",
+          title: "Data Quality",
+          icon: ShieldCheck,
           badge: pendingMatches > 0 ? pendingMatches : undefined,
         },
       ],
     },
     {
-      heading: "Platforms & Sync",
+      heading: "Settings",
       items: [
-        { id: "dsp-registry", title: "DSP Registry & Weights", icon: Sliders },
-        { id: "youtube", title: "YouTube Ingestion", icon: PlayCircle },
-        { id: "audiomack", title: "Audiomack Sync", icon: Radio },
+        { id: "users", title: "Users & Permissions", icon: Users },
+        { id: "settings", title: "General Settings", icon: Settings },
       ],
-    },
-    {
-      heading: "Audience",
-      items: [{ id: "newsletter", title: "Newsletter & Subscribers", icon: Mail }],
     },
   ];
 
   const bottomItems: NavItemData[] = [
-    { id: "live-site", title: "View Live Site", icon: ExternalLink },
+    { id: "live-site", title: "Public Chart Site", icon: ExternalLink },
     { id: "logout", title: "Sign Out", icon: LogOut },
   ];
 
@@ -84,10 +124,13 @@ export function AdminDashboardShell({
     setActiveId(id);
   };
 
+  // Silence unused import warning if Radio is kept for future DSP slots
+  void Radio;
+
   return (
     <DashboardSidebarLayout
       workspaceName="Bongo Charts"
-      workspaceSubtitle="Curator Studio"
+      workspaceSubtitle="Intelligence Platform"
       userEmail={userEmail}
       userRole={userRole}
       navGroups={navGroups}
@@ -95,13 +138,43 @@ export function AdminDashboardShell({
       activeId={activeId}
       onSelect={handleSelect}
     >
-      {activeId === "studio" && (
-        <AdminStudio hideMasthead initialIntegrations={initialIntegrations} />
+      {(activeId === "overview" || activeId === "activity") && (
+        <OverviewSection mode={activeId} onNavigate={setActiveId} />
       )}
-      {activeId === "dsp-registry" && <DspRegistryAdminPanel />}
-      {activeId === "youtube" && <YouTubeAdminPanel />}
-      {activeId === "audiomack" && <AudiomackAdminPanel />}
-      {activeId === "newsletter" && <NewsletterAdminPanel />}
+
+      {(activeId === "chart-management" ||
+        activeId === "chart-entries" ||
+        activeId === "chart-history") && (
+        <ChartsAdminSection mode={activeId} />
+      )}
+
+      {(activeId === "performance" ||
+        activeId === "dsp-analytics" ||
+        activeId === "flagship-analytics" ||
+        activeId === "chart-records") && (
+        <PerformanceIntelligenceSection mode={activeId} />
+      )}
+
+      {(activeId === "content-intelligence" ||
+        activeId === "content-library" ||
+        activeId === "publishing") && (
+        <ContentIntelligenceSection mode={activeId} />
+      )}
+
+      {(activeId === "data-sources" ||
+        activeId === "automated-ingestion" ||
+        activeId === "ingestion-logs" ||
+        activeId === "data-quality") && (
+        <DataInfrastructureSection mode={activeId} />
+      )}
+
+      {(activeId === "users" || activeId === "settings") && (
+        <SettingsAdminSection
+          mode={activeId}
+          userEmail={userEmail}
+          userRole={userRole}
+        />
+      )}
     </DashboardSidebarLayout>
   );
 }

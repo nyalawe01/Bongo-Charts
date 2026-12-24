@@ -307,11 +307,6 @@ export function OfficialChartList({
                           )}
                         </ol>
 
-                        {entry.metricBadge && (
-                          <span className="oc-metric-pill" title={entry.metricSubLabel ?? undefined}>
-                            {entry.metricBadge}
-                          </span>
-                        )}
                       </div>
                     </div>
 
@@ -352,7 +347,7 @@ export function OfficialChartList({
                           platform: platformLabel,
                           periodLabel: dateLabel,
                           isAllTime,
-                          metricBadge: entry.metricBadge ?? null,
+                          metricBadge: null,
                           canonicalUrl: `${canonicalPath}${canonicalPath.includes("?") ? "&" : "?"}entry=${entry.rank}`,
                         }}
                       />
@@ -379,14 +374,6 @@ export function OfficialChartList({
                             {entry.periodUnit || "Weeks"} on Chart
                           </span>
                           <strong>{entry.periodsOnChart}</strong>
-                        </div>
-                      )}
-                      {entry.metricBadge && (
-                        <div className="breakdown-chip">
-                          <span style={{ color: "var(--ink-soft)" }}>
-                            {entry.metricSubLabel || "Metric"}
-                          </span>
-                          <strong>{entry.metricBadge}</strong>
                         </div>
                       )}
                     </div>

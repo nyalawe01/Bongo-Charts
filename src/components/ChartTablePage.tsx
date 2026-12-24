@@ -519,9 +519,6 @@ export function ChartTablePage({
                               <DspLogo slug="youtube" size={16} />
                               <span>
                                 YouTube <strong>#{entry.dsp_breakdown.youtube.rank}</strong>
-                                {entry.dsp_breakdown.youtube.streams
-                                  ? ` · ${formatNumber(entry.dsp_breakdown.youtube.streams)} views`
-                                  : ""}
                               </span>
                             </div>
                           )}

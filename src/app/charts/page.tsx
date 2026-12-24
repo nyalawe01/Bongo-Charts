@@ -89,8 +89,8 @@ function getYouTubeTopper(
       ? resolveArtistAvatar(first.title, first.thumbnailUrl, avatarMap)
       : first.thumbnailUrl;
     const subtitle = isArtists
-      ? formatMetric(first.views, "views") || "YouTube #1"
-      : first.artist || formatMetric(first.views, "views") || "YouTube #1";
+      ? "YouTube #1 Artist"
+      : first.artist || "YouTube #1";
     return {
       title: first.title,
       subtitle,
@@ -114,11 +114,10 @@ async function getAllTimeTopper(
       category === "artists"
         ? resolveArtistAvatar(first.title, first.artworkUrl, avatarMap)
         : first.artworkUrl;
-    const unit = platform === "youtube" ? "views" : "streams";
     const subtitle =
       category === "artists"
-        ? formatMetric(first.totalStreams, unit) || "All-Time #1"
-        : first.artist || formatMetric(first.totalStreams, unit) || "All-Time #1";
+        ? "All-Time #1 Artist"
+        : first.artist || "All-Time #1";
     return {
       title: first.title,
       subtitle,

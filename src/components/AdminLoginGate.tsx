@@ -38,88 +38,59 @@ export function AdminLoginForm() {
     <div
       style={{
         flex: 1,
+        minHeight: "100vh",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "48px 20px",
-        background: "#FFFFFF",
-        color: "#000000",
+        padding: "40px 20px",
+        background: "#F7F8FA",
+        color: "#111827",
+        fontFamily: "var(--adm-font)",
       }}
     >
       <div
         style={{
           width: "100%",
-          maxWidth: "420px",
+          maxWidth: "400px",
           background: "#FFFFFF",
-          border: "1px solid rgba(0,0,0,0.16)",
-          borderRadius: "16px",
-          padding: "36px 28px",
+          border: "1px solid #E5E7EB",
+          borderRadius: "10px",
+          padding: "32px 28px",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            marginBottom: "10px",
-          }}
-        >
-          <span
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "20px" }}>
+          <div
             style={{
-              width: "4px",
-              height: "24px",
-              background: "#000000",
-              display: "inline-block",
-            }}
-          />
-          <span
-            style={{
-              fontSize: "12px",
-              fontWeight: 800,
-              letterSpacing: "0.18em",
-              color: "#000000",
-              textTransform: "uppercase",
+              width: "28px",
+              height: "28px",
+              borderRadius: "6px",
+              background: "#111827",
+              color: "#FFFFFF",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "11px",
+              fontWeight: 700,
             }}
           >
-            BONGO CHARTS
+            BC
+          </div>
+          <span style={{ fontSize: "13px", fontWeight: 600, color: "#111827" }}>
+            Bongo Charts Intelligence
           </span>
         </div>
 
-        <h1
-          style={{
-            margin: "0 0 8px 0",
-            fontSize: "26px",
-            fontWeight: 800,
-            color: "#000000",
-            letterSpacing: "-0.02em",
-          }}
-        >
-          Curator Studio Login
+        <h1 style={{ margin: "0 0 6px", fontSize: "20px", fontWeight: 600, letterSpacing: "-0.02em", color: "#111827" }}>
+          Sign in to Admin Workspace
         </h1>
-        <p
-          style={{
-            margin: "0 0 28px 0",
-            fontSize: "14px",
-            color: "rgba(0,0,0,0.65)",
-            lineHeight: 1.5,
-          }}
-        >
-          Sign in with your curator credentials to manage charts, artist mappings, and platform syncs.
+        <p style={{ margin: "0 0 24px", fontSize: "13px", color: "#6B7280", lineHeight: 1.5 }}>
+          Private performance intelligence, automated ingestion monitoring, and editorial publishing.
         </p>
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <label
-              htmlFor="curator-email"
-              style={{
-                fontSize: "12px",
-                fontWeight: 700,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                color: "#000000",
-              }}
-            >
-              Curator Email
+        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+            <label htmlFor="curator-email" style={{ fontSize: "12px", fontWeight: 500, color: "#374151" }}>
+              Work email
             </label>
             <input
               id="curator-email"
@@ -129,30 +100,13 @@ export function AdminLoginForm() {
               placeholder="info@bongo-chart.com"
               autoComplete="email"
               required
-              style={{
-                width: "100%",
-                padding: "12px 14px",
-                background: "#FFFFFF",
-                border: "1px solid rgba(0,0,0,0.22)",
-                borderRadius: "10px",
-                color: "#000000",
-                fontSize: "15px",
-                outline: "none",
-              }}
+              className="adm-input"
+              style={{ width: "100%", padding: "9px 11px" }}
             />
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <label
-              htmlFor="curator-password"
-              style={{
-                fontSize: "12px",
-                fontWeight: 700,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                color: "#000000",
-              }}
-            >
+          <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+            <label htmlFor="curator-password" style={{ fontSize: "12px", fontWeight: 500, color: "#374151" }}>
               Password
             </label>
             <div style={{ position: "relative" }}>
@@ -161,35 +115,27 @@ export function AdminLoginForm() {
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter curator password"
+                placeholder="Enter password"
                 autoComplete="current-password"
                 required
-                style={{
-                  width: "100%",
-                  padding: "12px 64px 12px 14px",
-                  background: "#FFFFFF",
-                  border: "1px solid rgba(0,0,0,0.22)",
-                  borderRadius: "10px",
-                  color: "#000000",
-                  fontSize: "15px",
-                  outline: "none",
-                }}
+                className="adm-input"
+                style={{ width: "100%", padding: "9px 56px 9px 11px" }}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 style={{
                   position: "absolute",
-                  right: "10px",
+                  right: "8px",
                   top: "50%",
                   transform: "translateY(-50%)",
                   background: "transparent",
                   border: "none",
-                  color: "#000000",
-                  fontSize: "12px",
-                  fontWeight: 700,
+                  color: "#6B7280",
+                  fontSize: "11.5px",
+                  fontWeight: 500,
                   cursor: "pointer",
-                  padding: "4px 6px",
+                  padding: "4px",
                 }}
               >
                 {showPassword ? "Hide" : "Show"}
@@ -201,13 +147,13 @@ export function AdminLoginForm() {
             <div
               role="alert"
               style={{
-                padding: "10px 12px",
-                borderRadius: "8px",
-                background: "#FFFFFF",
-                border: "1px solid #000000",
-                color: "#000000",
-                fontSize: "13px",
-                fontWeight: 700,
+                padding: "9px 11px",
+                borderRadius: "6px",
+                background: "#FEF2F2",
+                border: "1px solid #FECACA",
+                color: "#B91C1C",
+                fontSize: "12.5px",
+                fontWeight: 500,
               }}
             >
               {error}
@@ -217,22 +163,10 @@ export function AdminLoginForm() {
           <button
             type="submit"
             disabled={loading}
-            style={{
-              marginTop: "6px",
-              width: "100%",
-              padding: "13px 18px",
-              borderRadius: "999px",
-              border: "none",
-              background: "#000000",
-              color: "#FFFFFF",
-              fontSize: "15px",
-              fontWeight: 800,
-              letterSpacing: "0.02em",
-              cursor: loading ? "not-allowed" : "pointer",
-              opacity: loading ? 0.7 : 1,
-            }}
+            className="adm-btn adm-btn-primary"
+            style={{ width: "100%", padding: "10px 14px", marginTop: "6px", fontSize: "13px" }}
           >
-            {loading ? "Signing in..." : "Sign in to Curator Studio"}
+            {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
       </div>

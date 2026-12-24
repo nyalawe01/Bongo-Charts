@@ -96,8 +96,8 @@ export default async function AllTimeChartPage({
       movementDelta,
       lastWeekRank: entry.previousRank,
       peakRank: entry.peakRank,
-      metricBadge: formatCompact(entry.totalStreams),
-      metricSubLabel: meta.metricLabel,
+      metricBadge: null,
+      metricSubLabel: null,
       isArtistChart: category === "artists",
     };
   });

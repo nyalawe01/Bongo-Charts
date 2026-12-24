@@ -79,8 +79,8 @@ export default async function YouTubeOfficialChartPage({
     peakRank: entry.peakRank,
     periodsOnChart: entry.periodsOnChart ?? 1,
     periodUnit,
-    metricBadge: formatViews(entry.views),
-    metricSubLabel: "YouTube Views",
+    metricBadge: null,
+    metricSubLabel: null,
     firstEntryDate: chart.snapshot.reportingDate,
     isArtistChart: isArtists,
   }));

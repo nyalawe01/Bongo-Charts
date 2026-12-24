@@ -158,8 +158,8 @@ function renderDspBreakdownPills(entry: ChartEntry) {
     const dsps = b.dsps || [];
     return (
       <div className="dsp-pills">
-        {b.songPoints ? <span className="dsp-pill">Songs {b.songPoints} pts</span> : null}
-        {b.albumPoints ? <span className="dsp-pill">Albums {b.albumPoints} pts</span> : null}
+        {b.chartingSongs ? <span className="dsp-pill">{b.chartingSongs} songs</span> : null}
+        {b.chartingAlbums ? <span className="dsp-pill">{b.chartingAlbums} albums</span> : null}
         {dsps.map((d) => (
           <span key={d} className="dsp-pill">
             {d.replace("_", " ").toUpperCase()}
@@ -172,22 +172,17 @@ function renderDspBreakdownPills(entry: ChartEntry) {
   return (
     <div className="dsp-pills">
       {b.apple_music && (
-        <span className="dsp-pill" title={`Apple Music TZ: ${b.apple_music.points} pts`}>
+        <span className="dsp-pill" title="Apple Music Tanzania">
           Apple #{b.apple_music.rank}
         </span>
       )}
       {b.shazam && (
-        <span className="dsp-pill" title={`Shazam TZ: ${b.shazam.points} pts`}>
+        <span className="dsp-pill" title="Shazam Tanzania">
           Shazam #{b.shazam.rank}
         </span>
       )}
       {b.youtube && (
-        <span
-          className="dsp-pill"
-          title={`YouTube TZ: ${b.youtube.points} pts${
-            b.youtube.streams ? ` (${b.youtube.streams.toLocaleString()} streams)` : ""
-          }`}
-        >
+        <span className="dsp-pill" title="YouTube Tanzania">
           {b.youtube.trendingRank
             ? `YT Trend #${b.youtube.trendingRank}`
             : `YT Wk #${b.youtube.weeklyRank}`}
@@ -431,8 +426,8 @@ export function ChartsExplorer({ initialData }: { initialData: ChartsApiResponse
                   <span className="stat-val">{numberOne.weeks_on_chart}</span>
                 </div>
                 <div className="stat-pair">
-                  <span className="stat-label">Chart Index</span>
-                  <span className="stat-val">{Math.round(numberOne.total_points)} pts</span>
+                  <span className="stat-label">Platforms</span>
+                  <span className="stat-val">{numberOne.dsp_count} DSPs</span>
                 </div>
               </div>
             </div>
@@ -528,7 +523,7 @@ export function ChartsExplorer({ initialData }: { initialData: ChartsApiResponse
                     </td>
                     <td className="center-col mono-stat">{entry.peak_rank}</td>
                     <td className="center-col mono-stat">{entry.weeks_on_chart}</td>
-                    <td className="num-col points-val">{Math.round(entry.total_points)}</td>
+                    <td className="num-col points-val">{entry.dsp_count}</td>
                   </tr>
                 ))}
               </tbody>
