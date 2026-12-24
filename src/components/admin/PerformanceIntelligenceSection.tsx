@@ -257,8 +257,10 @@ export function PerformanceIntelligenceSection({
           {[
             { id: "spotify", label: "Spotify Intelligence" },
             { id: "youtube", label: "YouTube Intelligence" },
+            { id: "boomplay", label: "Boomplay Intelligence" },
             { id: "apple_music", label: "Apple Music Intelligence" },
             { id: "audiomack", label: "Audiomack Intelligence" },
+            { id: "shazam", label: "Shazam Discovery" },
           ].map((p) => (
             <button key={p.id} type="button" className={`adm-tab ${activeDsp === p.id ? "active" : ""}`} onClick={() => setActiveDsp(p.id)}>
               {p.label}
@@ -398,8 +400,10 @@ export function PerformanceIntelligenceSection({
               <option value="all">All DSPs</option>
               <option value="spotify">Spotify</option>
               <option value="youtube">YouTube</option>
+              <option value="boomplay">Boomplay</option>
               <option value="apple_music">Apple Music</option>
               <option value="audiomack">Audiomack</option>
+              <option value="shazam">Shazam</option>
             </select>
           </>
         }

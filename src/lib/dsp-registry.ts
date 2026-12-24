@@ -169,21 +169,26 @@ export const INITIAL_DSP_REGISTRY: Omit<DspIntegrationRecord, "active_entry_coun
     name: "Boomplay",
     short_label: "Boomplay",
     accent_hex: "#00D1B2",
-    status: "unsupported",
-    api_source_type: "No Public Verified Tanzania API",
-    country_coverage: "East Africa (Unverified Public Chart Feed)",
-    supported_categories: [],
-    available_metrics: [],
+    status: "partial",
+    api_source_type: "Boomplay RapidAPI (Tanzania Geo-Localized Charts)",
+    country_coverage: "Tanzania (TZ — Daily 100, Top 100, Top Artists & Albums)",
+    supported_categories: ["songs", "albums", "artists"],
+    available_metrics: [
+      "TZ Chart Rank (Daily & Weekly)",
+      "Play Count (Private Intelligence Only)",
+      "Peak Position & Movement",
+    ],
     unavailable_metrics_note:
-      "Boomplay public country chart endpoints returned HTTP 404 during verification; disabled until an official partner feed is connected.",
-    historical_available: false,
-    update_frequency: "Not Enabled",
-    platform_weight: 0.0,
+      "Public charts show rankings and movement only. Play counts are restricted to the private Admin Intelligence workspace.",
+    historical_available: true,
+    update_frequency: "Daily (via Automated Cron)",
+    platform_weight: 0.85,
     is_discovery_platform: false,
-    include_in_aggregate: false,
-    contribution_policy: "Inactive — unverified source excluded from All-DSP and Individual DSP selectors.",
+    include_in_aggregate: true,
+    contribution_policy:
+      "Active when verified Boomplay Tanzania chart entries are ingested via RapidAPI (excluded rather than zeroed if unavailable).",
     last_sync_at: null,
-    error_status: "No verified public Tanzania chart endpoint (HTTP 404)",
+    error_status: "Awaiting first automated RapidAPI sync",
     sort_order: 5,
   },
   {
@@ -307,8 +312,21 @@ export function getAllDspIntegrations(db: DatabaseSync): DspIntegrationRecord[] 
       .get() as { cnt: number } | undefined
   )?.cnt ?? 0;
 
+  const shEntryCount = (
+    db
+      .prepare("SELECT COUNT(*) as cnt FROM chart_entries WHERE chart_slug LIKE 'shazam_%'")
+      .get() as { cnt: number } | undefined
+  )?.cnt ?? 0;
+
+  const bpEntryCount = (
+    db
+      .prepare("SELECT COUNT(*) as cnt FROM chart_entries WHERE chart_slug LIKE 'boomplay_%'")
+      .get() as { cnt: number } | undefined
+  )?.cnt ?? 0;
+
   const ytApi = hasYouTubeApiKey();
   const spApi = hasSpotifyCredentials();
+  const rapidApi = Boolean(process.env.RAPIDAPI_KEY);
 
   return rows.map((r) => {
     let dynamicStatus: IntegrationStatus = r.status;
@@ -322,8 +340,24 @@ export function getAllDspIntegrations(db: DatabaseSync): DspIntegrationRecord[] 
       } else {
         dynamicStatus = "partial";
         dynamicError = spApi
-          ? "Configured — run DSP Sync to ingest TZ catalog"
+          ? "Configured — awaiting next automated sync"
           : "oEmbed active; SPOTIFY_CLIENT_ID required for TZ catalog rankings";
+      }
+    } else if (r.dsp_slug === "shazam") {
+      if (shEntryCount > 0 || r.status === "operational") {
+        dynamicStatus = "operational";
+        dynamicError = null;
+      }
+    } else if (r.dsp_slug === "boomplay") {
+      if (bpEntryCount > 0) {
+        dynamicStatus = "operational";
+        dynamicError = null;
+      } else if (rapidApi) {
+        dynamicStatus = "partial";
+        dynamicError = "RapidAPI configured — awaiting first automated sync";
+      } else {
+        dynamicStatus = "partial";
+        dynamicError = "Requires RAPIDAPI_KEY subscribed to Boomplay Scraper API";
       }
     } else if (r.dsp_slug === "youtube" && ytApi) {
       dynamicSource = "YouTube Data API v3 (TZ) + Music Trending & Weekly Insights";

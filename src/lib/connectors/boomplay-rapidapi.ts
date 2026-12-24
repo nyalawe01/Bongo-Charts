@@ -1,0 +1,199 @@
+/**
+ * Boomplay RapidAPI Connector for Tanzania (TZ) geo-localized charts.
+ * Compatible with omkarcloud/boomplay-scraper on RapidAPI:
+ * Default host: best-boomplay-scraper-free-1000-calls.p.rapidapi.com
+ * Override host via BOOMPLAY_RAPIDAPI_HOST env var if using a different provider.
+ */
+
+export interface BoomplaySongRow {
+  id: string;
+  title: string;
+  artist: string;
+  artworkUrl: string | null;
+  rank: number;
+  rankChange: number | null;
+  playCount: number | null;
+  favoriteCount: number | null;
+  albumName: string | null;
+}
+
+export interface BoomplayArtistRow {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  rank: number;
+  playCount: number | null;
+  followerCount: number | null;
+}
+
+export interface BoomplayAlbumRow {
+  id: string;
+  title: string;
+  artist: string;
+  artworkUrl: string | null;
+  rank: number;
+  playCount: number | null;
+}
+
+export const BOOMPLAY_TZ_PLAYLISTS = {
+  weekly: "EQGL0iRik5-RrlgWhI3fTyXa", // Top 100 Tanzania
+  daily: "EQFXchHBskjNVk24oAs_B7Tl", // Daily 100 Tanzania
+};
+
+function getConfig() {
+  const apiKey = process.env.RAPIDAPI_KEY || "";
+  const host =
+    process.env.BOOMPLAY_RAPIDAPI_HOST ||
+    "best-boomplay-scraper-free-1000-calls.p.rapidapi.com";
+  return { apiKey, host };
+}
+
+export function hasBoomplayCredentials(): boolean {
+  return Boolean(process.env.RAPIDAPI_KEY);
+}
+
+async function boomplayGet<T>(pathAndQuery: string): Promise<T | null> {
+  const { apiKey, host } = getConfig();
+  if (!apiKey) return null;
+
+  const res = await fetch(`https://${host}${pathAndQuery}`, {
+    headers: {
+      "x-rapidapi-key": apiKey,
+      "x-rapidapi-host": host,
+    },
+    signal: AbortSignal.timeout(15000),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Boomplay RapidAPI ${pathAndQuery} returned HTTP ${res.status}`);
+  }
+  return (await res.json()) as T;
+}
+
+function parsePlaylistSongs(json: unknown): BoomplaySongRow[] {
+  const data = json as {
+    tracks?: Array<{
+      id?: number | string;
+      web_id?: string;
+      name?: string;
+      rank?: number | null;
+      position?: number | null;
+      rank_change?: number | null;
+      stats?: { play_count?: number | null; favorite_count?: number | null };
+      artist?: { name?: string | null } | null;
+      album?: { name?: string | null } | null;
+      images?: { large?: string | null; medium?: string | null; small?: string | null };
+    }>;
+  };
+  const tracks = data?.tracks || [];
+  return tracks
+    .map((t, idx) => {
+      if (!t?.name) return null;
+      const playCount = Number(t.stats?.play_count);
+      const favCount = Number(t.stats?.favorite_count);
+      return {
+        id: String(t.web_id || t.id || `${idx + 1}`),
+        title: t.name.trim(),
+        artist: (t.artist?.name || "Unknown Artist").trim(),
+        artworkUrl: t.images?.large || t.images?.medium || t.images?.small || null,
+        rank: Number(t.rank || t.position || idx + 1),
+        rankChange: typeof t.rank_change === "number" ? t.rank_change : null,
+        playCount: Number.isFinite(playCount) && playCount > 0 ? playCount : null,
+        favoriteCount: Number.isFinite(favCount) && favCount > 0 ? favCount : null,
+        albumName: t.album?.name || null,
+      };
+    })
+    .filter((x): x is BoomplaySongRow => Boolean(x))
+    .slice(0, 100);
+}
+
+export async function fetchBoomplayTanzaniaData(): Promise<{
+  weeklySongs: BoomplaySongRow[];
+  dailySongs: BoomplaySongRow[];
+  weeklyArtists: BoomplayArtistRow[];
+  weeklyAlbums: BoomplayAlbumRow[];
+}> {
+  if (!hasBoomplayCredentials()) {
+    return { weeklySongs: [], dailySongs: [], weeklyArtists: [], weeklyAlbums: [] };
+  }
+
+  const [weeklyRes, dailyRes, artistsRes, chartsRes] = await Promise.allSettled([
+    boomplayGet(`/playlists/details?playlist=${BOOMPLAY_TZ_PLAYLISTS.weekly}&country=TZ`),
+    boomplayGet(`/playlists/details?playlist=${BOOMPLAY_TZ_PLAYLISTS.daily}&country=TZ`),
+    boomplayGet(`/artists/rankings?period=week&country=TZ&page=1`),
+    boomplayGet(`/charts?country=TZ`),
+  ]);
+
+  const weeklySongs =
+    weeklyRes.status === "fulfilled" && weeklyRes.value
+      ? parsePlaylistSongs(weeklyRes.value)
+      : [];
+  const dailySongs =
+    dailyRes.status === "fulfilled" && dailyRes.value
+      ? parsePlaylistSongs(dailyRes.value)
+      : [];
+
+  let weeklyArtists: BoomplayArtistRow[] = [];
+  if (artistsRes.status === "fulfilled" && artistsRes.value) {
+    const raw = artistsRes.value as {
+      artists?: Array<{
+        id?: number | string;
+        web_id?: string;
+        name?: string;
+        stats?: { play_count?: number | null; follower_count?: number | null };
+        images?: { large?: string | null; medium?: string | null; small?: string | null };
+      }>;
+    };
+    weeklyArtists = (raw.artists || [])
+      .map((a, idx) => {
+        if (!a?.name) return null;
+        const pc = Number(a.stats?.play_count);
+        const fc = Number(a.stats?.follower_count);
+        return {
+          id: String(a.web_id || a.id || `${idx + 1}`),
+          name: a.name.trim(),
+          avatarUrl: a.images?.large || a.images?.medium || a.images?.small || null,
+          rank: idx + 1,
+          playCount: Number.isFinite(pc) && pc > 0 ? pc : null,
+          followerCount: Number.isFinite(fc) && fc > 0 ? fc : null,
+        };
+      })
+      .filter((x): x is BoomplayArtistRow => Boolean(x))
+      .slice(0, 50);
+  }
+
+  let weeklyAlbums: BoomplayAlbumRow[] = [];
+  if (chartsRes.status === "fulfilled" && chartsRes.value) {
+    const raw = chartsRes.value as {
+      charts?: Array<{
+        chart?: string;
+        items?: Array<{
+          id?: number | string;
+          web_id?: string;
+          name?: string;
+          artist?: { name?: string | null } | null;
+          stats?: { play_count?: number | null };
+          images?: { large?: string | null; medium?: string | null; small?: string | null };
+        }>;
+      }>;
+    };
+    const albumShelf = (raw.charts || []).find((c) => c.chart === "top-albums");
+    weeklyAlbums = (albumShelf?.items || [])
+      .map((alb, idx) => {
+        if (!alb?.name) return null;
+        const pc = Number(alb.stats?.play_count);
+        return {
+          id: String(alb.web_id || alb.id || `${idx + 1}`),
+          title: alb.name.trim(),
+          artist: (alb.artist?.name || "Unknown Artist").trim(),
+          artworkUrl: alb.images?.large || alb.images?.medium || alb.images?.small || null,
+          rank: idx + 1,
+          playCount: Number.isFinite(pc) && pc > 0 ? pc : null,
+        };
+      })
+      .filter((x): x is BoomplayAlbumRow => Boolean(x))
+      .slice(0, 50);
+  }
+
+  return { weeklySongs, dailySongs, weeklyArtists, weeklyAlbums };
+}

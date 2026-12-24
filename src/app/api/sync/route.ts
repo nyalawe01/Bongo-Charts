@@ -3,6 +3,8 @@ import { getDb } from "@/lib/db";
 import { verifyAdminRequest } from "@/lib/admin-auth";
 import { runFullTanzaniaSync } from "@/lib/pipeline";
 import { syncSpotifyFullCatalog } from "@/lib/spotify-sync";
+import { syncShazamTanzaniaCharts } from "@/lib/shazam-sync";
+import { syncBoomplayTanzaniaCharts } from "@/lib/boomplay-sync";
 import { isRedisConfigured, saveSyncMetaToRedis } from "@/lib/redis";
 
 export const maxDuration = 60;
@@ -270,7 +272,81 @@ async function executeSync(request: Request, forceMonthlyListeners = false) {
       });
     }
 
-    // 3. Persist immutable historical performance snapshots
+    // 3. Shazam Tanzania Discovery Sync (Kworb free daily feed)
+    const t2 = Date.now();
+    const shRes = await withRetries(() => syncShazamTanzaniaCharts(), 2);
+    const shDuration = Date.now() - t2;
+    let shazamSummary = null;
+    if (shRes.ok) {
+      shazamSummary = shRes.value;
+      const shTotal = shazamSummary.songsSynced + shazamSummary.artistsSynced;
+      recordIngestionRun({
+        sourceKey: "shazam_kworb_tz",
+        dsp: "shazam",
+        triggerType,
+        status: shTotal > 0 ? "success" : "unavailable",
+        itemsCollected: shTotal,
+        anomaliesDetected: shTotal === 0 ? 1 : 0,
+        retryCount: shRes.retries,
+        errorMessage: shTotal === 0 ? "No Shazam TZ rows returned" : null,
+        durationMs: shDuration,
+        succeeded: shTotal > 0,
+      });
+    } else {
+      recordIngestionRun({
+        sourceKey: "shazam_kworb_tz",
+        dsp: "shazam",
+        triggerType,
+        status: "failed",
+        itemsCollected: 0,
+        anomaliesDetected: 1,
+        retryCount: shRes.retries,
+        errorMessage: shRes.error,
+        durationMs: shDuration,
+        succeeded: false,
+      });
+    }
+
+    // 4. Boomplay Tanzania RapidAPI Sync (Daily/Weekly Top 100 Songs, Artists, Albums)
+    const t3 = Date.now();
+    const bpRes = await withRetries(() => syncBoomplayTanzaniaCharts(), 2);
+    const bpDuration = Date.now() - t3;
+    let boomplaySummary = null;
+    if (bpRes.ok) {
+      boomplaySummary = bpRes.value;
+      const bpTotal =
+        boomplaySummary.weeklySongs +
+        boomplaySummary.dailySongs +
+        boomplaySummary.weeklyArtists +
+        boomplaySummary.weeklyAlbums;
+      recordIngestionRun({
+        sourceKey: "boomplay_rapidapi_tz",
+        dsp: "boomplay",
+        triggerType,
+        status: bpTotal > 0 ? "success" : "unavailable",
+        itemsCollected: bpTotal,
+        anomaliesDetected: bpTotal === 0 ? 1 : 0,
+        retryCount: bpRes.retries,
+        errorMessage: bpTotal === 0 ? "No Boomplay TZ rows returned" : null,
+        durationMs: bpDuration,
+        succeeded: bpTotal > 0,
+      });
+    } else {
+      recordIngestionRun({
+        sourceKey: "boomplay_rapidapi_tz",
+        dsp: "boomplay",
+        triggerType,
+        status: "failed",
+        itemsCollected: 0,
+        anomaliesDetected: 1,
+        retryCount: bpRes.retries,
+        errorMessage: bpRes.error,
+        durationMs: bpDuration,
+        succeeded: false,
+      });
+    }
+
+    // 5. Persist immutable historical performance snapshots
     const snapshotsRecorded = capturePerformanceSnapshots();
 
     await saveSyncMetaToRedis({
@@ -287,6 +363,8 @@ async function executeSync(request: Request, forceMonthlyListeners = false) {
       snapshotsRecorded,
       summary,
       spotifySummary,
+      shazamSummary,
+      boomplaySummary,
     });
   } catch (err) {
     return NextResponse.json(

@@ -464,7 +464,12 @@ export function getPerformanceRankings(opts: {
           metricValue = yt?.streams ?? null;
           metricUnit = "views";
           if (metricValue === null) status = "unavailable";
-        } else if (dspPrefix === "apple_music" || dspPrefix === "audiomack") {
+        } else if (dspPrefix === "boomplay") {
+          const bp = b.boomplay;
+          metricValue = bp?.streams && bp.streams > 0 ? bp.streams : null;
+          metricUnit = "plays";
+          status = metricValue !== null ? "verified" : "unavailable";
+        } else if (dspPrefix === "apple_music" || dspPrefix === "audiomack" || dspPrefix === "shazam") {
           metricValue = null;
           metricUnit = "rank only";
           status = "unavailable";

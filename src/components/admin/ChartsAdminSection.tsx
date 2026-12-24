@@ -50,6 +50,10 @@ export function ChartsAdminSection({
       { id: "spotify_artists", name: "Spotify Monthly Listeners Artists", type: "DSP Native", cadence: "Weekly" },
       { id: "audiomack_songs", name: "Audiomack Tanzania Top Songs", type: "DSP Native", cadence: "Weekly" },
       { id: "youtube_songs", name: "YouTube Tanzania Top Songs", type: "DSP Native", cadence: "Weekly" },
+      { id: "shazam_songs", name: "Shazam Tanzania Top Songs", type: "Discovery Chart", cadence: "Daily" },
+      { id: "boomplay_songs", name: "Boomplay Tanzania Top 100 Songs", type: "DSP Native (RapidAPI)", cadence: "Daily / Weekly" },
+      { id: "boomplay_albums", name: "Boomplay Tanzania Top Albums", type: "DSP Native (RapidAPI)", cadence: "Weekly" },
+      { id: "boomplay_artists", name: "Boomplay Tanzania Top Artists", type: "DSP Native (RapidAPI)", cadence: "Weekly" },
     ];
     return (
       <div>
@@ -123,6 +127,10 @@ export function ChartsAdminSection({
               <option value="spotify_songs">Spotify Songs</option>
               <option value="audiomack_songs">Audiomack Songs</option>
               <option value="youtube_songs">YouTube Songs</option>
+              <option value="shazam_songs">Shazam Discovery Songs</option>
+              <option value="boomplay_songs">Boomplay Songs</option>
+              <option value="boomplay_albums">Boomplay Albums</option>
+              <option value="boomplay_artists">Boomplay Artists</option>
             </select>
             <select className="adm-select" value={periodType} onChange={(e) => setPeriodType(e.target.value as "weekly" | "daily" | "monthly")}>
               <option value="weekly">Weekly</option>
