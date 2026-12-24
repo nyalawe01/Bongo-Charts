@@ -1,7 +1,6 @@
 import type React from "react";
 import { AdminDashboardShell } from "@/components/AdminDashboardShell";
 import { AdminLoginForm } from "@/components/AdminLoginGate";
-import { GlobalNav } from "@/components/GlobalNav";
 import { getAdminSessionFromCookies } from "@/lib/admin-auth";
 import { hasSpotifyCredentials } from "@/lib/connectors/spotify";
 import { hasYouTubeApiKey } from "@/lib/connectors/youtube";
@@ -37,13 +36,6 @@ export default async function AdminPage() {
 
   return (
     <div style={bwAdminTheme}>
-      <GlobalNav
-        enabledDsps={nav.enabledDsps}
-        pendingMatches={nav.pendingMatches}
-        latestPublicationDate={nav.latestPublicationDate}
-        latestEditionStatus={nav.latestEditionStatus}
-      />
-
       {!session ? (
         <AdminLoginForm />
       ) : (

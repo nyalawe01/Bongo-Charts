@@ -261,7 +261,7 @@ export function DashboardSidebarLayout({
     <div
       style={{
         display: "flex",
-        minHeight: "calc(100vh - 64px)",
+        minHeight: "100vh",
         width: "100%",
         background: "#FFFFFF",
         color: "#000000",
