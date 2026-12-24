@@ -1,8 +1,11 @@
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "./supabase";
 import { getRedisClient } from "./redis";
 
 export type AdminRole = "super_admin" | "chart_admin" | "data_curator" | "read_only";
+export const ADMIN_SESSION_COOKIE = "bc_admin_session";
 
 const ROLE_RANK: Record<AdminRole, number> = {
   read_only: 1,
@@ -15,13 +18,96 @@ export interface VerifiedAdminActor {
   id: string;
   email: string;
   role: AdminRole;
-  authMethod: "supabase_jwt" | "ingest_secret" | "dev_bypass";
+  authMethod: "supabase_jwt" | "ingest_secret" | "session_cookie" | "dev_bypass";
+}
+
+function getSessionSecret(): string {
+  return (
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.ADMIN_API_SECRET ||
+    process.env.INGEST_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    "bongo-charts-curator-session-secret-v1"
+  );
+}
+
+export function createAdminSessionToken(actor: {
+  id: string;
+  email: string;
+  role: AdminRole;
+}): string {
+  const payload = Buffer.from(
+    JSON.stringify({
+      id: actor.id,
+      email: actor.email,
+      role: actor.role,
+      exp: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
+    })
+  ).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", getSessionSecret())
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyAdminSessionToken(token: string | undefined): VerifiedAdminActor | null {
+  if (!token || !token.includes(".")) return null;
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig) return null;
+  const expected = crypto
+    .createHmac("sha256", getSessionSecret())
+    .update(payload)
+    .digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      id?: string;
+      email?: string;
+      role?: AdminRole;
+      exp?: number;
+    };
+    if (!parsed.exp || parsed.exp < Date.now()) return null;
+    return {
+      id: parsed.id || "curator",
+      email: parsed.email || "curator@bongo-chart.com",
+      role: parsed.role || "super_admin",
+      authMethod: "session_cookie",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getAdminSessionFromCookies(): Promise<VerifiedAdminActor | null> {
+  try {
+    const store = await cookies();
+    const raw = store.get(ADMIN_SESSION_COOKIE)?.value;
+    return verifyAdminSessionToken(raw);
+  } catch {
+    return null;
+  }
+}
+
+function parseCookieHeader(cookieHeader: string | null, name: string): string | undefined {
+  if (!cookieHeader) return undefined;
+  const parts = cookieHeader.split(";");
+  for (const part of parts) {
+    const [k, ...rest] = part.trim().split("=");
+    if (k === name) return decodeURIComponent(rest.join("="));
+  }
+  return undefined;
 }
 
 /**
  * Verifies an administrative request using:
  * 1. Server-to-server Bearer INGEST_SECRET / ADMIN_API_SECRET (for GitHub Actions & cron)
- * 2. Supabase Auth JWT (Bearer token) verified against public.admin_users RBAC table
+ * 2. Signed HttpOnly session cookie (bc_admin_session) from Curator Studio login
+ * 3. Supabase Auth JWT (Bearer token) verified against public.admin_users RBAC table
  *
  * Never trusts spoofable custom headers.
  */
@@ -43,6 +129,22 @@ export async function verifyAdminRequest(
         authMethod: "ingest_secret",
       },
     };
+  }
+
+  // Verify signed HttpOnly Curator Studio session cookie
+  const cookieToken = parseCookieHeader(request.headers.get("cookie"), ADMIN_SESSION_COOKIE);
+  const cookieActor = verifyAdminSessionToken(cookieToken);
+  if (cookieActor) {
+    if ((ROLE_RANK[cookieActor.role] ?? 0) < ROLE_RANK[minimumRole]) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { ok: false, error: `Forbidden: requires ${minimumRole} role.` },
+          { status: 403 }
+        ),
+      };
+    }
+    return { ok: true, actor: cookieActor };
   }
 
   // Verify Supabase Auth JWT + RBAC role
