@@ -84,6 +84,7 @@ export function buildShareCardUrl(
     params.set("highlights", encoded.slice(0, 260));
   }
 
+  params.set("v", "2");
   const path = `/api/share/card?${params.toString()}`;
   return absolute ? `${SITE_ORIGIN}${path}` : path;
 }
