@@ -211,7 +211,8 @@ export function getChartPageData(opts: {
     .all() as Array<{ id: string; album_id: string | null }>;
   const songAlbumLookup = new Map(songAlbumRows.map((r) => [r.id, r.album_id]));
 
-  const rows = db
+  let effectiveEdition = activeEdition;
+  let rows = db
     .prepare(
       `SELECT * FROM chart_entries
        WHERE period_type = ? AND tracking_week = ? AND chart_slug = ? AND scope = ?
@@ -221,13 +222,37 @@ export function getChartPageData(opts: {
     Record<string, unknown>
   >;
 
+  if (rows.length === 0 && !opts.periodKey) {
+    const latestPopulated = db
+      .prepare(
+        `SELECT tracking_week FROM chart_entries
+         WHERE period_type = ? AND chart_slug = ? AND scope = ?
+         ORDER BY tracking_week DESC LIMIT 1`
+      )
+      .get(periodType, opts.chartSlug, scope) as { tracking_week?: string } | undefined;
+
+    if (latestPopulated?.tracking_week) {
+      rows = db
+        .prepare(
+          `SELECT * FROM chart_entries
+           WHERE period_type = ? AND tracking_week = ? AND chart_slug = ? AND scope = ?
+           ORDER BY rank ASC`
+        )
+        .all(periodType, latestPopulated.tracking_week, opts.chartSlug, scope) as Array<
+        Record<string, unknown>
+      >;
+      const matchedEd = editions.find((e) => e.period_key === latestPopulated.tracking_week);
+      if (matchedEd) effectiveEdition = matchedEd;
+    }
+  }
+
   const entries = rows.map((r) => hydrateEntry(r, songAlbumLookup));
 
   return {
     chartSlug: opts.chartSlug,
     periodType,
     scope,
-    edition: activeEdition,
+    edition: effectiveEdition,
     availableEditions: editions,
     entries,
   };
