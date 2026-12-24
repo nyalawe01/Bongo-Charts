@@ -266,7 +266,17 @@ export function seedDspRegistry(db: DatabaseSync): void {
       unavailable_metrics_note = excluded.unavailable_metrics_note,
       historical_available = excluded.historical_available,
       update_frequency = excluded.update_frequency,
-      sort_order = excluded.sort_order
+      sort_order = excluded.sort_order,
+      status = CASE
+        WHEN dsp_integrations.status = 'unsupported' AND excluded.status IN ('operational', 'partial')
+        THEN excluded.status
+        ELSE dsp_integrations.status
+      END,
+      error_status = CASE
+        WHEN dsp_integrations.status = 'unsupported' AND excluded.status IN ('operational', 'partial')
+        THEN excluded.error_status
+        ELSE dsp_integrations.error_status
+      END
   `);
 
   for (const item of INITIAL_DSP_REGISTRY) {

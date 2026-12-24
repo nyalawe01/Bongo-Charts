@@ -51,6 +51,15 @@ export function DspLogo({
     );
   }
 
+  if (s === "boomplay") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" fill={onDark ? "#00D1B2" : "#00B89C"} />
+        <path d="M9.5 7.5V16.5L16.5 12L9.5 7.5Z" fill="#000000" />
+      </svg>
+    );
+  }
+
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />

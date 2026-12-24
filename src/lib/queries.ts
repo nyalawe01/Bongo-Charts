@@ -367,7 +367,7 @@ export function getDspChartPageData(opts: {
 }) {
   const db = getDb();
   const dsp = getDspByRouteSlug(db, opts.dspRouteSlug);
-  if (!dsp || dsp.status !== "operational") {
+  if (!dsp || (dsp.status !== "operational" && dsp.status !== "partial")) {
     return null;
   }
   if (!dsp.supported_categories.includes(opts.category)) {

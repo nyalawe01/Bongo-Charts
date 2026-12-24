@@ -315,7 +315,9 @@ export function ChartTablePage({
           {filteredEntries.length === 0 ? (
             <div className="panel" style={{ padding: 36, textAlign: "center" }}>
               <p style={{ color: "var(--ink-soft)", margin: 0 }}>
-                No entries match your current filter.
+                {entries.length === 0
+                  ? `This ${dsp?.name || ""} chart is awaiting its next automated update. Rankings will appear here as soon as verified data is collected.`
+                  : "No entries match your current filter."}
               </p>
             </div>
           ) : (

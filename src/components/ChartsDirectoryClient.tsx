@@ -71,6 +71,8 @@ export function ChartsDirectoryClient({ tabs }: { tabs: ChartDirectoryTab[] }) {
       apple_music: "apple-music",
       spotify: "spotify",
       audiomack: "audiomack",
+      shazam: "shazam",
+      boomplay: "boomplay",
       "all-time": "all-time",
       all_time: "all-time",
     };

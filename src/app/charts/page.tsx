@@ -379,6 +379,66 @@ export default async function ChartsDirectoryPage() {
       ],
     },
     {
+      id: "shazam",
+      heading: "Shazam Tanzania",
+      cards: [
+        {
+          title: "Shazam Top Songs",
+          description:
+            "Daily discovery chart ranking the Tanzanian songs most searched and identified across radio, clubs, and streets.",
+          href: "/charts/dsp/shazam/songs?period=daily",
+          topper: getDspTopper("individual-dsp", "songs", "daily", avatarMap, "shazam"),
+          variant: "dark",
+        },
+        {
+          title: "Shazam Top Artists",
+          description:
+            "Weekly ranking of the Tanzanian artists generating the strongest discovery momentum on Shazam.",
+          href: "/charts/dsp/shazam/artists?period=weekly",
+          topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "shazam"),
+          variant: "elevated",
+        },
+      ],
+    },
+    {
+      id: "boomplay",
+      heading: "Boomplay Tanzania",
+      cards: [
+        {
+          title: "Boomplay Top Songs (Daily)",
+          description:
+            "Daily ranking of the top-performing Tanzanian songs on Boomplay Tanzania.",
+          href: "/charts/dsp/boomplay/songs?period=daily",
+          topper: getDspTopper("individual-dsp", "songs", "daily", avatarMap, "boomplay"),
+          variant: "elevated",
+        },
+        {
+          title: "Boomplay Top Songs (Weekly)",
+          description:
+            "Weekly ranking of the most-played Tanzanian songs on Boomplay Tanzania.",
+          href: "/charts/dsp/boomplay/songs?period=weekly",
+          topper: getDspTopper("individual-dsp", "songs", "weekly", avatarMap, "boomplay"),
+          variant: "dark",
+        },
+        {
+          title: "Boomplay Top Albums",
+          description:
+            "Weekly ranking of the leading Tanzanian albums and EPs on Boomplay Tanzania.",
+          href: "/charts/dsp/boomplay/albums?period=weekly",
+          topper: getDspTopper("individual-dsp", "albums", "weekly", avatarMap, "boomplay"),
+          variant: "amber",
+        },
+        {
+          title: "Boomplay Top Artists",
+          description:
+            "Weekly ranking of Tanzania's top-performing artists on Boomplay.",
+          href: "/charts/dsp/boomplay/artists?period=weekly",
+          topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "boomplay"),
+          variant: "dark",
+        },
+      ],
+    },
+    {
       id: "all-time",
       heading: "All-Time Most Streamed",
       cards: [
@@ -471,6 +531,10 @@ export default async function ChartsDirectoryPage() {
         ? "Spotify"
         : s.id === "audiomack"
         ? "Audiomack"
+        : s.id === "shazam"
+        ? "Shazam"
+        : s.id === "boomplay"
+        ? "Boomplay"
         : "All-Time",
     cards: s.cards,
   }));
