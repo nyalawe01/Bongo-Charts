@@ -42,6 +42,7 @@ const MENU_SLIDE_ANIMATION = {
 const DEFAULT_NAV_ITEMS: CurvedNavItem[] = [
   { heading: "Home", href: "/" },
   { heading: "Charts", href: "/charts" },
+  { heading: "Creators", href: "/creators" },
   { heading: "Top 50 Songs", href: "/charts/all-dsp/songs?period=weekly&scope=tanzanian" },
   { heading: "Top 50 Albums", href: "/charts/all-dsp/albums?period=weekly&scope=tanzanian" },
   { heading: "Top 25 Artists", href: "/charts/all-dsp/artists?period=weekly&scope=tanzanian" },

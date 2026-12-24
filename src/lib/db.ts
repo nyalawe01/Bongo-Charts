@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { normalizeArtistName, slugify } from "./normalize";
 import { SEED_ARTISTS } from "./seed-artists";
+import { SEED_CREATORS } from "./seed-creators";
 import { seedDspRegistry } from "./dsp-registry";
 
 const BUNDLED_DATA_DIR = path.join(process.cwd(), "data");
@@ -59,6 +60,7 @@ export function getDb(): DatabaseSync {
   initSchema(db);
   runSafeColumnMigrations(db);
   seedInitialArtists(db);
+  seedInitialCreators(db);
   seedDspRegistry(db);
 
   singletonDb = db;
@@ -473,6 +475,59 @@ function initSchema(db: DatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS idx_content_items_status
       ON content_items(status, created_at);
+
+    CREATE TABLE IF NOT EXISTS creators (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Entertainment',
+      ig_username TEXT UNIQUE,
+      tiktok_handle TEXT,
+      fb_page_url TEXT,
+      youtube_channel_id TEXT,
+      avatar_url TEXT,
+      is_tanzanian INTEGER NOT NULL DEFAULT 1,
+      active INTEGER NOT NULL DEFAULT 1,
+      last_fetched_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_creators_tz_cat
+      ON creators(is_tanzanian, active, category);
+
+    CREATE TABLE IF NOT EXISTS creator_snapshots (
+      platform TEXT NOT NULL,
+      creator_id TEXT NOT NULL,
+      snapshot_date TEXT NOT NULL,
+      followers_count INTEGER,
+      media_count INTEGER,
+      daily_views INTEGER,
+      weekly_views INTEGER,
+      follower_delta_daily INTEGER,
+      follower_delta_weekly INTEGER,
+      engagement_rate REAL,
+      ingested_at TEXT NOT NULL,
+      PRIMARY KEY (platform, creator_id, snapshot_date)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_creator_snaps_date
+      ON creator_snapshots(platform, snapshot_date);
+
+    CREATE TABLE IF NOT EXISTS creator_media_snapshots (
+      platform TEXT NOT NULL,
+      creator_id TEXT NOT NULL,
+      media_id TEXT NOT NULL,
+      snapshot_date TEXT NOT NULL,
+      view_count INTEGER,
+      like_count INTEGER,
+      comments_count INTEGER,
+      media_type TEXT,
+      published_at TEXT,
+      PRIMARY KEY (platform, creator_id, media_id, snapshot_date)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_creator_media_lookup
+      ON creator_media_snapshots(platform, creator_id, snapshot_date);
   `);
 }
 
@@ -505,5 +560,24 @@ function seedInitialArtists(db: DatabaseSync): void {
       now,
       now
     );
+  }
+}
+
+function seedInitialCreators(db: DatabaseSync): void {
+  const countRow = db.prepare("SELECT COUNT(*) as cnt FROM creators").get() as { cnt: number };
+  if (countRow && countRow.cnt > 0) return;
+
+  const now = new Date().toISOString();
+  const insert = db.prepare(`
+    INSERT OR IGNORE INTO creators (
+      id, name, category, ig_username, is_tanzanian, active, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, 1, 1, ?, ?)
+  `);
+
+  for (const c of SEED_CREATORS) {
+    const handle = c.ig_username.replace(/^@/, "").trim().toLowerCase();
+    if (!handle) continue;
+    const id = `crt_${slugify(handle)}`;
+    insert.run(id, c.name, c.category, handle, now, now);
   }
 }
