@@ -135,6 +135,17 @@ export const SEED_ARTISTS: SeedArtist[] = [
   { name: "essence of worship", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
   { name: "Bella Kombo", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
   { name: "Zoravo", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
+  { name: "Mavokali", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Chino Kidd", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava", "Amapiano"] },
+  { name: "Jaivah", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava", "Amapiano"] },
+  { name: "Kusslove", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Dayoo", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Lody Music", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "B2k Mnyama", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Mocco Genius", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Yammi", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Neema Gospel Choir", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
+  { name: "Click Master", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
 
   // Regional & International Non-Tanzanian Reference Artists (is_tanzanian: 0)
   { name: "Bien", is_tanzanian: 0, country_code: "KE", apple_artist_id: "1588944195", genres: ["Afropop"] },
