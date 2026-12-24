@@ -1,11 +1,6 @@
-import { AdminStudio } from "@/components/AdminStudio";
-import { DspRegistryAdminPanel } from "@/components/DspRegistryAdminPanel";
-import { YouTubeAdminPanel } from "@/components/YouTubeAdminPanel";
-import { NewsletterAdminPanel } from "@/components/NewsletterAdminPanel";
-import { AudiomackAdminPanel } from "@/components/AudiomackAdminPanel";
-import { AdminLoginForm, AdminSessionBar } from "@/components/AdminLoginGate";
+import { AdminDashboardShell } from "@/components/AdminDashboardShell";
+import { AdminLoginForm } from "@/components/AdminLoginGate";
 import { GlobalNav } from "@/components/GlobalNav";
-import { Footer } from "@/components/Footer";
 import { getAdminSessionFromCookies } from "@/lib/admin-auth";
 import { hasSpotifyCredentials } from "@/lib/connectors/spotify";
 import { hasYouTubeApiKey } from "@/lib/connectors/youtube";
@@ -18,7 +13,7 @@ export default async function AdminPage() {
   const session = await getAdminSessionFromCookies();
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "#000000" }}>
       <GlobalNav
         enabledDsps={nav.enabledDsps}
         pendingMatches={nav.pendingMatches}
@@ -29,25 +24,16 @@ export default async function AdminPage() {
       {!session ? (
         <AdminLoginForm />
       ) : (
-        <div style={{ flex: 1 }}>
-          <AdminSessionBar email={session.email} role={session.role} />
-          <div className="page-shell" style={{ paddingBottom: 0 }}>
-            <AudiomackAdminPanel />
-            <NewsletterAdminPanel />
-          </div>
-          <YouTubeAdminPanel />
-          <DspRegistryAdminPanel />
-          <AdminStudio
-            hideMasthead
-            initialIntegrations={{
-              spotifyApiConfigured: hasSpotifyCredentials(),
-              youtubeApiConfigured: hasYouTubeApiKey(),
-            }}
-          />
-        </div>
+        <AdminDashboardShell
+          userEmail={session.email}
+          userRole={session.role}
+          pendingMatches={nav.pendingMatches}
+          initialIntegrations={{
+            spotifyApiConfigured: hasSpotifyCredentials(),
+            youtubeApiConfigured: hasYouTubeApiKey(),
+          }}
+        />
       )}
-
-      <Footer enabledDsps={nav.enabledDsps} />
     </div>
   );
 }
