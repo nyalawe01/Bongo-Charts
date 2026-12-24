@@ -117,21 +117,32 @@ export async function fetchBoomplayTanzaniaData(): Promise<{
     return { weeklySongs: [], dailySongs: [], weeklyArtists: [], weeklyAlbums: [] };
   }
 
-  const [weeklyRes, dailyRes, artistsRes, chartsRes] = await Promise.allSettled([
-    boomplayGet(`/playlists/details?playlist=${BOOMPLAY_TZ_PLAYLISTS.weekly}&country=TZ`),
-    boomplayGet(`/playlists/details?playlist=${BOOMPLAY_TZ_PLAYLISTS.daily}&country=TZ`),
-    boomplayGet(`/artists/rankings?period=week&country=TZ&page=1`),
-    boomplayGet(`/charts?country=TZ`),
-  ]);
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const safeGet = async (path: string) => {
+    try {
+      return await boomplayGet<unknown>(path);
+    } catch {
+      return null;
+    }
+  };
+
+  const weeklyVal = await safeGet(`/playlists/details?playlist=${BOOMPLAY_TZ_PLAYLISTS.weekly}&country=TZ`);
+  await sleep(1100);
+  const dailyVal = await safeGet(`/playlists/details?playlist=${BOOMPLAY_TZ_PLAYLISTS.daily}&country=TZ`);
+  await sleep(1100);
+  const artistsVal = await safeGet(`/artists/rankings?period=week&country=TZ&page=1`);
+  await sleep(1100);
+  const chartsVal = await safeGet(`/charts?country=TZ`);
+
+  const weeklyRes = { status: "fulfilled" as const, value: weeklyVal };
+  const dailyRes = { status: "fulfilled" as const, value: dailyVal };
+  const artistsRes = { status: "fulfilled" as const, value: artistsVal };
+  const chartsRes = { status: "fulfilled" as const, value: chartsVal };
 
   const weeklySongs =
-    weeklyRes.status === "fulfilled" && weeklyRes.value
-      ? parsePlaylistSongs(weeklyRes.value)
-      : [];
+    weeklyRes.value ? parsePlaylistSongs(weeklyRes.value) : [];
   const dailySongs =
-    dailyRes.status === "fulfilled" && dailyRes.value
-      ? parsePlaylistSongs(dailyRes.value)
-      : [];
+    dailyRes.value ? parsePlaylistSongs(dailyRes.value) : [];
 
   let weeklyArtists: BoomplayArtistRow[] = [];
   if (artistsRes.status === "fulfilled" && artistsRes.value) {
