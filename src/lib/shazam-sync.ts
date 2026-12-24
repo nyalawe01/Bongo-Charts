@@ -1,9 +1,9 @@
 import * as cheerio from "cheerio";
 import { getDb } from "./db";
-import { getTrackingWeekEndingThursday } from "./normalize";
+import { getTrackingWeekEndingThursday, normalizeArtistName } from "./normalize";
 
 export interface ShazamTrackRow {
-  rank: number;
+  nationalRank: number;
   artist: string;
   title: string;
   movementType: "up" | "down" | "same" | "new" | "re-entry";
@@ -27,7 +27,33 @@ function parseMovement(raw: string): {
   return { movementType: "same", movementDelta: null };
 }
 
-export async function fetchShazamTanzaniaTop100(): Promise<ShazamTrackRow[]> {
+/**
+ * Extracts every credited artist (solo, lead, co-lead, and featured)
+ * from both the artist string and any "(feat. ...)" / "(ft. ...)" / "(with ...)" clause in the title.
+ */
+function extractAllCreditedArtists(artistStr: string, titleStr: string): string[] {
+  const candidates: string[] = [artistStr];
+  const featRegex = /[\(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)[\)\]]/gi;
+  let m: RegExpExecArray | null;
+  while ((m = featRegex.exec(titleStr)) !== null) {
+    if (m[1]) candidates.push(m[1]);
+  }
+  const inlineFeat = titleStr.match(/\b(?:feat\.?|ft\.?|featuring)\s+([^(\[]+)$/i);
+  if (inlineFeat?.[1]) candidates.push(inlineFeat[1]);
+
+  const names: string[] = [];
+  for (const chunk of candidates) {
+    const cleaned = chunk.replace(/\s+(?:feat\.?|ft\.?|featuring)\s+/gi, ",");
+    const parts = cleaned.split(/,|&|\s+x\s+|\s+\+\s+|\s+and\s+/i);
+    for (const part of parts) {
+      const trimmed = part.replace(/^["'\s]+|["'\s]+$/g, "").trim();
+      if (trimmed) names.push(trimmed);
+    }
+  }
+  return names;
+}
+
+export async function fetchShazamTanzaniaTop200(): Promise<ShazamTrackRow[]> {
   const res = await fetch("https://kworb.net/charts/shazam/tz.html", {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; BongoChartsBot/1.0)" },
     signal: AbortSignal.timeout(15000),
@@ -41,11 +67,11 @@ export async function fetchShazamTanzaniaTop100(): Promise<ShazamTrackRow[]> {
   const rows: ShazamTrackRow[] = [];
 
   $("table tbody tr").each((_, tr) => {
-    if (rows.length >= 100) return false;
+    if (rows.length >= 200) return false;
     const tds = $(tr).find("td");
     if (tds.length < 3) return;
-    const rank = parseInt($(tds[0]).text().trim(), 10);
-    if (Number.isNaN(rank) || rank < 1) return;
+    const nationalRank = parseInt($(tds[0]).text().trim(), 10);
+    if (Number.isNaN(nationalRank) || nationalRank < 1) return;
     const moveRaw = $(tds[1]).text().trim();
     const artistTitleRaw = $(tds[2]).text().replace(/\s+/g, " ").trim();
     if (!artistTitleRaw) return;
@@ -53,25 +79,76 @@ export async function fetchShazamTanzaniaTop100(): Promise<ShazamTrackRow[]> {
     const artist = dashIdx > 0 ? artistTitleRaw.slice(0, dashIdx).trim() : "Unknown Artist";
     const title = dashIdx > 0 ? artistTitleRaw.slice(dashIdx + 3).trim() : artistTitleRaw;
     const { movementType, movementDelta } = parseMovement(moveRaw);
-    rows.push({ rank, artist, title, movementType, movementDelta });
+    rows.push({ nationalRank, artist, title, movementType, movementDelta });
   });
 
   return rows;
 }
 
+// Keep alias for any callers using the previous name
+export const fetchShazamTanzaniaTop100 = fetchShazamTanzaniaTop200;
+
 export async function syncShazamTanzaniaCharts(): Promise<{
   songsSynced: number;
   artistsSynced: number;
+  scannedTotal: number;
 }> {
-  const tracks = await fetchShazamTanzaniaTop100();
-  if (tracks.length === 0) {
-    return { songsSynced: 0, artistsSynced: 0 };
+  const allTracks = await fetchShazamTanzaniaTop200();
+  if (allTracks.length === 0) {
+    return { songsSynced: 0, artistsSynced: 0, scannedTotal: 0 };
   }
 
   const db = getDb();
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
   const trackingWeek = getTrackingWeekEndingThursday(new Date());
+
+  // 1. Load all verified/registered Tanzanian artists from the DB
+  const tzArtistRows = db
+    .prepare("SELECT name, normalized_name, image_url FROM artists WHERE is_tanzanian = 1")
+    .all() as Array<{ name: string; normalized_name: string; image_url: string | null }>;
+
+  const tzArtistByNorm = new Map<string, { name: string; imageUrl: string | null }>();
+  for (const a of tzArtistRows) {
+    const norm = a.normalized_name || normalizeArtistName(a.name);
+    if (!norm) continue;
+    tzArtistByNorm.set(norm, { name: a.name, imageUrl: a.image_url });
+  }
+
+  // 2. Filter strictly to tracks where at least one credited artist (solo, lead, or featured) is Tanzanian
+  const tzTracks: Array<
+    ShazamTrackRow & {
+      rank: number;
+      matchedTzArtists: Array<{ name: string; norm: string }>;
+    }
+  > = [];
+
+  for (const t of allTracks) {
+    const credited = extractAllCreditedArtists(t.artist, t.title);
+    const matchedTzArtists: Array<{ name: string; norm: string }> = [];
+    const seenNorm = new Set<string>();
+
+    for (const rawName of credited) {
+      const norm = normalizeArtistName(rawName);
+      if (!norm || seenNorm.has(norm)) continue;
+      const hit = tzArtistByNorm.get(norm);
+      if (hit) {
+        seenNorm.add(norm);
+        matchedTzArtists.push({ name: hit.name, norm });
+      }
+    }
+
+    if (matchedTzArtists.length > 0) {
+      tzTracks.push({
+        ...t,
+        rank: tzTracks.length + 1,
+        matchedTzArtists,
+      });
+    }
+  }
+
+  // Cap at Top 100 Tanzanian Shazam entries
+  const filteredTracks = tzTracks.slice(0, 100);
 
   // Build artwork lookup from existing songs table so Shazam rows get real cover art where known
   const existingSongs = db
@@ -80,13 +157,6 @@ export async function syncShazamTanzaniaCharts(): Promise<{
   const artByTitle = new Map<string, string>();
   for (const s of existingSongs) {
     if (!artByTitle.has(s.lt)) artByTitle.set(s.lt, s.artwork_url);
-  }
-  const existingArtists = db
-    .prepare("SELECT LOWER(name) as ln, image_url FROM artists WHERE image_url IS NOT NULL AND image_url != ''")
-    .all() as Array<{ ln: string; image_url: string }>;
-  const artByArtist = new Map<string, string>();
-  for (const a of existingArtists) {
-    if (!artByArtist.has(a.ln)) artByArtist.set(a.ln, a.image_url);
   }
 
   // Load previous Shazam weekly snapshot for peak & weeks tracking
@@ -123,21 +193,21 @@ export async function syncShazamTanzaniaCharts(): Promise<{
         display_title, display_artist, main_artist, featured_artists_json,
         artwork_url, is_tanzanian, verified_match, dsp_count, total_points,
         dsp_breakdown_json, computed_at
-      ) VALUES (?, ?, 'shazam_songs', ?, ?, ?, ?, ?, ?, ?, ?, 'song', ?, NULL, ?, ?, ?, '[]', ?, 1, 1, 1, ?, ?, ?)
+      ) VALUES (?, ?, 'shazam_songs', ?, ?, ?, ?, ?, ?, ?, ?, 'song', ?, NULL, ?, ?, ?, ?, ?, 1, 1, 1, ?, ?, ?)
     `);
 
-    for (const t of tracks.slice(0, 100)) {
+    for (const t of filteredTracks) {
       const canonicalId = `shazam_song::${t.title.toLowerCase().trim()}::${t.artist.toLowerCase().trim()}`;
       const prev = prevMap.get(canonicalId);
-      const lastWeekRank =
-        prev?.rank ??
-        (t.movementType === "up" && t.movementDelta != null
-          ? t.rank + t.movementDelta
-          : t.movementType === "down" && t.movementDelta != null
-          ? Math.max(1, t.rank - t.movementDelta)
-          : t.movementType === "same"
-          ? t.rank
-          : null);
+      const lastWeekRank = prev?.rank ?? null;
+      const movementType = prev
+        ? t.rank < prev.rank
+          ? "up"
+          : t.rank > prev.rank
+          ? "down"
+          : "same"
+        : t.movementType;
+      const movementDelta = prev ? Math.abs(t.rank - prev.rank) : t.movementDelta;
       const peakRank = prev ? Math.min(prev.peak, t.rank) : t.rank;
       const weeks = prev ? prev.weeks + 1 : 1;
       const artworkUrl =
@@ -154,16 +224,23 @@ export async function syncShazamTanzaniaCharts(): Promise<{
         lastWeekRank,
         peakRank,
         weeks,
-        t.movementType,
-        t.movementDelta,
+        movementType,
+        movementDelta,
         prev ? 1 : 0,
         canonicalId,
         t.title,
         t.artist,
         t.artist.split(/[,&]/)[0].trim(),
+        JSON.stringify(t.matchedTzArtists.map((a) => a.name)),
         artworkUrl,
         normPoints,
-        JSON.stringify({ shazam: { rank: t.rank, chartSize: tracks.length } }),
+        JSON.stringify({
+          shazam: {
+            rank: t.rank,
+            nationalRank: t.nationalRank,
+            chartSize: filteredTracks.length,
+          },
+        }),
         now
       );
     }
@@ -174,18 +251,23 @@ export async function syncShazamTanzaniaCharts(): Promise<{
     writePeriod("weekly", trackingWeek, scope);
   }
 
-  // Aggregate Shazam top artists by discovery chart presence
-  const artistScores = new Map<string, { name: string; score: number; songs: number }>();
-  for (const t of tracks) {
-    const primary = t.artist.split(/[,&]|\s+feat\.?\s+/i)[0].trim();
-    const key = primary.toLowerCase();
+  // Aggregate Shazam top artists strictly for matched Tanzanian artists (solo, lead, & featured)
+  const artistScores = new Map<string, { name: string; imageUrl: string | null; score: number; songs: number }>();
+  for (const t of filteredTracks) {
     const pts = Math.max(1, 101 - t.rank);
-    const existing = artistScores.get(key);
-    if (existing) {
-      existing.score += pts;
-      existing.songs += 1;
-    } else {
-      artistScores.set(key, { name: primary, score: pts, songs: 1 });
+    for (const tzArtist of t.matchedTzArtists) {
+      const existing = artistScores.get(tzArtist.norm);
+      if (existing) {
+        existing.score += pts;
+        existing.songs += 1;
+      } else {
+        artistScores.set(tzArtist.norm, {
+          name: tzArtist.name,
+          imageUrl: tzArtistByNorm.get(tzArtist.norm)?.imageUrl ?? null,
+          score: pts,
+          songs: 1,
+        });
+      }
     }
   }
   const rankedArtists = Array.from(artistScores.values())
@@ -216,11 +298,11 @@ export async function syncShazamTanzaniaCharts(): Promise<{
         scope,
         rank,
         rank,
-        `shazam_artist::${a.name.toLowerCase()}`,
+        `shazam_artist::${normalizeArtistName(a.name)}`,
         a.name,
         a.name,
         a.name,
-        artByArtist.get(a.name.toLowerCase()) || null,
+        a.imageUrl,
         a.score,
         JSON.stringify({ shazam: { rank }, chartingSongs: a.songs }),
         now
@@ -239,5 +321,9 @@ export async function syncShazamTanzaniaCharts(): Promise<{
      WHERE dsp_slug = 'shazam'`
   ).run(now);
 
-  return { songsSynced: Math.min(tracks.length, 100), artistsSynced: rankedArtists.length };
+  return {
+    songsSynced: filteredTracks.length,
+    artistsSynced: rankedArtists.length,
+    scannedTotal: allTracks.length,
+  };
 }
