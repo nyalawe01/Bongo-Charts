@@ -7,7 +7,8 @@ export type AnimatedBannerProps = {
   subtitle?: string;
   ctaLabel?: string;
   href?: string;
-  videoSrc: string;
+  imageSrc?: string;
+  videoSrc?: string;
   posterSrc?: string;
   /** Countdown target. Renders a DD:HH:MM:SS timer that ticks down to it. */
   deadline?: Date | number | string;
@@ -89,6 +90,7 @@ export function AnimatedBanner({
   subtitle,
   ctaLabel = "Explore",
   href = "#",
+  imageSrc,
   videoSrc,
   posterSrc,
   deadline,
@@ -106,16 +108,25 @@ export function AnimatedBanner({
       href={href}
       style={{ ["--banner-overlay" as string]: overlayColor }}
     >
-      <video
-        aria-hidden="true"
-        autoPlay
-        className="ab-video"
-        loop
-        muted
-        playsInline
-        poster={posterSrc}
-        src={videoSrc}
-      />
+      {imageSrc ? (
+        <img
+          src={imageSrc}
+          alt=""
+          aria-hidden="true"
+          className="ab-video"
+        />
+      ) : videoSrc ? (
+        <video
+          aria-hidden="true"
+          autoPlay
+          className="ab-video"
+          loop
+          muted
+          playsInline
+          poster={posterSrc}
+          src={videoSrc}
+        />
+      ) : null}
 
       {/* gradient overlay: solid on the text side, transparent over the video */}
       <div aria-hidden="true" className="ab-overlay" />

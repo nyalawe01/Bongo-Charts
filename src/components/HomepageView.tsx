@@ -337,8 +337,7 @@ export function HomepageView({
               ctaLabel="Explore the Charts"
               href="/charts/all-dsp/songs?period=weekly"
               overlayColor="#000000"
-              posterSrc="https://cdn.21st.dev/assets/mirror/8b/8bff605e5d14065f55207c156fec990baef960c1511cec14d017898bdb63857f.jpg"
-              videoSrc="https://cdn.21st.dev/assets/mirror/52/5235c63d93989b3d4c94c55d10c6d7e4df11bd462d9bc711535de3b1f8377f89.mp4"
+              imageSrc={featured.songs[0]?.artwork_url ?? undefined}
             />
           </div>
 
