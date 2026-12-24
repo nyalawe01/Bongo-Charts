@@ -126,37 +126,68 @@ export function HomepageView({
         <GlobalNav enabledDsps={nav.enabledDsps} />
 
         {/* TILTED GRID CURVED COVER-ART HERO */}
-        <section aria-label="Bongo Charts Tanzania" className="w-full bg-black">
+        <section
+          aria-label="Bongo Charts Tanzania"
+          style={{ width: "100%", background: "#000000" }}
+        >
           <TiltedGridHero
             images={heroCoverImages}
             aspectRatio={1}
-            tileHeight={28}
+            tileHeight={30}
             axis={52}
             speed={3.6}
             curve={78}
             fade={14}
-            className="h-[calc(100svh-64px)] min-h-[560px] max-h-[820px] w-full bg-black"
+            style={{
+              height: "clamp(560px, calc(100svh - 64px), 820px)",
+              width: "100%",
+              background: "#000000",
+            }}
           >
             {/* Subtle top/bottom vignette so hero typography stays razor-sharp */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-[1]"
               style={{
+                pointerEvents: "none",
+                position: "absolute",
+                inset: 0,
+                zIndex: 1,
                 background:
-                  "linear-gradient(180deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.22) 38%, rgba(0,0,0,0.22) 64%, rgba(0,0,0,0.92) 100%)",
+                  "linear-gradient(180deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.18) 38%, rgba(0,0,0,0.18) 64%, rgba(0,0,0,0.92) 100%)",
               }}
             />
 
-            <div className="relative z-10 mx-auto flex h-full max-w-4xl flex-col items-center justify-between px-6 py-12 text-center sm:py-16">
+            <div
+              style={{
+                position: "relative",
+                zIndex: 10,
+                margin: "0 auto",
+                display: "flex",
+                height: "100%",
+                maxWidth: "900px",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "48px 24px",
+                textAlign: "center",
+              }}
+            >
               <div className="bc-hero-middle">
                 <h1 className="bc-hero-heading">Tanzania&apos;s Official</h1>
                 <h1 className="bc-hero-heading">Music Chart</h1>
               </div>
 
-              <div className="flex flex-col items-center gap-6">
-                <p className="bc-hero-sub">
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "20px",
+                }}
+              >
+                <p className="bc-hero-sub" style={{ margin: 0 }}>
                   Bongo Charts brings to you the best performing songs, artists, and albums
-                  <br className="hidden sm:inline" />{" "}
+                  <br />
                   tracked across streaming platforms in Tanzania every week.
                 </p>
 

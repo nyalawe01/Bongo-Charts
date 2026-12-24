@@ -3,12 +3,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/* ── the curved row ──────────────────────────────────────────────
- * One row of images streams from right to left around the inside of a
- * cylinder. The centre faces you flat, the ends bend toward you so each
- * end image curves along its length, and the ends fade into the page.
- * ─────────────────────────────────────────────────────────────── */
-
 const SLICES = 16;
 const CAMERA = 1.6;
 const MAX_WIDTH = 55;
@@ -76,6 +70,7 @@ export function TiltedGridHero({
   fade = 12,
   children,
   className,
+  style,
   ...props
 }: React.ComponentProps<"div"> & TiltedGridHeroProps) {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -141,16 +136,24 @@ export function TiltedGridHero({
   return (
     <div
       ref={ref}
-      className={cn("relative overflow-hidden", className)}
+      className={cn(className)}
       {...props}
-      style={{ containerType: "size", ...props.style }}
+      style={{
+        position: "relative",
+        overflow: "hidden",
+        containerType: "size",
+        ...style,
+      }}
     >
       <style>{css}</style>
 
       <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 transition-opacity duration-500"
+        aria-hidden="true"
         style={{
+          pointerEvents: "none",
+          position: "absolute",
+          inset: 0,
+          transition: "opacity 500ms ease",
           opacity: layout ? 1 : 0,
           perspective: `${+(r * CAMERA).toFixed(3)}cqw`,
           perspectiveOrigin: `50% ${axis}%`,
@@ -164,8 +167,9 @@ export function TiltedGridHero({
           return (
             <div
               key={t}
-              className={cn(tile, "absolute")}
+              className={tile}
               style={{
+                position: "absolute",
                 left: `calc(50% - ${u(aspectRatio / 2)})`,
                 top: `calc(${axis}% - ${u(0.5)})`,
                 width: u(aspectRatio),
@@ -184,12 +188,15 @@ export function TiltedGridHero({
               {Array.from({ length: SLICES }, (_, k) => (
                 <div
                   key={k}
-                  className={cn(
-                    "absolute top-0 overflow-hidden bg-zinc-900",
-                    k === 0 && "rounded-l-lg",
-                    k === SLICES - 1 && "rounded-r-lg",
-                  )}
                   style={{
+                    position: "absolute",
+                    top: 0,
+                    overflow: "hidden",
+                    background: "#141414",
+                    borderTopLeftRadius: k === 0 ? "10px" : undefined,
+                    borderBottomLeftRadius: k === 0 ? "10px" : undefined,
+                    borderTopRightRadius: k === SLICES - 1 ? "10px" : undefined,
+                    borderBottomRightRadius: k === SLICES - 1 ? "10px" : undefined,
                     left: u((aspectRatio - share) / 2),
                     width:
                       k === SLICES - 1 ? u(share) : `calc(${u(share)} + 1px)`,
@@ -204,8 +211,11 @@ export function TiltedGridHero({
                       src={img.src}
                       alt={k === 0 ? (img.alt ?? "") : ""}
                       draggable={false}
-                      className="absolute top-0 max-w-none object-cover"
                       style={{
+                        position: "absolute",
+                        top: 0,
+                        maxWidth: "none",
+                        objectFit: "cover",
                         left: u(-k * share),
                         width: u(aspectRatio),
                         height: u(1),
