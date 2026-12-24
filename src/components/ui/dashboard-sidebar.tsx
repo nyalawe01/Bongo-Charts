@@ -69,15 +69,11 @@ function NavItem({
           textAlign: "left",
           transition: "background 150ms ease, color 150ms ease",
           background: isActive
-            ? "rgba(241, 146, 12, 0.14)"
+            ? "#000000"
             : hovered
-            ? "rgba(255, 255, 255, 0.06)"
+            ? "rgba(0, 0, 0, 0.06)"
             : "transparent",
-          color: isActive
-            ? "#FFFFFF"
-            : hovered
-            ? "rgba(255, 255, 255, 0.92)"
-            : "rgba(255, 255, 255, 0.65)",
+          color: isActive ? "#FFFFFF" : "#000000",
           fontWeight: isActive ? 600 : 500,
         }}
       >
@@ -87,7 +83,7 @@ function NavItem({
             strokeWidth={1.75}
             style={{
               flexShrink: 0,
-              color: isActive ? "#F1920C" : "rgba(255, 255, 255, 0.55)",
+              color: isActive ? "#FFFFFF" : "#000000",
             }}
           />
           <span
@@ -114,9 +110,11 @@ function NavItem({
                 padding: "0 6px",
                 fontSize: "10px",
                 fontFamily: "var(--font-code), monospace",
-                color: "rgba(255,255,255,0.5)",
-                background: "rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.12)",
+                color: isActive ? "#FFFFFF" : "#000000",
+                background: isActive ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.06)",
+                border: isActive
+                  ? "1px solid rgba(255,255,255,0.25)"
+                  : "1px solid rgba(0,0,0,0.14)",
                 borderRadius: "4px",
               }}
             >
@@ -136,8 +134,8 @@ function NavItem({
                 fontSize: "10px",
                 fontWeight: 700,
                 borderRadius: "999px",
-                background: "rgba(241, 146, 12, 0.18)",
-                color: "#F1920C",
+                background: isActive ? "#FFFFFF" : "#000000",
+                color: isActive ? "#000000" : "#FFFFFF",
               }}
             >
               {item.badge}
@@ -149,7 +147,7 @@ function NavItem({
               size={14}
               strokeWidth={2}
               style={{
-                color: "rgba(255,255,255,0.45)",
+                color: isActive ? "#FFFFFF" : "#000000",
                 transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
                 transition: "transform 180ms ease",
               }}
@@ -175,7 +173,7 @@ function NavItem({
               bottom: 0,
               left: `${level * 12 + 17}px`,
               width: "1px",
-              background: "rgba(255,255,255,0.08)",
+              background: "rgba(0,0,0,0.12)",
             }}
           />
           {item.children!.map((child) => (
@@ -265,8 +263,8 @@ export function DashboardSidebarLayout({
         display: "flex",
         minHeight: "calc(100vh - 64px)",
         width: "100%",
-        background: "#000000",
-        color: "#FFFFFF",
+        background: "#FFFFFF",
+        color: "#000000",
         position: "relative",
       }}
     >
@@ -278,8 +276,8 @@ export function DashboardSidebarLayout({
           overflow: "hidden",
           flexShrink: 0,
           transition: "width 240ms ease, opacity 200ms ease",
-          background: "#090909",
-          borderRight: sidebarOpen ? "1px solid rgba(255,255,255,0.1)" : "none",
+          background: "#FFFFFF",
+          borderRight: sidebarOpen ? "1px solid rgba(0,0,0,0.12)" : "none",
           display: "flex",
           flexDirection: "column",
         }}
@@ -301,7 +299,7 @@ export function DashboardSidebarLayout({
               gap: "12px",
               padding: "8px 8px 16px",
               marginBottom: "8px",
-              borderBottom: "1px solid rgba(255,255,255,0.08)",
+              borderBottom: "1px solid rgba(0,0,0,0.1)",
             }}
           >
             <div
@@ -309,8 +307,8 @@ export function DashboardSidebarLayout({
                 width: "34px",
                 height: "34px",
                 borderRadius: "8px",
-                background: "#F1920C",
-                color: "#000000",
+                background: "#000000",
+                color: "#FFFFFF",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -326,7 +324,7 @@ export function DashboardSidebarLayout({
                 style={{
                   fontSize: "14px",
                   fontWeight: 700,
-                  color: "#FFFFFF",
+                  color: "#000000",
                   lineHeight: 1.2,
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -338,7 +336,7 @@ export function DashboardSidebarLayout({
               <span
                 style={{
                   fontSize: "11px",
-                  color: "#F1920C",
+                  color: "rgba(0,0,0,0.6)",
                   fontWeight: 600,
                   marginTop: "2px",
                 }}
@@ -369,7 +367,7 @@ export function DashboardSidebarLayout({
                       fontWeight: 700,
                       letterSpacing: "0.12em",
                       textTransform: "uppercase",
-                      color: "rgba(255,255,255,0.4)",
+                      color: "rgba(0,0,0,0.5)",
                     }}
                   >
                     {group.heading}
@@ -392,7 +390,7 @@ export function DashboardSidebarLayout({
             style={{
               marginTop: "auto",
               paddingTop: "12px",
-              borderTop: "1px solid rgba(255,255,255,0.08)",
+              borderTop: "1px solid rgba(0,0,0,0.1)",
               display: "flex",
               flexDirection: "column",
               gap: "2px",
@@ -417,15 +415,16 @@ export function DashboardSidebarLayout({
           minWidth: 0,
           display: "flex",
           flexDirection: "column",
-          background: "#000000",
+          background: "#FFFFFF",
+          color: "#000000",
         }}
       >
         {/* Top Breadcrumb & Quick-Search Bar */}
         <header
           style={{
             height: "56px",
-            borderBottom: "1px solid rgba(255,255,255,0.1)",
-            background: "#090909",
+            borderBottom: "1px solid rgba(0,0,0,0.12)",
+            background: "#FFFFFF",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -442,9 +441,9 @@ export function DashboardSidebarLayout({
               style={{
                 padding: "6px",
                 borderRadius: "6px",
-                background: "transparent",
-                border: "1px solid rgba(255,255,255,0.12)",
-                color: "rgba(255,255,255,0.75)",
+                background: "#FFFFFF",
+                border: "1px solid rgba(0,0,0,0.16)",
+                color: "#000000",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -464,7 +463,7 @@ export function DashboardSidebarLayout({
                 alignItems: "center",
                 gap: "8px",
                 fontSize: "13px",
-                color: "rgba(255,255,255,0.5)",
+                color: "rgba(0,0,0,0.55)",
                 overflow: "hidden",
               }}
             >
@@ -472,8 +471,8 @@ export function DashboardSidebarLayout({
               <span>/</span>
               <span
                 style={{
-                  fontWeight: 600,
-                  color: "#FFFFFF",
+                  fontWeight: 700,
+                  color: "#000000",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
@@ -494,9 +493,9 @@ export function DashboardSidebarLayout({
                 gap: "8px",
                 padding: "6px 12px",
                 borderRadius: "8px",
-                background: "#141414",
-                border: "1px solid rgba(255,255,255,0.12)",
-                color: "rgba(255,255,255,0.6)",
+                background: "#FFFFFF",
+                border: "1px solid rgba(0,0,0,0.18)",
+                color: "#000000",
                 fontSize: "12px",
                 cursor: "pointer",
               }}
@@ -509,8 +508,8 @@ export function DashboardSidebarLayout({
                   fontFamily: "var(--font-code), monospace",
                   padding: "1px 5px",
                   borderRadius: "4px",
-                  background: "rgba(255,255,255,0.08)",
-                  color: "rgba(255,255,255,0.7)",
+                  background: "rgba(0,0,0,0.06)",
+                  color: "#000000",
                 }}
               >
                 ⌘K
@@ -524,8 +523,8 @@ export function DashboardSidebarLayout({
                 gap: "8px",
                 padding: "4px 10px 4px 6px",
                 borderRadius: "999px",
-                background: "#141414",
-                border: "1px solid rgba(255,255,255,0.12)",
+                background: "#FFFFFF",
+                border: "1px solid rgba(0,0,0,0.18)",
               }}
               title={`${userEmail} (${userRole})`}
             >
@@ -534,9 +533,8 @@ export function DashboardSidebarLayout({
                   width: "24px",
                   height: "24px",
                   borderRadius: "999px",
-                  background: "rgba(241,146,12,0.2)",
-                  border: "1px solid rgba(241,146,12,0.5)",
-                  color: "#F1920C",
+                  background: "#000000",
+                  color: "#FFFFFF",
                   fontSize: "11px",
                   fontWeight: 800,
                   display: "flex",
@@ -550,7 +548,7 @@ export function DashboardSidebarLayout({
                 style={{
                   fontSize: "12px",
                   fontWeight: 600,
-                  color: "rgba(255,255,255,0.85)",
+                  color: "#000000",
                   maxWidth: "160px",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -564,7 +562,9 @@ export function DashboardSidebarLayout({
         </header>
 
         {/* Active Panel Body */}
-        <main style={{ flex: 1, padding: "24px", overflowY: "auto" }}>{children}</main>
+        <main style={{ flex: 1, padding: "24px", overflowY: "auto", background: "#FFFFFF", color: "#000000" }}>
+          {children}
+        </main>
       </div>
 
       {/* ⌘K QUICK SEARCH COMMAND MODAL */}
@@ -580,8 +580,8 @@ export function DashboardSidebarLayout({
             paddingTop: "14vh",
             paddingLeft: "16px",
             paddingRight: "16px",
-            background: "rgba(0,0,0,0.72)",
-            backdropFilter: "blur(6px)",
+            background: "rgba(0,0,0,0.45)",
+            backdropFilter: "blur(4px)",
           }}
           onClick={() => setSearchOpen(false)}
         >
@@ -590,11 +590,12 @@ export function DashboardSidebarLayout({
             style={{
               width: "100%",
               maxWidth: "520px",
-              background: "#0d0d0d",
-              border: "1px solid rgba(255,255,255,0.16)",
+              background: "#FFFFFF",
+              border: "1px solid rgba(0,0,0,0.18)",
               borderRadius: "14px",
               overflow: "hidden",
-              boxShadow: "0 24px 70px rgba(0,0,0,0.85)",
+              boxShadow: "0 20px 60px rgba(0,0,0,0.22)",
+              color: "#000000",
             }}
           >
             <div
@@ -602,10 +603,10 @@ export function DashboardSidebarLayout({
                 display: "flex",
                 alignItems: "center",
                 padding: "0 16px",
-                borderBottom: "1px solid rgba(255,255,255,0.1)",
+                borderBottom: "1px solid rgba(0,0,0,0.12)",
               }}
             >
-              <Search size={17} style={{ color: "rgba(255,255,255,0.5)", marginRight: "10px" }} />
+              <Search size={17} style={{ color: "#000000", marginRight: "10px" }} />
               <input
                 autoFocus
                 value={searchQuery}
@@ -617,7 +618,7 @@ export function DashboardSidebarLayout({
                   border: "none",
                   outline: "none",
                   padding: "14px 0",
-                  color: "#FFFFFF",
+                  color: "#000000",
                   fontSize: "14px",
                 }}
               />
@@ -627,7 +628,7 @@ export function DashboardSidebarLayout({
                 style={{
                   background: "transparent",
                   border: "none",
-                  color: "rgba(255,255,255,0.5)",
+                  color: "#000000",
                   cursor: "pointer",
                   padding: "4px",
                 }}
@@ -642,7 +643,7 @@ export function DashboardSidebarLayout({
                   style={{
                     padding: "28px 16px",
                     textAlign: "center",
-                    color: "rgba(255,255,255,0.45)",
+                    color: "rgba(0,0,0,0.55)",
                     fontSize: "13px",
                   }}
                 >
@@ -669,16 +670,15 @@ export function DashboardSidebarLayout({
                         padding: "10px 12px",
                         borderRadius: "8px",
                         border: "none",
-                        background:
-                          activeId === item.id ? "rgba(241,146,12,0.16)" : "transparent",
-                        color: "#FFFFFF",
+                        background: activeId === item.id ? "#000000" : "transparent",
+                        color: activeId === item.id ? "#FFFFFF" : "#000000",
                         fontSize: "13px",
                         fontWeight: 500,
                         cursor: "pointer",
                         textAlign: "left",
                       }}
                     >
-                      <Icon size={15} style={{ color: "#F1920C" }} />
+                      <Icon size={15} style={{ color: activeId === item.id ? "#FFFFFF" : "#000000" }} />
                       <span>{item.title}</span>
                     </button>
                   );

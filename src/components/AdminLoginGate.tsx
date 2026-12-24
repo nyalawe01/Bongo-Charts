@@ -42,15 +42,16 @@ export function AdminLoginForm() {
         alignItems: "center",
         justifyContent: "center",
         padding: "48px 20px",
-        background: "#000000",
+        background: "#FFFFFF",
+        color: "#000000",
       }}
     >
       <div
         style={{
           width: "100%",
           maxWidth: "420px",
-          background: "#0d0d0d",
-          border: "1px solid rgba(255,255,255,0.14)",
+          background: "#FFFFFF",
+          border: "1px solid rgba(0,0,0,0.16)",
           borderRadius: "16px",
           padding: "36px 28px",
         }}
@@ -67,7 +68,7 @@ export function AdminLoginForm() {
             style={{
               width: "4px",
               height: "24px",
-              background: "#F1920C",
+              background: "#000000",
               display: "inline-block",
             }}
           />
@@ -76,7 +77,7 @@ export function AdminLoginForm() {
               fontSize: "12px",
               fontWeight: 800,
               letterSpacing: "0.18em",
-              color: "#F1920C",
+              color: "#000000",
               textTransform: "uppercase",
             }}
           >
@@ -89,7 +90,7 @@ export function AdminLoginForm() {
             margin: "0 0 8px 0",
             fontSize: "26px",
             fontWeight: 800,
-            color: "#FFFFFF",
+            color: "#000000",
             letterSpacing: "-0.02em",
           }}
         >
@@ -99,7 +100,7 @@ export function AdminLoginForm() {
           style={{
             margin: "0 0 28px 0",
             fontSize: "14px",
-            color: "rgba(255,255,255,0.62)",
+            color: "rgba(0,0,0,0.65)",
             lineHeight: 1.5,
           }}
         >
@@ -115,7 +116,7 @@ export function AdminLoginForm() {
                 fontWeight: 700,
                 letterSpacing: "0.08em",
                 textTransform: "uppercase",
-                color: "rgba(255,255,255,0.75)",
+                color: "#000000",
               }}
             >
               Curator Email
@@ -131,10 +132,10 @@ export function AdminLoginForm() {
               style={{
                 width: "100%",
                 padding: "12px 14px",
-                background: "#000000",
-                border: "1px solid rgba(255,255,255,0.18)",
+                background: "#FFFFFF",
+                border: "1px solid rgba(0,0,0,0.22)",
                 borderRadius: "10px",
-                color: "#FFFFFF",
+                color: "#000000",
                 fontSize: "15px",
                 outline: "none",
               }}
@@ -149,7 +150,7 @@ export function AdminLoginForm() {
                 fontWeight: 700,
                 letterSpacing: "0.08em",
                 textTransform: "uppercase",
-                color: "rgba(255,255,255,0.75)",
+                color: "#000000",
               }}
             >
               Password
@@ -166,10 +167,10 @@ export function AdminLoginForm() {
                 style={{
                   width: "100%",
                   padding: "12px 64px 12px 14px",
-                  background: "#000000",
-                  border: "1px solid rgba(255,255,255,0.18)",
+                  background: "#FFFFFF",
+                  border: "1px solid rgba(0,0,0,0.22)",
                   borderRadius: "10px",
-                  color: "#FFFFFF",
+                  color: "#000000",
                   fontSize: "15px",
                   outline: "none",
                 }}
@@ -184,7 +185,7 @@ export function AdminLoginForm() {
                   transform: "translateY(-50%)",
                   background: "transparent",
                   border: "none",
-                  color: "rgba(255,255,255,0.6)",
+                  color: "#000000",
                   fontSize: "12px",
                   fontWeight: 700,
                   cursor: "pointer",
@@ -202,11 +203,11 @@ export function AdminLoginForm() {
               style={{
                 padding: "10px 12px",
                 borderRadius: "8px",
-                background: "rgba(239, 68, 68, 0.14)",
-                border: "1px solid rgba(239, 68, 68, 0.4)",
-                color: "#fca5a5",
+                background: "#FFFFFF",
+                border: "1px solid #000000",
+                color: "#000000",
                 fontSize: "13px",
-                fontWeight: 600,
+                fontWeight: 700,
               }}
             >
               {error}
@@ -222,8 +223,8 @@ export function AdminLoginForm() {
               padding: "13px 18px",
               borderRadius: "999px",
               border: "none",
-              background: "#F1920C",
-              color: "#000000",
+              background: "#000000",
+              color: "#FFFFFF",
               fontSize: "15px",
               fontWeight: 800,
               letterSpacing: "0.02em",
@@ -235,82 +236,6 @@ export function AdminLoginForm() {
           </button>
         </form>
       </div>
-    </div>
-  );
-}
-
-export function AdminSessionBar({
-  email,
-  role,
-}: {
-  email: string;
-  role: string;
-}) {
-  const router = useRouter();
-  const [signingOut, setSigningOut] = useState(false);
-
-  const handleLogout = async () => {
-    setSigningOut(true);
-    try {
-      await fetch("/api/admin/auth/logout", { method: "POST" });
-      router.refresh();
-    } finally {
-      setSigningOut(false);
-    }
-  };
-
-  return (
-    <div
-      style={{
-        maxWidth: "1280px",
-        margin: "16px auto 0",
-        padding: "12px 20px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "12px",
-        flexWrap: "wrap",
-        borderBottom: "1px solid rgba(255,255,255,0.12)",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-        <span
-          style={{
-            fontSize: "11px",
-            fontWeight: 800,
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            padding: "4px 10px",
-            borderRadius: "999px",
-            background: "rgba(241,146,12,0.16)",
-            color: "#F1920C",
-            border: "1px solid rgba(241,146,12,0.4)",
-          }}
-        >
-          CURATOR STUDIO · {role.replace("_", " ")}
-        </span>
-        <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.72)" }}>
-          Signed in as <strong style={{ color: "#FFFFFF" }}>{email}</strong>
-        </span>
-      </div>
-
-      <button
-        type="button"
-        onClick={handleLogout}
-        disabled={signingOut}
-        style={{
-          padding: "8px 16px",
-          borderRadius: "999px",
-          background: "#161616",
-          border: "1px solid rgba(255,255,255,0.2)",
-          color: "#FFFFFF",
-          fontSize: "13px",
-          fontWeight: 700,
-          cursor: signingOut ? "not-allowed" : "pointer",
-        }}
-      >
-        {signingOut ? "Signing out..." : "Sign Out"}
-      </button>
     </div>
   );
 }
