@@ -109,12 +109,34 @@ export function AnimatedBanner({
       style={{ ["--banner-overlay" as string]: overlayColor }}
     >
       {imageSrc ? (
-        <img
-          src={imageSrc}
-          alt=""
-          aria-hidden="true"
-          className="ab-video"
-        />
+        <>
+          <img
+            src={imageSrc}
+            alt=""
+            aria-hidden="true"
+            className="ab-video"
+            style={{
+              filter: "blur(24px) brightness(0.45)",
+              transform: "scale(1.12)",
+            }}
+          />
+          <img
+            src={imageSrc}
+            alt=""
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              height: "100%",
+              width: "auto",
+              maxWidth: "55%",
+              objectFit: "contain",
+              objectPosition: "right center",
+              pointerEvents: "none",
+            }}
+          />
+        </>
       ) : videoSrc ? (
         <video
           aria-hidden="true"

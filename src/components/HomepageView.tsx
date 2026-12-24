@@ -332,12 +332,12 @@ export function HomepageView({
           {/* ANIMATED BANNER */}
           <div className="ab-banner-wrap">
             <AnimatedBanner
-              title="Official Bongo Top 50"
-              subtitle="Next weekly chart drop — Tanzania's biggest songs, albums & artists across all platforms."
-              ctaLabel="Explore the Charts"
-              href="/charts/all-dsp/songs?period=weekly"
+              title="Official Bongo Top 50 Albums"
+              subtitle="Next weekly chart drop — Tanzania's biggest albums & EPs across all platforms."
+              ctaLabel="Explore Albums Chart"
+              href="/charts/all-dsp/albums?period=weekly"
               overlayColor="#000000"
-              imageSrc={featured.songs[0]?.artwork_url ?? undefined}
+              imageSrc={featured.albums[0]?.artwork_url ?? undefined}
             />
           </div>
 
