@@ -226,13 +226,14 @@ async function executeSync(request: Request, forceMonthlyListeners = false) {
       });
     }
 
-    // 2. Full-Catalog Spotify Sync (dynamic TZ artist registry, 0 RapidAPI quota)
+    // 2. Hybrid Full-Catalog Spotify Sync (Kworb free + RapidAPI spotify23 fallback for missing TZ artists)
     const isFriday = new Date().getUTCDay() === 5;
     const t1 = Date.now();
     const spRes = await withRetries(
       () =>
         syncSpotifyFullCatalog({
           refreshMonthlyListeners: forceMonthlyListeners || isFriday,
+          maxRapidRequests: forceMonthlyListeners || isFriday ? 60 : 25,
         }),
       2
     );
@@ -254,7 +255,10 @@ async function executeSync(request: Request, forceMonthlyListeners = false) {
         itemsCollected: totalSpotifyItems,
         anomaliesDetected: spotifySummary.dailySongs === 0 ? 1 : 0,
         retryCount: spRes.retries,
-        errorMessage: null,
+        errorMessage:
+          spotifySummary.rapidRequestsUsed > 0
+            ? `RapidAPI fallback used ${spotifySummary.rapidRequestsUsed} req (${spotifySummary.rapidFallbackArtists} artists, ${spotifySummary.rapidFallbackAlbums} albums)`
+            : null,
         durationMs: spDuration,
         succeeded: totalSpotifyItems > 0,
       });

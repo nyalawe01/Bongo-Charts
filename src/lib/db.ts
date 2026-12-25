@@ -528,6 +528,26 @@ function initSchema(db: DatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS idx_creator_media_lookup
       ON creator_media_snapshots(platform, creator_id, snapshot_date);
+
+    CREATE TABLE IF NOT EXISTS spotify_catalog_cache (
+      entity_type TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      artist_spotify_id TEXT,
+      title TEXT NOT NULL,
+      artist_name TEXT NOT NULL,
+      artwork_url TEXT,
+      album_type TEXT,
+      total_tracks INTEGER,
+      total_streams INTEGER NOT NULL DEFAULT 0,
+      previous_streams INTEGER,
+      daily_streams INTEGER NOT NULL DEFAULT 0,
+      source TEXT NOT NULL DEFAULT 'spotify23',
+      fetched_at TEXT NOT NULL,
+      PRIMARY KEY (entity_type, entity_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_sp_cache_lookup
+      ON spotify_catalog_cache(entity_type, artist_spotify_id, fetched_at);
   `);
 }
 

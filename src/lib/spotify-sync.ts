@@ -1,7 +1,12 @@
 import { getDb } from "./db";
 import { getTrackingWeekEndingThursday, normalizeArtistName, slugify } from "./normalize";
 import { SEED_ARTISTS } from "./seed-artists";
-import { fetchSpotifyRapidTanzaniaCatalog } from "./connectors/spotify-rapidapi";
+import {
+  fetchSpotifyRapidAlbumTracks,
+  fetchSpotifyRapidArtistOverview,
+  fetchSpotifyRapidTanzaniaCatalog,
+  hasRapidApiKey,
+} from "./connectors/spotify-rapidapi";
 
 interface KworbTrackRow {
   trackId: string;
@@ -286,6 +291,7 @@ async function fetchSpotifyAlbumMetadataBatch(
       primaryArtistId: string;
       artworkUrl: string | null;
       albumType: string;
+      totalTracks: number;
     }
   >
 > {
@@ -297,6 +303,7 @@ async function fetchSpotifyAlbumMetadataBatch(
       primaryArtistId: string;
       artworkUrl: string | null;
       albumType: string;
+      totalTracks: number;
     }
   >();
   for (let i = 0; i < albumIds.length; i += 20) {
@@ -316,6 +323,7 @@ async function fetchSpotifyAlbumMetadataBatch(
           id?: string;
           name?: string;
           album_type?: string;
+          total_tracks?: number;
           artists?: Array<{ id?: string; name?: string }>;
           images?: Array<{ url?: string }>;
         } | null>;
@@ -329,6 +337,7 @@ async function fetchSpotifyAlbumMetadataBatch(
           primaryArtistId: primary?.id ?? "",
           artworkUrl: a.images?.[0]?.url ?? null,
           albumType: a.album_type ?? "album",
+          totalTracks: typeof a.total_tracks === "number" ? a.total_tracks : 0,
         });
       }
     } catch {
@@ -338,18 +347,115 @@ async function fetchSpotifyAlbumMetadataBatch(
   return map;
 }
 
+async function fetchSpotifyArtistAlbumsWebApi(
+  spotifyArtistId: string,
+  token: string
+): Promise<
+  Array<{
+    albumId: string;
+    title: string;
+    albumType: string;
+    totalTracks: number;
+    artworkUrl: string | null;
+    primaryArtistId: string;
+    primaryArtistName: string;
+  }>
+> {
+  try {
+    const url =
+      `https://api.spotify.com/v1/artists/${encodeURIComponent(spotifyArtistId)}/albums` +
+      `?include_groups=album,single&market=TZ&limit=50`;
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(12000),
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      items?: Array<{
+        id?: string;
+        name?: string;
+        album_type?: string;
+        total_tracks?: number;
+        artists?: Array<{ id?: string; name?: string }>;
+        images?: Array<{ url?: string }>;
+      }>;
+    };
+    const seen = new Set<string>();
+    const results: Array<{
+      albumId: string;
+      title: string;
+      albumType: string;
+      totalTracks: number;
+      artworkUrl: string | null;
+      primaryArtistId: string;
+      primaryArtistName: string;
+    }> = [];
+    for (const a of json.items ?? []) {
+      if (!a?.id || !a?.name || seen.has(a.id)) continue;
+      const primary = a.artists?.[0];
+      if (!primary || primary.id !== spotifyArtistId) continue;
+      const totalTracks = typeof a.total_tracks === "number" ? a.total_tracks : 0;
+      if (totalTracks < 3) continue;
+      seen.add(a.id);
+      results.push({
+        albumId: a.id,
+        title: a.name,
+        albumType: a.album_type ?? "album",
+        totalTracks,
+        artworkUrl: a.images?.[0]?.url ?? null,
+        primaryArtistId: primary.id,
+        primaryArtistName: primary.name ?? "",
+      });
+    }
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+const RAPID_FALLBACK_PRIORITY: string[] = [
+  "Mbosso",
+  "Zuchu",
+  "Nandy",
+  "Darassa",
+  "Jay Melody",
+  "Ibraah",
+  "D Voice",
+  "Abigail Chams",
+  "Christina Shusho",
+  "Joel Lwaga",
+  "Barnaba",
+  "Lava Lava",
+  "Billnass",
+  "Aslay",
+  "Phina",
+  "Kusah",
+  "Whozu",
+  "Mavokali",
+  "Kontawa",
+  "S2Kizzy",
+  "Zabron Singers",
+];
+
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 /**
- * Unified Full-Catalog Spotify Sync:
- * - Reads ALL Tanzanian artists from the `artists` table (no hardcoded 28-artist cap)
- * - Resolves missing `spotify_id` via free Spotify Web API
+ * Hybrid Full-Catalog Spotify Sync:
+ * - Reads ALL Tanzanian artists from the `artists` table
+ * - Backfills missing `spotify_id` from `chart_entries` (`spotify_artists`) then free Spotify Web API
  * - Crawls Kworb `_songs.html` & `_albums.html` (lead + solo + featured, 0 RapidAPI quota)
- * - Deduplicates strictly by `spotifyTrackId` (preserving every remix/version)
- * - Verifies primary album owner via free Spotify Web API so non-TZ albums are excluded
+ * - Automatically falls back to RapidAPI `spotify23` (cached 7 days in `spotify_catalog_cache`)
+ *   for Tanzanian artists where Kworb returns 404 (Mbosso, Zuchu, Nandy, Darassa, etc.)
+ * - Keeps every distinct `trackId` (remixes) and `albumId` (Standard vs. Deluxe) separate
+ * - Verifies primary album owner is Tanzanian and `totalTracks >= 3` (excludes 1-2 track singles/compilations)
  * - Updates All-Time (Songs, Albums, Artists) + Daily/Weekly (Songs, Albums)
  * - Optionally refreshes Monthly Listeners via RapidAPI (`refreshMonthlyListeners = true`)
  */
 export async function syncSpotifyFullCatalog(options?: {
   refreshMonthlyListeners?: boolean;
+  maxRapidRequests?: number;
+  forceRapidRefresh?: boolean;
 }): Promise<{
   artistsCrawled: number;
   allTimeSongs: number;
@@ -357,6 +463,9 @@ export async function syncSpotifyFullCatalog(options?: {
   allTimeArtists: number;
   dailySongs: number;
   dailyAlbums: number;
+  rapidFallbackArtists: number;
+  rapidFallbackAlbums: number;
+  rapidRequestsUsed: number;
 }> {
   const db = getDb();
   const token = await getSpotifyOAuthToken();
@@ -390,14 +499,40 @@ export async function syncSpotifyFullCatalog(options?: {
 
   const tzSpotifyIdSet = new Set<string>();
   const tzNameSet = new Set<string>();
+  const listenerRankBySpotifyId = new Map<string, number>();
 
-  // Resolve missing spotify_id using free Spotify Web API
+  // Backfill verified spotify_id values already stored in chart_entries (spotify_artists)
+  const knownSpotifyArtists = db
+    .prepare(
+      `SELECT canonical_id, display_title, MIN(rank) as best_rank
+       FROM chart_entries
+       WHERE chart_slug = 'spotify_artists' AND canonical_id LIKE 'spotify_artist::%'
+       GROUP BY canonical_id, display_title`
+    )
+    .all() as Array<{ canonical_id: string; display_title: string; best_rank: number }>;
+
+  const knownIdByNormName = new Map<string, string>();
+  for (const row of knownSpotifyArtists) {
+    const sid = row.canonical_id.replace("spotify_artist::", "").trim();
+    if (!sid) continue;
+    knownIdByNormName.set(normalizeArtistName(row.display_title), sid);
+    listenerRankBySpotifyId.set(sid, row.best_rank);
+  }
+
+  // Resolve missing spotify_id from chart_entries first, then free Spotify Web API
   const updateArtistSpotify = db.prepare(
     "UPDATE artists SET spotify_id = ?, image_url = COALESCE(image_url, ?) WHERE id = ?"
   );
 
   for (const a of tzArtists) {
     tzNameSet.add(a.name.trim().toLowerCase());
+    if (!a.spotify_id) {
+      const fromChart = knownIdByNormName.get(normalizeArtistName(a.name));
+      if (fromChart) {
+        a.spotify_id = fromChart;
+        updateArtistSpotify.run(fromChart, null, a.id);
+      }
+    }
     if (a.spotify_id) {
       tzSpotifyIdSet.add(a.spotify_id);
     } else if (token) {
@@ -415,13 +550,17 @@ export async function syncSpotifyFullCatalog(options?: {
   const artistsWithId = tzArtists.filter((a) => Boolean(a.spotify_id));
   const trackMap = new Map<string, KworbTrackRow>();
   const albumMap = new Map<string, KworbAlbumRow>();
-  const artistStats: Array<{
-    name: string;
-    spotifyId: string;
-    artworkUrl: string | null;
-    totalStreams: number;
-    dailyStreams: number;
-  }> = [];
+  const kworbHitArtistIds = new Set<string>();
+  const artistStatsMap = new Map<
+    string,
+    {
+      name: string;
+      spotifyId: string;
+      artworkUrl: string | null;
+      totalStreams: number;
+      dailyStreams: number;
+    }
+  >();
 
   for (let i = 0; i < artistsWithId.length; i += 8) {
     const batch = artistsWithId.slice(i, i + 8);
@@ -437,15 +576,19 @@ export async function syncSpotifyFullCatalog(options?: {
     );
 
     for (const { artist, songsData, albumsData } of settled) {
+      const sid = artist.spotify_id!;
+      if (songsData.tracks.length > 0 || albumsData.length > 0) {
+        kworbHitArtistIds.add(sid);
+      }
       const summedTotal = songsData.tracks.reduce((sum, t) => sum + t.totalStreams, 0);
       const summedDaily = songsData.tracks.reduce((sum, t) => sum + t.dailyStreams, 0);
       const totalStreams = songsData.totalArtistStreams > 0 ? songsData.totalArtistStreams : summedTotal;
       const dailyStreams = songsData.dailyArtistStreams > 0 ? songsData.dailyArtistStreams : summedDaily;
 
       if (totalStreams > 0) {
-        artistStats.push({
+        artistStatsMap.set(sid, {
           name: artist.name,
-          spotifyId: artist.spotify_id!,
+          spotifyId: sid,
           artworkUrl: artist.image_url,
           totalStreams,
           dailyStreams,
@@ -460,11 +603,342 @@ export async function syncSpotifyFullCatalog(options?: {
         }
       }
 
+      // Deduplicate strictly by spotifyAlbumId (keep Standard & Deluxe editions separate!)
       for (const alb of albumsData) {
         const existing = albumMap.get(alb.albumId);
         if (!existing || alb.totalStreams > existing.totalStreams) {
           albumMap.set(alb.albumId, alb);
         }
+      }
+    }
+  }
+
+  // 2b. Hybrid RapidAPI `spotify23` fallback for TZ artists missing from Kworb (Mbosso, Zuchu, Nandy, etc.)
+  const maxRapidRequests =
+    typeof options?.maxRapidRequests === "number" ? options.maxRapidRequests : 25;
+  const forceRapidRefresh = Boolean(options?.forceRapidRefresh);
+  const nowMs = Date.now();
+  let rapidRequestsUsed = 0;
+  let rapidFallbackArtists = 0;
+  let rapidFallbackAlbums = 0;
+
+  const getCacheRow = db.prepare(
+    "SELECT * FROM spotify_catalog_cache WHERE entity_type = ? AND entity_id = ?"
+  );
+  const upsertCacheRow = db.prepare(`
+    INSERT INTO spotify_catalog_cache (
+      entity_type, entity_id, artist_spotify_id, title, artist_name,
+      artwork_url, album_type, total_tracks, total_streams, previous_streams,
+      daily_streams, source, fetched_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'spotify23', ?)
+    ON CONFLICT(entity_type, entity_id) DO UPDATE SET
+      artist_spotify_id = COALESCE(excluded.artist_spotify_id, spotify_catalog_cache.artist_spotify_id),
+      title = excluded.title,
+      artist_name = excluded.artist_name,
+      artwork_url = COALESCE(excluded.artwork_url, spotify_catalog_cache.artwork_url),
+      album_type = COALESCE(excluded.album_type, spotify_catalog_cache.album_type),
+      total_tracks = COALESCE(excluded.total_tracks, spotify_catalog_cache.total_tracks),
+      previous_streams = CASE
+        WHEN spotify_catalog_cache.total_streams > 0 THEN spotify_catalog_cache.total_streams
+        ELSE spotify_catalog_cache.previous_streams
+      END,
+      total_streams = excluded.total_streams,
+      daily_streams = excluded.daily_streams,
+      fetched_at = excluded.fetched_at
+  `);
+
+  const computeDailyDelta = (
+    entityType: "track" | "album" | "artist",
+    entityId: string,
+    newTotal: number
+  ): { prevStreams: number | null; dailyStreams: number } => {
+    const existing = getCacheRow.get(entityType, entityId) as
+      | { total_streams: number; daily_streams: number; fetched_at: string }
+      | undefined;
+    if (!existing || existing.total_streams <= 0) {
+      return { prevStreams: null, dailyStreams: 0 };
+    }
+    const elapsedDays = (nowMs - Date.parse(existing.fetched_at)) / (24 * 60 * 60 * 1000);
+    if (elapsedDays >= 0.5 && newTotal >= existing.total_streams) {
+      const daily = Math.round((newTotal - existing.total_streams) / elapsedDays);
+      return { prevStreams: existing.total_streams, dailyStreams: daily };
+    }
+    return { prevStreams: existing.total_streams, dailyStreams: existing.daily_streams || 0 };
+  };
+
+  const isCacheFresh = (fetchedAt: string | undefined): boolean => {
+    if (!fetchedAt || forceRapidRefresh) return false;
+    const ts = Date.parse(fetchedAt);
+    return Number.isFinite(ts) && nowMs - ts < CACHE_TTL_MS;
+  };
+
+  const priorityIndex = new Map<string, number>();
+  RAPID_FALLBACK_PRIORITY.forEach((n, idx) => priorityIndex.set(n.toLowerCase(), idx));
+
+  const kworbMissingArtists = artistsWithId
+    .filter((a) => !kworbHitArtistIds.has(a.spotify_id!))
+    .sort((a, b) => {
+      const ra = listenerRankBySpotifyId.get(a.spotify_id!) ?? 9999;
+      const rb = listenerRankBySpotifyId.get(b.spotify_id!) ?? 9999;
+      if (ra !== rb) return ra - rb;
+      const pa = priorityIndex.get(a.name.trim().toLowerCase()) ?? 9999;
+      const pb = priorityIndex.get(b.name.trim().toLowerCase()) ?? 9999;
+      if (pa !== pb) return pa - pb;
+      return a.name.localeCompare(b.name);
+    });
+
+  if (hasRapidApiKey() && maxRapidRequests > 0 && kworbMissingArtists.length > 0) {
+    let consecutiveFailures = 0;
+
+    for (const artist of kworbMissingArtists) {
+      if (rapidRequestsUsed >= maxRapidRequests || consecutiveFailures >= 3) break;
+      const sid = artist.spotify_id!;
+      let overviewAlbums: Array<{
+        albumId: string;
+        title: string;
+        albumType: string;
+        totalTracks: number | null;
+        artworkUrl: string | null;
+        primaryArtistId: string;
+        primaryArtistName: string;
+      }> = [];
+
+      const cachedArtist = getCacheRow.get("artist", sid) as
+        | { fetched_at?: string; total_streams?: number }
+        | undefined;
+
+      if (!isCacheFresh(cachedArtist?.fetched_at)) {
+        rapidRequestsUsed += 1;
+        const overview = await fetchSpotifyRapidArtistOverview(sid, artist.name);
+        if (!overview) {
+          consecutiveFailures += 1;
+          continue;
+        }
+        consecutiveFailures = 0;
+        rapidFallbackArtists += 1;
+
+        if (overview.avatarUrl && !artist.image_url) {
+          artist.image_url = overview.avatarUrl;
+          updateArtistSpotify.run(sid, overview.avatarUrl, artist.id);
+        }
+
+        for (const t of overview.topTracks) {
+          if (t.playcount <= 0) continue;
+          const artistCredit =
+            t.artists.length > 1
+              ? `${t.artists[0]} feat. ${t.artists.slice(1).join(", ")}`
+              : t.artists[0] || artist.name;
+          const { prevStreams, dailyStreams } = computeDailyDelta("track", t.spotifyTrackId, t.playcount);
+          upsertCacheRow.run(
+            "track",
+            t.spotifyTrackId,
+            sid,
+            t.title,
+            artistCredit,
+            t.artworkUrl,
+            null,
+            null,
+            t.playcount,
+            prevStreams,
+            dailyStreams,
+            now
+          );
+        }
+
+        overviewAlbums = overview.albums.map((alb) => ({
+          albumId: alb.albumId,
+          title: alb.name,
+          albumType: alb.albumType || "album",
+          totalTracks: alb.totalTracks ?? null,
+          artworkUrl: alb.artworkUrl,
+          primaryArtistId: sid,
+          primaryArtistName: artist.name,
+        }));
+      }
+
+      // Discover eligible albums/EPs (totalTracks >= 3) via free Spotify Web API first, else overview
+      let eligibleAlbums = token
+        ? await fetchSpotifyArtistAlbumsWebApi(sid, token)
+        : [];
+      if (eligibleAlbums.length === 0 && overviewAlbums.length > 0) {
+        eligibleAlbums = overviewAlbums
+          .filter((a) => a.totalTracks == null || a.totalTracks >= 3)
+          .map((a) => ({
+            ...a,
+            totalTracks: a.totalTracks ?? 3,
+          }));
+      }
+
+      let fetchedAlbumForArtist = false;
+      for (const alb of eligibleAlbums.slice(0, 8)) {
+        if (rapidRequestsUsed >= maxRapidRequests || consecutiveFailures >= 3) break;
+        const cachedAlb = getCacheRow.get("album", alb.albumId) as
+          | { fetched_at?: string }
+          | undefined;
+        if (isCacheFresh(cachedAlb?.fetched_at)) continue;
+
+        rapidRequestsUsed += 1;
+        const albTracks = await fetchSpotifyRapidAlbumTracks(alb.albumId);
+        if (!albTracks) {
+          consecutiveFailures += 1;
+          continue;
+        }
+        consecutiveFailures = 0;
+
+        if (albTracks.totalStreams > 0) {
+          fetchedAlbumForArtist = true;
+          rapidFallbackAlbums += 1;
+
+          for (const tr of albTracks.tracks) {
+            if (tr.playcount <= 0) continue;
+            const artistCredit =
+              tr.artists.length > 1
+                ? `${tr.artists[0]} feat. ${tr.artists.slice(1).join(", ")}`
+                : tr.artists[0] || artist.name;
+            const { prevStreams, dailyStreams } = computeDailyDelta("track", tr.trackId, tr.playcount);
+            upsertCacheRow.run(
+              "track",
+              tr.trackId,
+              sid,
+              tr.title,
+              artistCredit,
+              alb.artworkUrl,
+              null,
+              null,
+              tr.playcount,
+              prevStreams,
+              dailyStreams,
+              now
+            );
+          }
+
+          const { prevStreams, dailyStreams } = computeDailyDelta(
+            "album",
+            alb.albumId,
+            albTracks.totalStreams
+          );
+          upsertCacheRow.run(
+            "album",
+            alb.albumId,
+            sid,
+            alb.title,
+            alb.primaryArtistName || artist.name,
+            alb.artworkUrl,
+            alb.albumType,
+            Math.max(alb.totalTracks, albTracks.trackCount),
+            albTracks.totalStreams,
+            prevStreams,
+            dailyStreams,
+            now
+          );
+        }
+      }
+
+      // Recompute cached artist totals from deduplicated cached tracks
+      if (!isCacheFresh(cachedArtist?.fetched_at) || fetchedAlbumForArtist) {
+        const sumRow = db
+          .prepare(
+            `SELECT SUM(total_streams) as total_s, SUM(daily_streams) as daily_s
+             FROM spotify_catalog_cache
+             WHERE entity_type = 'track' AND artist_spotify_id = ? AND total_streams > 0`
+          )
+          .get(sid) as { total_s: number | null; daily_s: number | null } | undefined;
+        const totalForArtist = Number(sumRow?.total_s ?? 0);
+        const dailyForArtist = Number(sumRow?.daily_s ?? 0);
+        if (totalForArtist > 0) {
+          const prevArt = computeDailyDelta("artist", sid, totalForArtist);
+          upsertCacheRow.run(
+            "artist",
+            sid,
+            sid,
+            artist.name,
+            artist.name,
+            artist.image_url,
+            null,
+            null,
+            totalForArtist,
+            prevArt.prevStreams,
+            dailyForArtist > 0 ? dailyForArtist : prevArt.dailyStreams,
+            now
+          );
+        }
+      }
+    }
+  }
+
+  // 2c. Merge cached `spotify23` tracks, albums, and artists into the Kworb maps
+  const cachedRows = db
+    .prepare("SELECT * FROM spotify_catalog_cache WHERE total_streams > 0")
+    .all() as Array<{
+    entity_type: string;
+    entity_id: string;
+    artist_spotify_id: string | null;
+    title: string;
+    artist_name: string;
+    artwork_url: string | null;
+    album_type: string | null;
+    total_tracks: number | null;
+    total_streams: number;
+    daily_streams: number;
+  }>;
+
+  const cachedAlbumMeta = new Map<
+    string,
+    {
+      title: string;
+      primaryArtistName: string;
+      primaryArtistId: string;
+      artworkUrl: string | null;
+      albumType: string;
+      totalTracks: number;
+    }
+  >();
+
+  for (const row of cachedRows) {
+    if (row.entity_type === "track") {
+      const existing = trackMap.get(row.entity_id);
+      if (!existing || row.total_streams > existing.totalStreams) {
+        trackMap.set(row.entity_id, {
+          trackId: row.entity_id,
+          title: row.title,
+          totalStreams: row.total_streams,
+          dailyStreams: row.daily_streams || 0,
+          isFeatured: false,
+          sourceArtistName: row.artist_name,
+        });
+      }
+    } else if (row.entity_type === "album") {
+      const trackCount = row.total_tracks ?? 0;
+      if (trackCount < 3) continue;
+      const existing = albumMap.get(row.entity_id);
+      if (!existing || row.total_streams > existing.totalStreams) {
+        albumMap.set(row.entity_id, {
+          albumId: row.entity_id,
+          title: row.title,
+          totalStreams: row.total_streams,
+          dailyStreams: row.daily_streams || 0,
+          sourceArtistName: row.artist_name,
+        });
+      }
+      cachedAlbumMeta.set(row.entity_id, {
+        title: row.title,
+        primaryArtistName: row.artist_name,
+        primaryArtistId: row.artist_spotify_id ?? "",
+        artworkUrl: row.artwork_url,
+        albumType: row.album_type ?? "album",
+        totalTracks: trackCount,
+      });
+    } else if (row.entity_type === "artist") {
+      const sid = row.artist_spotify_id || row.entity_id;
+      const existing = artistStatsMap.get(sid);
+      if (!existing || row.total_streams > existing.totalStreams) {
+        artistStatsMap.set(sid, {
+          name: row.title,
+          spotifyId: sid,
+          artworkUrl: row.artwork_url,
+          totalStreams: row.total_streams,
+          dailyStreams: row.daily_streams || 0,
+        });
       }
     }
   }
@@ -489,14 +963,15 @@ export async function syncSpotifyFullCatalog(options?: {
     ? await fetchSpotifyTrackMetadataBatch(uniqueTrackIds, token)
     : new Map();
 
-  // 4. Rank candidate albums & verify primary owner is Tanzanian via free Spotify Web API
+  // 4. Rank candidate albums & verify primary owner is Tanzanian + totalTracks >= 3
+  //    (Distinct Standard & Deluxe albumIds remain separate entries by design)
   const candidateAlbums = Array.from(albumMap.values())
     .sort((a, b) => b.totalStreams - a.totalStreams)
-    .slice(0, 120);
+    .slice(0, 150);
   const candidateDailyAlbums = Array.from(albumMap.values())
     .filter((a) => a.dailyStreams > 0)
     .sort((a, b) => b.dailyStreams - a.dailyStreams)
-    .slice(0, 120);
+    .slice(0, 150);
   const uniqueAlbumIds = Array.from(
     new Set([
       ...candidateAlbums.map((a) => a.albumId),
@@ -505,12 +980,31 @@ export async function syncSpotifyFullCatalog(options?: {
   );
   const albumMetaMap = token
     ? await fetchSpotifyAlbumMetadataBatch(uniqueAlbumIds, token)
-    : new Map();
+    : new Map<
+        string,
+        {
+          title: string;
+          primaryArtistName: string;
+          primaryArtistId: string;
+          artworkUrl: string | null;
+          albumType: string;
+          totalTracks: number;
+        }
+      >();
+
+  // Fill in verified cached metadata if Spotify Web API token is unavailable or missed an album
+  for (const [albId, meta] of cachedAlbumMeta.entries()) {
+    if (!albumMetaMap.has(albId)) {
+      albumMetaMap.set(albId, meta);
+    }
+  }
 
   const isTanzanianAlbumOwner = (albumId: string): boolean => {
     const meta = albumMetaMap.get(albumId);
     if (!meta) return false;
-    if (meta.albumType === "single") return false;
+    // Reject 1-2 track singles / mislabeled compilations (e.g. Single Again, Mahaba, Sumu)
+    // while allowing 3+ track EPs even if Spotify labels them "single".
+    if (meta.totalTracks < 3) return false;
     return (
       tzSpotifyIdSet.has(meta.primaryArtistId) ||
       tzNameSet.has(meta.primaryArtistName.trim().toLowerCase())
@@ -525,7 +1019,7 @@ export async function syncSpotifyFullCatalog(options?: {
     .filter((a) => isTanzanianAlbumOwner(a.albumId))
     .slice(0, 50);
 
-  const rankedAllTimeArtists = artistStats
+  const rankedAllTimeArtists = Array.from(artistStatsMap.values())
     .sort((a, b) => b.totalStreams - a.totalStreams)
     .slice(0, 25);
 
@@ -710,6 +1204,9 @@ export async function syncSpotifyFullCatalog(options?: {
     allTimeArtists: rankedAllTimeArtists.length,
     dailySongs: Math.min(topDailyTracks.length, 50),
     dailyAlbums: verifiedDailyAlbums.length,
+    rapidFallbackArtists,
+    rapidFallbackAlbums,
+    rapidRequestsUsed,
   };
 }
 
