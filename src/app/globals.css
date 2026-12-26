@@ -6499,3 +6499,66 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =========================================================
+   STICKY CHART TABLE HEADER (ALL CHARTS, DESKTOP & MOBILE)
+   Rank | Entry | Prev / Last Wk | DoC / WoC | Peak
+========================================================= */
+.oc-chart-items.tt-chart-table,
+.tt-single-chart-page .tt-chart-table {
+  overflow: visible !important;
+}
+
+.tt-table-head,
+.tt-single-chart-page .tt-table-head,
+.bc-sticky-chart-head {
+  position: sticky !important;
+  top: 84px;
+  z-index: 35;
+  background: rgba(13, 13, 13, 0.96) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+  transition: top 0.25s ease;
+}
+
+html.nav-hidden .tt-table-head,
+html.nav-hidden .tt-single-chart-page .tt-table-head,
+html.nav-hidden .bc-sticky-chart-head {
+  top: 0 !important;
+}
+
+.tt-chart-table .oc-chart-item:last-child,
+.tt-single-chart-page .tt-chart-table .oc-chart-item:last-child {
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+}
+
+@media (max-width: 768px) {
+  .tt-single-chart-page .tt-table-head {
+    background: rgba(18, 18, 18, 0.97) !important;
+    border-top-left-radius: 15px;
+    border-top-right-radius: 15px;
+  }
+
+  .tt-single-chart-page .tt-chart-table .oc-chart-item:last-child {
+    border-bottom-left-radius: 15px;
+    border-bottom-right-radius: 15px;
+  }
+}
+
+@media (max-width: 640px) {
+  .tt-table-head,
+  .tt-single-chart-page .tt-table-head,
+  .bc-sticky-chart-head {
+    top: 66px;
+  }
+
+  html.nav-hidden .tt-table-head,
+  html.nav-hidden .tt-single-chart-page .tt-table-head,
+  html.nav-hidden .bc-sticky-chart-head {
+    top: 0 !important;
+  }
+}
+

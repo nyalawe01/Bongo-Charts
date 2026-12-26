@@ -206,22 +206,24 @@ export default async function InstagramCreatorChartPage({
             style={{
               border: "1px solid rgba(255,255,255,0.12)",
               borderRadius: 14,
-              overflow: "hidden",
               background: "#000000",
             }}
           >
             <div
+              className="bc-sticky-chart-head"
               style={{
                 display: "grid",
                 gridTemplateColumns: "64px 1fr 140px 72px 44px",
                 gap: 12,
                 padding: "12px 18px",
                 borderBottom: "1px solid rgba(255,255,255,0.12)",
+                borderTopLeftRadius: 13,
+                borderTopRightRadius: 13,
                 fontSize: 11,
                 fontWeight: 700,
                 letterSpacing: "0.08em",
                 textTransform: "uppercase",
-                color: "rgba(255,255,255,0.5)",
+                color: "rgba(255,255,255,0.7)",
               }}
             >
               <span>Rank</span>
