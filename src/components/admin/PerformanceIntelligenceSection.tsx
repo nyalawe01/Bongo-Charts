@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { AdminDataTable } from "./AdminDataTable";
+import { PeriodCalendarPicker } from "./PeriodCalendarPicker";
 import type { PerformanceRow } from "@/lib/intelligence";
 
 function fmt(n: number | null | undefined): string {
@@ -30,8 +31,10 @@ export function PerformanceIntelligenceSection({
 
   // DSP Analytics state
   const [activeDsp, setActiveDsp] = useState("spotify");
+  const [dspDate, setDspDate] = useState("");
   const [dspData, setDspData] = useState<{
     integration: { name: string; status: string; updateFrequency: string; availableMetrics: string[]; unavailableNote: string; lastSyncAt: string | null } | null;
+    availableDates?: { songs: string[]; artists: string[]; albums: string[]; lifetime: string[] };
     songs: PerformanceRow[];
     artists: PerformanceRow[];
     albums: PerformanceRow[];
@@ -44,8 +47,10 @@ export function PerformanceIntelligenceSection({
 
   // Flagship Analytics state
   const [flagshipCat, setFlagshipCat] = useState<"songs" | "artists" | "albums">("songs");
+  const [flagshipWeek, setFlagshipWeek] = useState("");
   const [flagshipData, setFlagshipData] = useState<{
     trackingWeek: string | null;
+    availableWeeks?: string[];
     entries: Array<{ id: number; rank: number; previousRank: number | null; peakRank: number; weeksOnChart: number; movementType: string; movementDelta: number | null; title: string; artist: string; dspCount: number; totalPoints: number; breakdown: Record<string, unknown> }>;
     climbers: Array<{ rank: number; title: string; artist: string; movementDelta: number | null; previousRank: number | null }>;
     fallers: Array<{ rank: number; title: string; artist: string; movementDelta: number | null; previousRank: number | null }>;
@@ -83,20 +88,24 @@ export function PerformanceIntelligenceSection({
   useEffect(() => {
     if (mode !== "dsp-analytics") return;
     setLoading(true);
-    fetch(`/api/admin/intelligence?section=dsp&dsp=${activeDsp}`)
+    const params = new URLSearchParams({ section: "dsp", dsp: activeDsp });
+    if (dspDate) params.set("date", dspDate);
+    fetch(`/api/admin/intelligence?${params.toString()}`)
       .then((r) => r.json())
       .then((j) => setDspData(j.data || null))
       .finally(() => setLoading(false));
-  }, [mode, activeDsp]);
+  }, [mode, activeDsp, dspDate]);
 
   useEffect(() => {
     if (mode !== "flagship-analytics") return;
     setLoading(true);
-    fetch(`/api/admin/intelligence?section=flagship&category=${flagshipCat}`)
+    const params = new URLSearchParams({ section: "flagship", category: flagshipCat });
+    if (flagshipWeek) params.set("date", flagshipWeek);
+    fetch(`/api/admin/intelligence?${params.toString()}`)
       .then((r) => r.json())
       .then((j) => setFlagshipData(j.data || null))
       .finally(() => setLoading(false));
-  }, [mode, flagshipCat]);
+  }, [mode, flagshipCat, flagshipWeek]);
 
   useEffect(() => {
     if (mode !== "chart-records") return;
@@ -188,7 +197,15 @@ export function PerformanceIntelligenceSection({
         </div>
         <div className="adm-tabs">
           {(["songs", "artists", "albums"] as const).map((c) => (
-            <button key={c} type="button" className={`adm-tab ${flagshipCat === c ? "active" : ""}`} onClick={() => setFlagshipCat(c)}>
+            <button
+              key={c}
+              type="button"
+              className={`adm-tab ${flagshipCat === c ? "active" : ""}`}
+              onClick={() => {
+                setFlagshipCat(c);
+                setFlagshipWeek("");
+              }}
+            >
               Flagship {c.charAt(0).toUpperCase() + c.slice(1)}
             </button>
           ))}
@@ -220,7 +237,15 @@ export function PerformanceIntelligenceSection({
           rows={flagshipData?.entries || []}
           searchPlaceholder="Search flagship entries..."
           searchFn={(r, q) => r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)}
-          exportFilename={`bongo-flagship-${flagshipCat}.csv`}
+          exportFilename={`bongo-flagship-${flagshipCat}-${flagshipData?.trackingWeek || "latest"}.csv`}
+          toolbarExtra={
+            <PeriodCalendarPicker
+              period="weekly"
+              availableDates={flagshipData?.availableWeeks || []}
+              value={flagshipWeek}
+              onChange={setFlagshipWeek}
+            />
+          }
           drawerTitle={(r) => `#${r.rank} ${r.title}`}
           renderDrawer={(r) => (
             <div style={{ display: "flex", flexDirection: "column", gap: "14px", fontSize: "13px" }}>
@@ -277,7 +302,15 @@ export function PerformanceIntelligenceSection({
             { id: "audiomack", label: "Audiomack Intelligence" },
             { id: "shazam", label: "Shazam Discovery" },
           ].map((p) => (
-            <button key={p.id} type="button" className={`adm-tab ${activeDsp === p.id ? "active" : ""}`} onClick={() => setActiveDsp(p.id)}>
+            <button
+              key={p.id}
+              type="button"
+              className={`adm-tab ${activeDsp === p.id ? "active" : ""}`}
+              onClick={() => {
+                setActiveDsp(p.id);
+                setDspDate("");
+              }}
+            >
               {p.label}
             </button>
           ))}
@@ -343,7 +376,15 @@ export function PerformanceIntelligenceSection({
 
         <div className="adm-tabs">
           {(["songs", "artists", "albums", "lifetime"] as const).map((t) => (
-            <button key={t} type="button" className={`adm-tab ${dspTab === t ? "active" : ""}`} onClick={() => setDspTab(t)}>
+            <button
+              key={t}
+              type="button"
+              className={`adm-tab ${dspTab === t ? "active" : ""}`}
+              onClick={() => {
+                setDspTab(t);
+                setDspDate("");
+              }}
+            >
               {t === "lifetime" ? "All-Time Songs" : `Weekly ${t.charAt(0).toUpperCase() + t.slice(1)}`}
             </button>
           ))}
@@ -354,13 +395,20 @@ export function PerformanceIntelligenceSection({
           rows={activeRows}
           searchPlaceholder="Filter platform entries..."
           searchFn={(r, q) => r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)}
-          exportFilename={`bongo-${activeDsp}-${dspTab}.csv`}
+          exportFilename={`bongo-${activeDsp}-${dspTab}-${dspDate || "latest"}.csv`}
+          toolbarExtra={
+            <PeriodCalendarPicker
+              period={dspTab === "lifetime" ? "lifetime" : "weekly"}
+              availableDates={dspData?.availableDates?.[dspTab] || []}
+              value={dspDate}
+              onChange={setDspDate}
+            />
+          }
           columns={[
             { key: "rank", label: "Rank", render: (r) => <strong className="adm-mono">#{r.rank}</strong>, sortValue: (r) => r.rank, csvValue: (r) => r.rank },
             { key: "title", label: "Title", render: (r) => <div><div style={{ fontWeight: 500 }}>{r.title}</div><div style={{ fontSize: "11.5px", color: "#6B7280" }}>{r.artist}</div></div>, csvValue: (r) => `${r.title} — ${r.artist}` },
             { key: "metric", label: "Platform Metric", align: "right", sortValue: (r) => r.metricValue, render: (r) => <span className="adm-mono" style={{ fontWeight: 600 }}>{r.metricValue !== null ? `${fmt(r.metricValue)} ${r.metricUnit}` : "Rank only"}</span>, csvValue: (r) => (r.metricValue !== null ? `${r.metricValue} ${r.metricUnit}` : "unavailable") },
             { key: "status", label: "Status", render: (r) => <span className={`adm-badge ${r.verificationStatus === "verified" ? "adm-badge-success" : "adm-badge-warn"}`}>{r.verificationStatus}</span> },
-            { key: "date", label: "Period", render: (r) => <span style={{ color: "#6B7280" }}>{r.snapshotDate}</span> },
           ]}
         />
       </div>
@@ -368,9 +416,6 @@ export function PerformanceIntelligenceSection({
   }
 
   // Default: Performance Intelligence
-  const dateFilterLabel =
-    period === "weekly" ? "Week" : period === "monthly" ? "Month" : "Date";
-
   return (
     <div>
       <div className="adm-page-head">
@@ -449,33 +494,16 @@ export function PerformanceIntelligenceSection({
               <option value="audiomack">Audiomack</option>
               <option value="shazam">Shazam</option>
             </select>
-            <select
-              className="adm-select"
-              aria-label={`Snapshot ${dateFilterLabel.toLowerCase()}`}
-              value={selectedDate || (period === "lifetime" && dsp === "all" ? "latest" : availableDates[0] || "")}
-              onChange={(e) => {
-                const val = e.target.value;
-                setSelectedDate(val === "latest" ? "" : val);
+            <PeriodCalendarPicker
+              period={period}
+              availableDates={availableDates}
+              value={selectedDate}
+              onChange={(next) => {
+                setSelectedDate(next);
                 setShowFlagged(false);
               }}
-              disabled={availableDates.length === 0}
-            >
-              {availableDates.length === 0 ? (
-                <option value="">No snapshots</option>
-              ) : (
-                <>
-                  {period === "lifetime" && dsp === "all" ? (
-                    <option value="latest">Snapshot: Latest available</option>
-                  ) : null}
-                  {availableDates.map((d, idx) => (
-                    <option key={d} value={d}>
-                      {dateFilterLabel}: {d}
-                      {idx === 0 && !(period === "lifetime" && dsp === "all") ? " (Latest)" : ""}
-                    </option>
-                  ))}
-                </>
-              )}
-            </select>
+              allowLatestOption={period === "lifetime" && dsp === "all"}
+            />
           </>
         }
         drawerTitle={(r) => r.title}

@@ -456,3 +456,246 @@
   background: var(--adm-accent);
   border-radius: 4px;
 }
+
+/* Period Calendar Picker */
+.adm-cal-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.adm-cal-trigger {
+  height: 32px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 6px;
+  border: 1px solid var(--adm-border-strong);
+  background: var(--adm-surface);
+  color: var(--adm-ink);
+  font-family: var(--adm-font);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.adm-cal-trigger:hover:not(:disabled) {
+  background: #f9fafb;
+  border-color: #9ca3af;
+}
+
+.adm-cal-trigger.is-open {
+  border-color: var(--adm-accent);
+}
+
+.adm-cal-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.adm-cal-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 90;
+  width: 268px;
+  padding: 12px;
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
+}
+
+.adm-cal-popover.align-right {
+  left: auto;
+  right: 0;
+}
+
+.adm-cal-quick-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 9px;
+  margin-bottom: 8px;
+  border: none;
+  border-radius: 6px;
+  background: #f9fafb;
+  color: var(--adm-ink-secondary);
+  font-family: var(--adm-font);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.adm-cal-quick-item:hover {
+  background: #f3f4f6;
+}
+
+.adm-cal-quick-item.active {
+  background: var(--adm-accent-soft);
+  color: var(--adm-accent);
+}
+
+.adm-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.adm-cal-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--adm-ink);
+}
+
+.adm-cal-nav {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--adm-ink-secondary);
+  cursor: pointer;
+}
+
+.adm-cal-nav:hover {
+  background: #f3f4f6;
+}
+
+.adm-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--adm-ink-muted);
+  margin-bottom: 4px;
+}
+
+.adm-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.adm-cal-empty {
+  height: 28px;
+}
+
+.adm-cal-day {
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #d1d5db;
+  font-family: var(--adm-font);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.adm-cal-day.available {
+  color: var(--adm-ink);
+  font-weight: 600;
+  background: #f3f4f6;
+  cursor: pointer;
+}
+
+.adm-cal-day.available:hover {
+  background: #e5e7eb;
+}
+
+.adm-cal-day.active {
+  background: var(--adm-accent);
+  color: #ffffff;
+}
+
+.adm-cal-day.active:hover {
+  background: var(--adm-accent-hover);
+}
+
+.adm-cal-months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.adm-cal-month-btn {
+  padding: 7px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #d1d5db;
+  font-family: var(--adm-font);
+  font-size: 12px;
+  cursor: default;
+}
+
+.adm-cal-month-btn.available {
+  color: var(--adm-ink);
+  font-weight: 600;
+  background: #f3f4f6;
+  cursor: pointer;
+}
+
+.adm-cal-month-btn.available:hover {
+  background: #e5e7eb;
+}
+
+.adm-cal-month-btn.active {
+  background: var(--adm-accent);
+  color: #ffffff;
+}
+
+.adm-cal-footer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--adm-border);
+}
+
+.adm-cal-footer-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--adm-ink-muted);
+  margin-bottom: 6px;
+}
+
+.adm-cal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 92px;
+  overflow-y: auto;
+}
+
+.adm-cal-chip {
+  padding: 3px 7px;
+  border: none;
+  border-radius: 5px;
+  background: #f3f4f6;
+  color: var(--adm-ink-secondary);
+  font-family: var(--adm-font);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.adm-cal-chip:hover {
+  background: #e5e7eb;
+}
+
+.adm-cal-chip.active {
+  background: var(--adm-accent-soft);
+  color: var(--adm-accent);
+  font-weight: 600;
+}
+

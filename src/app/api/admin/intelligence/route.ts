@@ -60,7 +60,8 @@ export async function GET(request: NextRequest) {
 
   if (section === "dsp") {
     const dsp = searchParams.get("dsp") || "spotify";
-    return NextResponse.json({ ok: true, data: getDspIntelligence(dsp) });
+    const date = (searchParams.get("date") || "").trim() || undefined;
+    return NextResponse.json({ ok: true, data: getDspIntelligence(dsp, date) });
   }
 
   if (section === "compare") {
@@ -71,7 +72,8 @@ export async function GET(request: NextRequest) {
   if (section === "flagship") {
     const rawCat = searchParams.get("category") || "songs";
     const category = rawCat === "artists" || rawCat === "albums" ? rawCat : "songs";
-    return NextResponse.json({ ok: true, data: getFlagshipAnalytics(category) });
+    const date = (searchParams.get("date") || "").trim() || undefined;
+    return NextResponse.json({ ok: true, data: getFlagshipAnalytics(category, date) });
   }
 
   if (section === "records") {

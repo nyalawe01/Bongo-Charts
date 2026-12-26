@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { AdminDataTable } from "./AdminDataTable";
+import { PeriodCalendarPicker } from "./PeriodCalendarPicker";
 
 interface ChartEntryRow {
   id: number;
@@ -23,20 +24,26 @@ export function ChartsAdminSection({
 }) {
   const [slug, setSlug] = useState("all_dsp_songs");
   const [periodType, setPeriodType] = useState<"weekly" | "daily" | "monthly">("weekly");
+  const [selectedPeriod, setSelectedPeriod] = useState("");
+  const [historyPeriodFilter, setHistoryPeriodFilter] = useState("");
   const [entries, setEntries] = useState<ChartEntryRow[]>([]);
   const [editions, setEditions] = useState<Array<{ period_key: string; reporting_start: string; reporting_end: string; publication_date: string; edition_status: string }>>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/charts?chart=${slug}&periodType=${periodType}`)
+    const params = new URLSearchParams({ chart: slug, periodType });
+    if (selectedPeriod) params.set("week", selectedPeriod);
+    fetch(`/api/charts?${params.toString()}`)
       .then((r) => r.json())
       .then((j) => {
         setEntries(j.entries || []);
         setEditions(j.availableEditions || []);
       })
       .finally(() => setLoading(false));
-  }, [slug, periodType]);
+  }, [slug, periodType, selectedPeriod]);
+
+  const editionKeys = editions.map((e) => e.period_key);
 
   if (mode === "chart-management") {
     const charts = [
@@ -79,6 +86,9 @@ export function ChartsAdminSection({
   }
 
   if (mode === "chart-history") {
+    const visibleEditions = historyPeriodFilter
+      ? editions.filter((e) => e.period_key === historyPeriodFilter)
+      : editions;
     return (
       <div>
         <div className="adm-page-head">
@@ -89,11 +99,53 @@ export function ChartsAdminSection({
         </div>
         <AdminDataTable
           loading={loading}
-          rows={editions.map((e) => ({ ...e, id: e.period_key }))}
+          rows={visibleEditions.map((e) => ({ ...e, id: e.period_key }))}
           searchPlaceholder="Search editions..."
           searchFn={(r, q) => r.period_key.toLowerCase().includes(q)}
+          toolbarExtra={
+            <>
+              <select
+                className="adm-select"
+                value={slug}
+                onChange={(e) => {
+                  setSlug(e.target.value);
+                  setSelectedPeriod("");
+                  setHistoryPeriodFilter("");
+                }}
+              >
+                <option value="all_dsp_songs">Flagship Top 50 Songs</option>
+                <option value="all_dsp_albums">Flagship Top 50 Albums</option>
+                <option value="all_dsp_artists">Flagship Top 25 Artists</option>
+                <option value="apple_music_songs">Apple Music Songs</option>
+                <option value="spotify_songs">Spotify Songs</option>
+                <option value="audiomack_songs">Audiomack Songs</option>
+                <option value="youtube_songs">YouTube Songs</option>
+                <option value="shazam_songs">Shazam Discovery Songs</option>
+              </select>
+              <select
+                className="adm-select"
+                value={periodType}
+                onChange={(e) => {
+                  setPeriodType(e.target.value as "weekly" | "daily" | "monthly");
+                  setSelectedPeriod("");
+                  setHistoryPeriodFilter("");
+                }}
+              >
+                <option value="weekly">Weekly</option>
+                <option value="daily">Daily</option>
+                <option value="monthly">Monthly</option>
+              </select>
+              <PeriodCalendarPicker
+                period={periodType}
+                availableDates={editionKeys}
+                value={historyPeriodFilter}
+                onChange={setHistoryPeriodFilter}
+                allowLatestOption
+                latestLabel="All editions"
+              />
+            </>
+          }
           columns={[
-            { key: "period", label: "Period Key", render: (r) => <strong className="adm-mono">{r.period_key}</strong> },
             { key: "range", label: "Reporting Window", render: (r) => `${r.reporting_start} → ${r.reporting_end}` },
             { key: "pub", label: "Published", render: (r) => r.publication_date },
             { key: "status", label: "Status", render: (r) => <span className={`adm-badge ${r.edition_status === "finalized" ? "adm-badge-success" : "adm-badge-warn"}`}>{r.edition_status}</span> },
@@ -116,10 +168,17 @@ export function ChartsAdminSection({
         rows={entries}
         searchPlaceholder="Search entries..."
         searchFn={(r, q) => r.display_title.toLowerCase().includes(q) || r.display_artist.toLowerCase().includes(q)}
-        exportFilename={`bongo-chart-entries-${slug}.csv`}
+        exportFilename={`bongo-chart-entries-${slug}-${selectedPeriod || "latest"}.csv`}
         toolbarExtra={
           <>
-            <select className="adm-select" value={slug} onChange={(e) => setSlug(e.target.value)}>
+            <select
+              className="adm-select"
+              value={slug}
+              onChange={(e) => {
+                setSlug(e.target.value);
+                setSelectedPeriod("");
+              }}
+            >
               <option value="all_dsp_songs">Flagship Top 50 Songs</option>
               <option value="all_dsp_albums">Flagship Top 50 Albums</option>
               <option value="all_dsp_artists">Flagship Top 25 Artists</option>
@@ -132,11 +191,24 @@ export function ChartsAdminSection({
               <option value="boomplay_albums">Boomplay Albums</option>
               <option value="boomplay_artists">Boomplay Artists</option>
             </select>
-            <select className="adm-select" value={periodType} onChange={(e) => setPeriodType(e.target.value as "weekly" | "daily" | "monthly")}>
+            <select
+              className="adm-select"
+              value={periodType}
+              onChange={(e) => {
+                setPeriodType(e.target.value as "weekly" | "daily" | "monthly");
+                setSelectedPeriod("");
+              }}
+            >
               <option value="weekly">Weekly</option>
               <option value="daily">Daily</option>
               <option value="monthly">Monthly</option>
             </select>
+            <PeriodCalendarPicker
+              period={periodType}
+              availableDates={editionKeys}
+              value={selectedPeriod}
+              onChange={setSelectedPeriod}
+            />
           </>
         }
         columns={[

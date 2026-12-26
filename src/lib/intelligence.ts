@@ -574,11 +574,16 @@ export function getPerformanceRankings(opts: {
   );
 }
 
-export function getDspIntelligence(dspSlug: string) {
+export function getDspIntelligence(dspSlug: string, snapshotDate?: string) {
   const db = getDb();
   const integration = db
     .prepare("SELECT * FROM dsp_integrations WHERE dsp_slug = ?")
     .get(dspSlug) as Record<string, unknown> | undefined;
+
+  const songDates = getAvailablePerformanceDates({ period: "weekly", entityType: "song", dsp: dspSlug });
+  const artistDates = getAvailablePerformanceDates({ period: "weekly", entityType: "artist", dsp: dspSlug });
+  const albumDates = getAvailablePerformanceDates({ period: "weekly", entityType: "album", dsp: dspSlug });
+  const lifetimeDates = getAvailablePerformanceDates({ period: "lifetime", entityType: "song", dsp: dspSlug });
 
   return {
     dspSlug,
@@ -594,11 +599,17 @@ export function getDspIntelligence(dspSlug: string) {
           lastSyncAt: integration.last_sync_at ? String(integration.last_sync_at) : null,
         }
       : null,
-    songs: getPerformanceRankings({ period: "weekly", entityType: "song", dsp: dspSlug }),
-    artists: getPerformanceRankings({ period: "weekly", entityType: "artist", dsp: dspSlug }),
-    albums: getPerformanceRankings({ period: "weekly", entityType: "album", dsp: dspSlug }),
-    lifetimeSongs: getPerformanceRankings({ period: "lifetime", entityType: "song", dsp: dspSlug }),
-    lifetimeArtists: getPerformanceRankings({ period: "lifetime", entityType: "artist", dsp: dspSlug }),
+    availableDates: {
+      songs: songDates,
+      artists: artistDates,
+      albums: albumDates,
+      lifetime: lifetimeDates,
+    },
+    songs: getPerformanceRankings({ period: "weekly", entityType: "song", dsp: dspSlug, snapshotDate }),
+    artists: getPerformanceRankings({ period: "weekly", entityType: "artist", dsp: dspSlug, snapshotDate }),
+    albums: getPerformanceRankings({ period: "weekly", entityType: "album", dsp: dspSlug, snapshotDate }),
+    lifetimeSongs: getPerformanceRankings({ period: "lifetime", entityType: "song", dsp: dspSlug, snapshotDate }),
+    lifetimeArtists: getPerformanceRankings({ period: "lifetime", entityType: "artist", dsp: dspSlug, snapshotDate }),
   };
 }
 
@@ -708,17 +719,37 @@ export function compareEntityAcrossDsps(query: string) {
   return matches;
 }
 
-export function getFlagshipAnalytics(category: "songs" | "artists" | "albums") {
+export function getFlagshipAnalytics(
+  category: "songs" | "artists" | "albums",
+  requestedWeek?: string
+) {
   const db = getDb();
   const slug = `all_dsp_${category}`;
-  const latest = db
-    .prepare(
-      "SELECT tracking_week FROM chart_entries WHERE chart_slug = ? AND period_type = 'weekly' AND scope = 'tanzanian' ORDER BY tracking_week DESC LIMIT 1"
-    )
-    .get(slug) as { tracking_week: string } | undefined;
+  const availableWeeks = (
+    db
+      .prepare(
+        "SELECT DISTINCT tracking_week FROM chart_entries WHERE chart_slug = ? AND period_type = 'weekly' AND scope = 'tanzanian' AND tracking_week IS NOT NULL ORDER BY tracking_week DESC"
+      )
+      .all(slug) as Array<{ tracking_week: string }>
+  )
+    .map((r) => r.tracking_week)
+    .filter(Boolean);
 
-  if (!latest) {
-    return { trackingWeek: null, entries: [], climbers: [], fallers: [], newEntries: [], longestCharting: [] };
+  const selectedWeek =
+    requestedWeek && availableWeeks.includes(requestedWeek)
+      ? requestedWeek
+      : availableWeeks[0] || null;
+
+  if (!selectedWeek) {
+    return {
+      trackingWeek: null,
+      availableWeeks: [] as string[],
+      entries: [],
+      climbers: [],
+      fallers: [],
+      newEntries: [],
+      longestCharting: [],
+    };
   }
 
   const rows = db
@@ -730,7 +761,7 @@ export function getFlagshipAnalytics(category: "songs" | "artists" | "albums") {
        ORDER BY rank ASC
        LIMIT 100`
     )
-    .all(slug, latest.tracking_week) as Array<{
+    .all(slug, selectedWeek) as Array<{
     id: number;
     rank: number;
     last_week_rank: number | null;
@@ -763,7 +794,8 @@ export function getFlagshipAnalytics(category: "songs" | "artists" | "albums") {
   }));
 
   return {
-    trackingWeek: latest.tracking_week,
+    trackingWeek: selectedWeek,
+    availableWeeks,
     entries,
     climbers: [...entries]
       .filter((e) => e.movementType === "up" && (e.movementDelta || 0) > 0)
