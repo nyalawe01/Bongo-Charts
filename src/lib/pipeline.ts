@@ -22,7 +22,10 @@ import {
   fetchAppleTanzaniaRss,
   searchItunesTanzania,
 } from "./connectors/apple";
-import { fetchAudiomackTanzaniaWeekly100 } from "./connectors/audiomack";
+import {
+  fetchAudiomackTanzaniaTopAlbums,
+  fetchAudiomackTanzaniaWeekly100,
+} from "./connectors/audiomack";
 import {
   fetchSpotifyArtistCatalog,
   hasSpotifyCredentials,
@@ -1009,7 +1012,7 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
         db.prepare(
           `UPDATE dsp_integrations
            SET status = 'operational',
-               supported_categories_json = '["songs","artists"]',
+               supported_categories_json = '["songs","albums","artists"]',
                platform_weight = 0.75,
                include_in_aggregate = 1,
                update_frequency = 'Daily',
@@ -1026,6 +1029,84 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
       });
     } catch (amErr) {
       console.error("[pipeline] Audiomack Top Songs TZ sync warning:", amErr);
+    }
+
+    // C2. Official Audiomack Top 50 Albums: Tanzania (https://audiomack.com/top/albums, Direct $0)
+    try {
+      const amAlbums = await fetchAudiomackTanzaniaTopAlbums(50);
+      const amAlbFetchedAt = new Date().toISOString();
+      for (let i = 0; i < amAlbums.length; i++) {
+        const item = amAlbums[i];
+        const externalKey = `audiomack::albums::${item.id}`;
+        const { album, confidence, reason } = resolveAlbumCandidate(
+          db,
+          item.artist,
+          item.title,
+          { artworkUrl: item.artworkUrl }
+        );
+        upsertDspMapping(db, {
+          dsp: "audiomack",
+          entityType: "album",
+          externalKey,
+          externalId: item.id,
+          externalTitle: item.title,
+          externalArtist: item.artist,
+          externalUrl: item.urlSlug
+            ? `https://audiomack.com/album/${item.urlSlug}`
+            : "https://audiomack.com/top/albums",
+          artworkUrl: item.artworkUrl,
+          canonicalId: album.id,
+          confidence,
+          reason,
+        });
+
+        db.prepare(
+          `INSERT OR REPLACE INTO dsp_observations (
+            observed_date, tracking_week, dsp, chart_kind, external_key,
+            rank, movement, metric_value, raw_artist, raw_title,
+            artwork_url, external_url, source_url, source_updated_note, fetched_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          observedDate,
+          trackingWeek,
+          "audiomack",
+          "albums",
+          externalKey,
+          item.rank || i + 1,
+          item.movement ?? null,
+          item.plays,
+          item.artist,
+          item.title,
+          item.artworkUrl,
+          item.urlSlug
+            ? `https://audiomack.com/album/${item.urlSlug}`
+            : "https://audiomack.com/top/albums",
+          "https://audiomack.com/top/albums",
+          "Official Audiomack Top 50 Albums: Tanzania",
+          amAlbFetchedAt
+        );
+        itemsIngested++;
+      }
+
+      if (amAlbums.length > 0) {
+        db.prepare(
+          `UPDATE dsp_integrations
+           SET status = 'operational',
+               supported_categories_json = '["songs","albums","artists"]',
+               update_frequency = 'Daily',
+               last_sync_at = ?,
+               error_status = NULL
+           WHERE dsp_slug = 'audiomack'`
+        ).run(amAlbFetchedAt);
+      }
+      sources.push({
+        name: "Official Audiomack Top 50 Albums: Tanzania",
+        count: amAlbums.length,
+        note: "Fetched directly from Audiomack API (country=TZ)",
+        isStaleWarning: false,
+      });
+    } catch (amAlbErr) {
+      console.error("[pipeline] Audiomack Top Albums TZ sync warning:", amAlbErr);
     }
 
     // D. Optional YouTube Data API v3 live TZ Most Popular Music Videos
@@ -1271,6 +1352,7 @@ export interface DspScoreDetail {
     normPoints: number;
     weight: number;
     points: number;
+    upstreamMove?: string;
   };
   shazam?: {
     rank: number;
@@ -1645,6 +1727,20 @@ export function recomputeChartEdition(
           upstreamMove: obs.movement ?? undefined,
         };
       }
+    } else if (obs.dsp === "audiomack" && obs.rank && incAudiomack) {
+      const nAudiomackAlbums = Math.max(50, maxRankBySource.get("audiomack:albums") ?? 50);
+      const normPts = normalizedRankingPoints(obs.rank, nAudiomackAlbums);
+      const weighted = Number((wAudiomack * normPts).toFixed(2));
+      if (!entry.breakdown.audiomack || obs.rank < entry.breakdown.audiomack.rank) {
+        entry.breakdown.audiomack = {
+          rank: obs.rank,
+          chartSize: nAudiomackAlbums,
+          normPoints: normPts,
+          weight: wAudiomack,
+          points: weighted,
+          upstreamMove: obs.movement ?? undefined,
+        };
+      }
     }
   }
 
@@ -1999,7 +2095,12 @@ export function recomputeChartEdition(
 
       const appleScore = incApple ? score.breakdown.apple_music?.points ?? 0 : 0;
       const appleNorm = score.breakdown.apple_music?.normPoints ?? 0;
-      if (!score.breakdown.apple_music) continue;
+      const audiomackScore = incAudiomack ? score.breakdown.audiomack?.points ?? 0 : 0;
+      const audiomackNorm = score.breakdown.audiomack?.normPoints ?? 0;
+      const activeAlbumDsps =
+        (score.breakdown.apple_music ? 1 : 0) +
+        (score.breakdown.audiomack ? 1 : 0);
+      if (activeAlbumDsps === 0) continue;
 
       const leadArtist = artistById.get(album.primary_artist_id);
       const mainArtistName =
@@ -2017,10 +2118,12 @@ export function recomputeChartEdition(
         artworkUrl: album.artwork_url,
         isTanzanian: album.is_tanzanian,
         verifiedMatch: score.allApproved ? 1 : 0,
-        dspCount: 1,
-        totalPoints: appleScore > 0 ? appleScore : appleNorm,
+        dspCount: activeAlbumDsps,
+        totalPoints: Number((appleScore + audiomackScore).toFixed(2)),
         appleNormPoints: appleNorm,
-        appleRank: score.breakdown.apple_music.rank,
+        appleRank: score.breakdown.apple_music?.rank ?? 999,
+        audiomackNormPoints: audiomackNorm,
+        audiomackRank: score.breakdown.audiomack?.rank ?? 999,
         breakdown: {
           ...score.breakdown,
           albumType: album.album_type || "Album",
@@ -2029,16 +2132,28 @@ export function recomputeChartEdition(
       });
     }
 
-    albumCandidates.sort((a, b) => a.appleRank - b.appleRank);
-    saveChart("all_dsp_albums", scope, "album", 50, albumCandidates);
-    saveChart("overall_albums", scope, "album", 50, albumCandidates);
-    saveChart(
-      "apple_music_albums",
-      scope,
-      "album",
-      50,
-      albumCandidates.map((c) => ({ ...c, totalPoints: c.appleNormPoints }))
+    const flagshipAlbums = [...albumCandidates].sort(
+      (a, b) =>
+        b.totalPoints - a.totalPoints ||
+        b.dspCount - a.dspCount ||
+        Math.min(a.appleRank, a.audiomackRank) - Math.min(b.appleRank, b.audiomackRank)
     );
+    saveChart("all_dsp_albums", scope, "album", 50, flagshipAlbums);
+    saveChart("overall_albums", scope, "album", 50, flagshipAlbums);
+
+    const appleAlbums = albumCandidates
+      .filter((c) => Boolean((c.breakdown as DspScoreDetail).apple_music))
+      .sort((a, b) => a.appleRank - b.appleRank)
+      .map((c) => ({ ...c, dspCount: 1, totalPoints: c.appleNormPoints }));
+    saveChart("apple_music_albums", scope, "album", 50, appleAlbums);
+
+    const audiomackAlbums = albumCandidates
+      .filter((c) => Boolean((c.breakdown as DspScoreDetail).audiomack))
+      .sort((a, b) => a.audiomackRank - b.audiomackRank)
+      .map((c) => ({ ...c, dspCount: 1, totalPoints: c.audiomackNormPoints }));
+    if (audiomackAlbums.length > 0) {
+      saveChart("audiomack_albums", scope, "album", 50, audiomackAlbums);
+    }
 
     // --- C. ARTISTS (All-DSP Top 50 + Individual DSP Top 50) ---
     const buildArtistChart = (

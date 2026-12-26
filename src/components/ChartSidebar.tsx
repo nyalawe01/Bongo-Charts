@@ -14,7 +14,8 @@ const ARCHIVE_CHART_OPTIONS = [
   { label: "YouTube Top Songs", href: "/charts/youtube/songs" },
   { label: "YouTube Top Music Videos", href: "/charts/youtube/videos-weekly" },
   { label: "Spotify Top 50 Songs", href: "/charts/dsp/spotify/songs?period=weekly&scope=tanzanian" },
-  { label: "Audiomack Top Songs", href: "/charts/dsp/audiomack/songs?period=weekly&scope=tanzanian" },
+  { label: "Audiomack Top Songs", href: "/charts/dsp/audiomack/songs?period=daily&scope=tanzanian" },
+  { label: "Audiomack Top Albums", href: "/charts/dsp/audiomack/albums?period=daily&scope=tanzanian" },
   { label: "All-Time Most Streamed Songs", href: "/charts/all-time/all-dsp/songs" },
 ];
 

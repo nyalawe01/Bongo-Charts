@@ -361,20 +361,28 @@ export default async function ChartsDirectoryPage() {
       heading: "Audiomack Tanzania",
       cards: [
         {
-          title: "Audiomack Top 50 Songs",
+          title: "Audiomack Top Songs",
           description:
-            "Weekly ranking of the most-streamed Tanzanian songs on Audiomack.",
-          href: "/charts/dsp/audiomack/songs?period=weekly",
-          topper: getDspTopper("individual-dsp", "songs", "weekly", avatarMap, "audiomack"),
+            "Daily ranking of the top-performing Tanzanian songs on Audiomack.",
+          href: "/charts/dsp/audiomack/songs?period=daily",
+          topper: getDspTopper("individual-dsp", "songs", "daily", avatarMap, "audiomack"),
           variant: "elevated",
+        },
+        {
+          title: "Audiomack Top Albums",
+          description:
+            "Daily ranking of the top-performing Tanzanian albums and EPs on Audiomack.",
+          href: "/charts/dsp/audiomack/albums?period=daily",
+          topper: getDspTopper("individual-dsp", "albums", "daily", avatarMap, "audiomack"),
+          variant: "dark",
         },
         {
           title: "Audiomack Top 25 Artists",
           description:
-            "Weekly ranking of the most-streamed Tanzanian artists on Audiomack.",
-          href: "/charts/dsp/audiomack/artists?period=weekly",
-          topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "audiomack"),
-          variant: "dark",
+            "Daily ranking of the top-performing Tanzanian artists on Audiomack.",
+          href: "/charts/dsp/audiomack/artists?period=daily",
+          topper: getDspTopper("individual-dsp", "artists", "daily", avatarMap, "audiomack"),
+          variant: "elevated",
         },
       ],
     },
