@@ -37,6 +37,7 @@ jobs:
             import { runSerpApiIngestion } from './src/lib/youtube-ingestion';
             import { syncShazamTanzaniaCharts } from './src/lib/shazam-sync';
             import { syncBoomplayTanzaniaCharts } from './src/lib/boomplay-sync';
+            import { syncAudiomackAllTimeAndSnapshots } from './src/lib/audiomack-streams-sync';
             import { getDb } from './src/lib/db';
             (async () => {
               const res = await runFullTanzaniaSync();
@@ -62,6 +63,12 @@ jobs:
                 console.log('Boomplay TZ Sync complete:', bpRes);
               } catch (e) {
                 console.warn('Boomplay TZ Sync warning:', e);
+              }
+              try {
+                const amAt = await syncAudiomackAllTimeAndSnapshots({ maxArtists: 40 });
+                console.log('Audiomack All-Time & Snapshots complete:', amAt);
+              } catch (e) {
+                console.warn('Audiomack All-Time warning:', e);
               }
               const db = getDb();
               db.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE; VACUUM;');

@@ -419,9 +419,316 @@ export async function fetchAudiomackTanzaniaWeekly100(): Promise<AudiomackTrackI
   return extractTracksFromHtml(html).slice(0, 100);
 }
 
+export interface AudiomackCatalogTrack extends AudiomackTrackItem {
+  role: "solo_or_lead" | "featured";
+  uploaderSlug?: string;
+}
+
+export interface AudiomackFullArtistCatalog {
+  slug: string;
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  verified: boolean;
+  followersCount: number | null;
+  accountPlays: number;
+  soloAndLeadSongPlays: number;
+  featuredSongPlays: number;
+  albumPlaysTotal: number;
+  overallSongPlays: number;
+  songs: AudiomackCatalogTrack[];
+  albums: AudiomackTrackItem[];
+  profileUrl: string;
+}
+
+interface AudiomackApiUploadItem extends AudiomackApiSong {
+  type?: string;
+  uploader?: { slug?: string; name?: string; verified?: string };
+}
+
+function artistCreditMatchesName(credit: string, artistName: string): boolean {
+  const cleanName = artistName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  if (!cleanName || cleanName.length < 2) return false;
+  const normCredit = ` ${credit.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  return normCredit.includes(` ${cleanName} `);
+}
+
+function isLikelyReuploadTitle(title: string): boolean {
+  return /\b(official\s+music\s+audio|official\s+audio|lyric\s+video|slowed|reverb|sped\s+up|reup|re-?upload|snippet|teaser|instrumental\s+by)\b/i.test(
+    title
+  );
+}
+
+/**
+ * Fetches an artist's full Audiomack catalog via the official v1 API:
+ * - Solo & lead songs from the artist's own /uploads
+ * - Verified featured songs uploaded by other verified accounts (exact credit match, deduped by track id)
+ * - ONLY albums owned/uploaded directly by the artist (never albums where they are merely featured)
+ */
+export async function fetchAudiomackArtistCatalogV1(
+  profileUrlOrSlug: string,
+  opts: { maxUploadPages?: number; includeFeatured?: boolean; knownArtistNames?: string[] } = {}
+): Promise<AudiomackFullArtistCatalog> {
+  const slug = normalizeAudiomackSlug(profileUrlOrSlug);
+  if (!slug) {
+    throw new Error("Invalid Audiomack artist profile URL or username.");
+  }
+
+  const maxUploadPages = opts.maxUploadPages ?? 4;
+  const includeFeatured = opts.includeFeatured ?? true;
+
+  // 1. Official artist profile (lifetime accountPlays = stats["plays-raw"])
+  const profileUrl = `${AUDIOMACK_API_BASE}/artist/${encodeURIComponent(slug)}`;
+  const profRes = await fetch(profileUrl, {
+    headers: {
+      Authorization: buildAudiomackOAuthHeader("GET", profileUrl, {}),
+      "User-Agent": UA,
+      Accept: "application/json",
+    },
+    signal: AbortSignal.timeout(15000),
+    cache: "no-store",
+  });
+  if (!profRes.ok) {
+    throw new Error(`Audiomack v1 artist '${slug}' returned HTTP ${profRes.status}`);
+  }
+  const profJson = (await profRes.json()) as {
+    results?: {
+      id?: number | string;
+      name?: string;
+      image?: string;
+      image_base?: string;
+      verified?: string;
+      followers_count?: number | string | null;
+      stats?: { "plays-raw"?: number | string | null };
+    };
+  };
+  const prof = profJson.results;
+  if (!prof?.name) {
+    throw new Error(`Audiomack v1 artist '${slug}' returned empty profile`);
+  }
+
+  const artistName = prof.name.trim();
+  const avatar = prof.image || prof.image_base || null;
+  const rawAccountPlays = Number(prof.stats?.["plays-raw"]);
+  const accountPlays =
+    Number.isFinite(rawAccountPlays) && rawAccountPlays > 0 ? rawAccountPlays : 0;
+  const rawFollowers = Number(prof.followers_count);
+
+  // 2. Artist's own uploads (solo/lead songs + ONLY albums owned by this artist)
+  const seenSongIds = new Set<string>();
+  const seenAlbumIds = new Set<string>();
+  const ownNormSongTitles = new Set<string>();
+  const songs: AudiomackCatalogTrack[] = [];
+  const albums: AudiomackTrackItem[] = [];
+  let soloAndLeadSongPlays = 0;
+  let albumPlaysTotal = 0;
+
+  const uploadsBase = `${AUDIOMACK_API_BASE}/artist/${encodeURIComponent(slug)}/uploads`;
+  for (let page = 1; page <= maxUploadPages; page++) {
+    const params: Record<string, string> = {
+      limit: "50",
+      page: String(page),
+      sort: "popular",
+    };
+    const qs = new URLSearchParams(params).toString();
+    const res = await fetch(`${uploadsBase}?${qs}`, {
+      headers: {
+        Authorization: buildAudiomackOAuthHeader("GET", uploadsBase, params),
+        "User-Agent": UA,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(15000),
+      cache: "no-store",
+    });
+    if (!res.ok) break;
+    const json = (await res.json()) as { results?: AudiomackApiUploadItem[] };
+    const rows = json.results ?? [];
+    if (rows.length === 0) break;
+
+    for (const item of rows) {
+      const id = String(item.id ?? "").trim();
+      const title = (item.title ?? "").trim();
+      const artist = (item.artist ?? artistName).trim();
+      if (!id || !title) continue;
+      const rawPlays = Number(item.stats?.["plays-raw"]);
+      const plays = Number.isFinite(rawPlays) && rawPlays > 0 ? rawPlays : null;
+      const artwork = item.image || item.image_base || null;
+      const feat = (item.featuring ?? "").trim();
+      const featIncluded =
+        feat.length > 0 && artist.toLowerCase().includes(feat.toLowerCase());
+
+      if (item.type === "album") {
+        // Strictly artist-owned albums (uploaded on this artist's own account)
+        if (seenAlbumIds.has(id)) continue;
+        seenAlbumIds.add(id);
+        if (plays) albumPlaysTotal += plays;
+        albums.push({
+          rank: albums.length + 1,
+          id,
+          title,
+          artist,
+          featuring: feat && !featIncluded ? feat : undefined,
+          artworkUrl: artwork && artwork.startsWith("http") ? artwork : null,
+          plays,
+          urlSlug: item.url_slug || undefined,
+        });
+      } else {
+        if (seenSongIds.has(id)) continue;
+        seenSongIds.add(id);
+        if (plays) soloAndLeadSongPlays += plays;
+        ownNormSongTitles.add(title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
+        songs.push({
+          rank: songs.length + 1,
+          id,
+          title,
+          artist,
+          featuring: feat && !featIncluded ? feat : undefined,
+          artworkUrl: artwork && artwork.startsWith("http") ? artwork : null,
+          plays,
+          urlSlug: item.url_slug || undefined,
+          role: "solo_or_lead",
+          uploaderSlug: item.uploader?.slug || slug,
+        });
+      }
+    }
+
+    if (rows.length < 50) break;
+  }
+
+  // 3. Featured songs uploaded by OTHER verified accounts (exact credit match, no re-uploads)
+  let featuredSongPlays = 0;
+  if (includeFeatured) {
+    const searchBase = `${AUDIOMACK_API_BASE}/search`;
+    const searchParams: Record<string, string> = {
+      q: artistName,
+      show: "songs",
+      limit: "50",
+      sort: "popular",
+    };
+    const qs = new URLSearchParams(searchParams).toString();
+    try {
+      const sRes = await fetch(`${searchBase}?${qs}`, {
+        headers: {
+          Authorization: buildAudiomackOAuthHeader("GET", searchBase, searchParams),
+          "User-Agent": UA,
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(15000),
+        cache: "no-store",
+      });
+      if (sRes.ok) {
+        const sJson = (await sRes.json()) as { results?: AudiomackApiUploadItem[] };
+        const sRows = sJson.results ?? [];
+        const knownSet = new Set(
+          (opts.knownArtistNames ?? []).map((n) =>
+            n.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+          )
+        );
+        for (const item of sRows) {
+          if (item.type && item.type !== "song") continue;
+          const id = String(item.id ?? "").trim();
+          const title = (item.title ?? "").trim();
+          const artist = (item.artist ?? "").trim();
+          const feat = (item.featuring ?? "").trim();
+          const uploaderSlug = (item.uploader?.slug ?? "").toLowerCase();
+          if (!id || !title || !artist) continue;
+          if (seenSongIds.has(id) || uploaderSlug === slug.toLowerCase()) continue;
+          if (isLikelyReuploadTitle(title)) continue;
+
+          // Skip fan re-uploads: require verified uploader OR known artist uploader
+          const uploaderNorm = (item.uploader?.name ?? "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim();
+          if (item.uploader?.verified !== "yes" && !knownSet.has(uploaderNorm)) {
+            continue;
+          }
+
+          // Require exact word-boundary artist credit match
+          const fullCredit = `${artist} ${feat}`;
+          if (!artistCreditMatchesName(fullCredit, artistName)) continue;
+
+          // Skip duplicate re-uploads of an already-collected own track with the same normalized title
+          const normTitle = title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+          if (ownNormSongTitles.has(normTitle)) continue;
+
+          const rawPlays = Number(item.stats?.["plays-raw"]);
+          const plays = Number.isFinite(rawPlays) && rawPlays > 0 ? rawPlays : null;
+          if (!plays) continue;
+
+          seenSongIds.add(id);
+          featuredSongPlays += plays;
+          const artwork = item.image || item.image_base || null;
+          const featIncluded =
+            feat.length > 0 && artist.toLowerCase().includes(feat.toLowerCase());
+
+          songs.push({
+            rank: songs.length + 1,
+            id,
+            title,
+            artist,
+            featuring: feat && !featIncluded ? feat : undefined,
+            artworkUrl: artwork && artwork.startsWith("http") ? artwork : null,
+            plays,
+            urlSlug: item.url_slug || undefined,
+            role: "featured",
+            uploaderSlug,
+          });
+        }
+      }
+    } catch {
+      // Featured search is best-effort; preserve artist's verified uploads & accountPlays
+    }
+  }
+
+  // Sort songs & albums by plays descending for clean ranking
+  songs.sort((a, b) => (b.plays ?? 0) - (a.plays ?? 0));
+  albums.sort((a, b) => (b.plays ?? 0) - (a.plays ?? 0));
+  songs.forEach((s, i) => (s.rank = i + 1));
+  albums.forEach((a, i) => (a.rank = i + 1));
+
+  // Avoid double-counting: accountPlays already covers solo + lead + own-album uploads
+  const baseOwnPlays = accountPlays > 0 ? accountPlays : soloAndLeadSongPlays;
+  const overallSongPlays = baseOwnPlays + featuredSongPlays;
+
+  return {
+    slug,
+    id: String(prof.id ?? slug),
+    name: artistName,
+    avatarUrl: avatar && avatar.startsWith("http") ? avatar : null,
+    verified: prof.verified === "yes",
+    followersCount:
+      Number.isFinite(rawFollowers) && rawFollowers > 0 ? rawFollowers : null,
+    accountPlays: baseOwnPlays,
+    soloAndLeadSongPlays,
+    featuredSongPlays,
+    albumPlaysTotal,
+    overallSongPlays,
+    songs,
+    albums,
+    profileUrl: `https://audiomack.com/${slug}`,
+  };
+}
+
 export async function fetchAudiomackArtistProfile(
   profileUrlOrSlug: string
 ): Promise<AudiomackArtistCatalog> {
+  try {
+    const v1 = await fetchAudiomackArtistCatalogV1(profileUrlOrSlug, {
+      maxUploadPages: 4,
+      includeFeatured: true,
+    });
+    return {
+      slug: v1.slug,
+      name: v1.name,
+      profileUrl: v1.profileUrl,
+      songs: v1.songs,
+      albums: v1.albums,
+    };
+  } catch {
+    // Fallback to HTML parser if v1 API is unreachable
+  }
+
   const slug = normalizeAudiomackSlug(profileUrlOrSlug);
   if (!slug) {
     throw new Error("Invalid Audiomack artist profile URL or username.");

@@ -335,6 +335,7 @@ export function ChartTablePage({
                 const hasBreakdown =
                   mode === "all-dsp" &&
                   (entry.dsp_breakdown.apple_music ||
+                    entry.dsp_breakdown.audiomack ||
                     entry.dsp_breakdown.youtube ||
                     entry.dsp_breakdown.shazam ||
                     entry.dsp_breakdown.spotify);
@@ -513,6 +514,15 @@ export function ChartTablePage({
                               <span>
                                 Apple Music{" "}
                                 <strong>#{entry.dsp_breakdown.apple_music.rank}</strong>
+                              </span>
+                            </div>
+                          )}
+                          {hasBreakdown && entry.dsp_breakdown.audiomack && (
+                            <div className="breakdown-chip">
+                              <DspLogo slug="audiomack" size={16} />
+                              <span>
+                                Audiomack{" "}
+                                <strong>#{entry.dsp_breakdown.audiomack.rank}</strong>
                               </span>
                             </div>
                           )}

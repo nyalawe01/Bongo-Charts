@@ -5,6 +5,7 @@ import { runFullTanzaniaSync } from "@/lib/pipeline";
 import { syncSpotifyFullCatalog } from "@/lib/spotify-sync";
 import { syncShazamTanzaniaCharts } from "@/lib/shazam-sync";
 import { syncBoomplayTanzaniaCharts } from "@/lib/boomplay-sync";
+import { syncAudiomackAllTimeAndSnapshots } from "@/lib/audiomack-streams-sync";
 import { syncInstagramCreators } from "@/lib/creators-sync";
 import { isRedisConfigured, saveSyncMetaToRedis } from "@/lib/redis";
 
@@ -393,6 +394,43 @@ async function executeSync(request: Request, forceMonthlyListeners = false) {
       });
     }
 
+    // 4c. Audiomack All-Time Catalog + Daily/Weekly Stream Delta Snapshots (Direct $0)
+    const t5 = Date.now();
+    const amAtRes = await withRetries(() => syncAudiomackAllTimeAndSnapshots({ maxArtists: 25 }), 1);
+    const amAtDuration = Date.now() - t5;
+    let audiomackAllTimeSummary = null;
+    if (amAtRes.ok) {
+      audiomackAllTimeSummary = amAtRes.value;
+      recordIngestionRun({
+        sourceKey: "audiomack_all_time_v1",
+        dsp: "audiomack",
+        triggerType,
+        status: audiomackAllTimeSummary.artistsSynced > 0 ? "success" : "unavailable",
+        itemsCollected:
+          audiomackAllTimeSummary.allTimeSongs +
+          audiomackAllTimeSummary.allTimeAlbums +
+          audiomackAllTimeSummary.allTimeArtists,
+        anomaliesDetected: audiomackAllTimeSummary.artistsSynced === 0 ? 1 : 0,
+        retryCount: amAtRes.retries,
+        errorMessage: null,
+        durationMs: amAtDuration,
+        succeeded: audiomackAllTimeSummary.artistsSynced > 0,
+      });
+    } else {
+      recordIngestionRun({
+        sourceKey: "audiomack_all_time_v1",
+        dsp: "audiomack",
+        triggerType,
+        status: "failed",
+        itemsCollected: 0,
+        anomaliesDetected: 1,
+        retryCount: amAtRes.retries,
+        errorMessage: amAtRes.error,
+        durationMs: amAtDuration,
+        succeeded: false,
+      });
+    }
+
     // 5. Persist immutable historical performance snapshots
     const snapshotsRecorded = capturePerformanceSnapshots();
 
@@ -412,6 +450,7 @@ async function executeSync(request: Request, forceMonthlyListeners = false) {
       spotifySummary,
       shazamSummary,
       boomplaySummary,
+      audiomackAllTimeSummary,
       instagramCreatorsSummary,
     });
   } catch (err) {
