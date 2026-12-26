@@ -24,6 +24,7 @@ import {
 } from "./connectors/apple";
 import {
   fetchAudiomackTanzaniaTopAlbums,
+  fetchAudiomackTanzaniaTopArtists,
   fetchAudiomackTanzaniaWeekly100,
 } from "./connectors/audiomack";
 import {
@@ -525,7 +526,7 @@ function upsertDspMapping(
   db: DatabaseSync,
   params: {
     dsp: string;
-    entityType: "song" | "album";
+    entityType: "song" | "album" | "artist";
     externalKey: string;
     externalId?: string | null;
     externalTitle: string;
@@ -1107,6 +1108,85 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
       });
     } catch (amAlbErr) {
       console.error("[pipeline] Audiomack Top Albums TZ sync warning:", amAlbErr);
+    }
+
+    // C3. Official Audiomack Top 50 Artists: Tanzania (https://audiomack.com/top/artists, Direct $0)
+    try {
+      const amArtists = await fetchAudiomackTanzaniaTopArtists(50);
+      const amArtFetchedAt = new Date().toISOString();
+      for (let i = 0; i < amArtists.length; i++) {
+        const item = amArtists[i];
+        const artistRow = findOrCreateArtist(db, item.name, {
+          hintTanzanian: inferSwahiliOrTzHint(item.name, ""),
+        });
+        if (item.avatarUrl && !artistRow.image_url) {
+          db.prepare("UPDATE artists SET image_url = ?, updated_at = ? WHERE id = ?").run(
+            item.avatarUrl,
+            amArtFetchedAt,
+            artistRow.id
+          );
+          artistRow.image_url = item.avatarUrl;
+        }
+        const externalKey = `audiomack::artists::${item.id}`;
+        upsertDspMapping(db, {
+          dsp: "audiomack",
+          entityType: "artist",
+          externalKey,
+          externalId: item.id,
+          externalTitle: item.name,
+          externalArtist: item.name,
+          externalUrl: item.urlSlug
+            ? `https://audiomack.com/${item.urlSlug}`
+            : "https://audiomack.com/top/artists",
+          artworkUrl: item.avatarUrl || artistRow.image_url,
+          canonicalId: artistRow.id,
+          confidence: 0.99,
+          reason: "Official Audiomack Top Artists Tanzania chart",
+        });
+
+        db.prepare(
+          `INSERT OR REPLACE INTO dsp_observations (
+            observed_date, tracking_week, dsp, chart_kind, external_key,
+            rank, movement, metric_value, raw_artist, raw_title,
+            artwork_url, external_url, source_url, source_updated_note, fetched_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          observedDate,
+          trackingWeek,
+          "audiomack",
+          "artists",
+          externalKey,
+          item.rank || i + 1,
+          item.movement ?? null,
+          item.followersCount,
+          item.name,
+          item.name,
+          item.avatarUrl || artistRow.image_url,
+          item.urlSlug
+            ? `https://audiomack.com/${item.urlSlug}`
+            : "https://audiomack.com/top/artists",
+          "https://audiomack.com/top/artists",
+          "Official Audiomack Top 50 Artists: Tanzania",
+          amArtFetchedAt
+        );
+        itemsIngested++;
+      }
+
+      if (amArtists.length > 0) {
+        db.prepare(
+          `UPDATE dsp_integrations
+           SET last_sync_at = ?, error_status = NULL
+           WHERE dsp_slug = 'audiomack'`
+        ).run(amArtFetchedAt);
+      }
+      sources.push({
+        name: "Official Audiomack Top 50 Artists: Tanzania",
+        count: amArtists.length,
+        note: "Fetched directly from Audiomack API (country=TZ)",
+        isStaleWarning: false,
+      });
+    } catch (amArtErr) {
+      console.error("[pipeline] Audiomack Top Artists TZ sync warning:", amArtErr);
     }
 
     // D. Optional YouTube Data API v3 live TZ Most Popular Music Videos
@@ -2359,7 +2439,62 @@ export function recomputeChartEdition(
     saveChart("overall_artists", scope, "artist", 25, allDspArtists);
 
     saveChart("apple_music_artists", scope, "artist", 25, buildArtistChart("apple_music"));
-    saveChart("audiomack_artists", scope, "artist", 25, buildArtistChart("audiomack"));
+
+    const officialAmArtistObs = dedupedObs
+      .filter((o) => o.dsp === "audiomack" && o.chart_kind === "artists" && o.entity_type === "artist" && o.rank)
+      .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999));
+    if (officialAmArtistObs.length > 0) {
+      const nAmArt = Math.max(50, maxRankBySource.get("audiomack:artists") ?? 50);
+      const seenAmArt = new Set<string>();
+      const officialAmArtists: Array<{
+        canonicalId: string;
+        primaryArtistId: string | null;
+        displayTitle: string;
+        displayArtist: string;
+        mainArtist: string;
+        featuredArtists: string[];
+        artworkUrl: string | null;
+        isTanzanian: number;
+        verifiedMatch: number;
+        dspCount: number;
+        totalPoints: number;
+        breakdown: Record<string, unknown>;
+      }> = [];
+      for (const obs of officialAmArtistObs) {
+        const art = artistById.get(obs.canonical_id);
+        if (!art || seenAmArt.has(art.id)) continue;
+        if (scope === "tanzanian" && art.is_tanzanian !== 1) continue;
+        seenAmArt.add(art.id);
+        const normPts = normalizedRankingPoints(obs.rank!, nAmArt);
+        officialAmArtists.push({
+          canonicalId: art.id,
+          primaryArtistId: art.id,
+          displayTitle: art.name,
+          displayArtist: art.name,
+          mainArtist: art.name,
+          featuredArtists: [],
+          artworkUrl: art.image_url,
+          isTanzanian: art.is_tanzanian,
+          verifiedMatch: obs.mapping_status === "approved" ? 1 : 0,
+          dspCount: 1,
+          totalPoints: normPts,
+          breakdown: {
+            audiomack: {
+              rank: obs.rank!,
+              chartSize: nAmArt,
+              normPoints: normPts,
+              weight: wAudiomack,
+              points: Number((wAudiomack * normPts).toFixed(2)),
+              upstreamMove: obs.movement ?? undefined,
+            },
+          },
+        });
+      }
+      saveChart("audiomack_artists", scope, "artist", 25, officialAmArtists);
+    } else {
+      saveChart("audiomack_artists", scope, "artist", 25, buildArtistChart("audiomack"));
+    }
+
     saveChart("youtube_artists", scope, "artist", 25, buildArtistChart("youtube"));
     const shazamArtists = buildArtistChart("shazam");
     if (shazamArtists.length > 0) {

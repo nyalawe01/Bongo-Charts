@@ -307,6 +307,94 @@ export async function fetchAudiomackTanzaniaTopAlbums(
   return out;
 }
 
+export interface AudiomackArtistChartItem {
+  rank: number;
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  urlSlug?: string;
+  followersCount: number | null;
+  movement?: number | null;
+}
+
+interface AudiomackApiArtist {
+  id?: number | string;
+  name?: string;
+  image?: string;
+  image_base?: string;
+  url_slug?: string;
+  followers_count?: number | string | null;
+  rank_data?: { rank?: number | string | null; dailyChange?: number | string | null };
+}
+
+/**
+ * Fetches the live Tanzania Top Artists chart that powers https://audiomack.com/top/artists
+ * for listeners geolocated in Tanzania (country=TZ), directly via Audiomack's official v1 API.
+ */
+export async function fetchAudiomackTanzaniaTopArtists(
+  limit = 50
+): Promise<AudiomackArtistChartItem[]> {
+  const baseUrl = `${AUDIOMACK_API_BASE}/chart/artists/daily`;
+  const pageSize = 50;
+  const pagesNeeded = Math.max(1, Math.ceil(Math.min(limit, 100) / pageSize));
+  const out: AudiomackArtistChartItem[] = [];
+  const seen = new Set<string>();
+
+  for (let page = 1; page <= pagesNeeded; page++) {
+    const params: Record<string, string> = {
+      country: "TZ",
+      limit: String(pageSize),
+      page: String(page),
+    };
+    const qs = new URLSearchParams(params).toString();
+    const res = await fetch(`${baseUrl}?${qs}`, {
+      headers: {
+        Authorization: buildAudiomackOAuthHeader("GET", baseUrl, params),
+        "User-Agent": UA,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(15000),
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      throw new Error(`Audiomack v1 Top Artists TZ page ${page} returned HTTP ${res.status}`);
+    }
+
+    const json = (await res.json()) as { results?: AudiomackApiArtist[] };
+    const rows = json.results ?? [];
+    if (rows.length === 0) break;
+
+    for (const item of rows) {
+      const id = String(item.id ?? "").trim();
+      const name = (item.name ?? "").trim();
+      if (!id || !name || seen.has(id)) continue;
+      seen.add(id);
+
+      const rawRank = Number(item.rank_data?.rank);
+      const rawFollowers = Number(item.followers_count);
+      const rawChange = parseInt(String(item.rank_data?.dailyChange ?? ""), 10);
+      const avatar = item.image || item.image_base || null;
+
+      out.push({
+        rank: Number.isFinite(rawRank) && rawRank > 0 ? rawRank : out.length + 1,
+        id,
+        name,
+        avatarUrl: avatar && avatar.startsWith("http") ? avatar : null,
+        urlSlug: item.url_slug || undefined,
+        followersCount: Number.isFinite(rawFollowers) && rawFollowers > 0 ? rawFollowers : null,
+        movement: Number.isFinite(rawChange) ? rawChange : null,
+      });
+
+      if (out.length >= limit) break;
+    }
+
+    if (out.length >= limit || rows.length < pageSize) break;
+  }
+
+  return out;
+}
+
 export async function fetchAudiomackTanzaniaWeekly100(): Promise<AudiomackTrackItem[]> {
   try {
     const live = await fetchAudiomackTanzaniaTopSongs(100);

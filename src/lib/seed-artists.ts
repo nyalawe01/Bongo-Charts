@@ -163,6 +163,10 @@ export const SEED_ARTISTS: SeedArtist[] = [
   { name: "Mr Right 107", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
   { name: "Mavoicetz", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
   { name: "Don Breezy", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Ibra malume", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli", "Bongo Flava"] },
+  { name: "Msomali", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli", "Bongo Flava"] },
+  { name: "Mczo Morfan (Big)", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli"] },
+  { name: "Tafakari Nasi", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
 
   // Regional & International Non-Tanzanian Reference Artists (is_tanzanian: 0)
   { name: "Bien", is_tanzanian: 0, country_code: "KE", apple_artist_id: "1588944195", genres: ["Afropop"] },
