@@ -6,10 +6,8 @@ import {
   Activity,
   Award,
   BarChart3,
-  CheckCircle2,
   Database,
   ExternalLink,
-  FileText,
   History,
   Layers,
   LayoutDashboard,
@@ -79,8 +77,6 @@ export function AdminDashboardShell({
       heading: "Content",
       items: [
         { id: "content-intelligence", title: "Content Intelligence", icon: Sparkles },
-        { id: "content-library", title: "Content Library", icon: FileText },
-        { id: "publishing", title: "Publishing & Approvals", icon: CheckCircle2 },
       ],
     },
     {
@@ -155,11 +151,7 @@ export function AdminDashboardShell({
         <PerformanceIntelligenceSection mode={activeId} />
       )}
 
-      {(activeId === "content-intelligence" ||
-        activeId === "content-library" ||
-        activeId === "publishing") && (
-        <ContentIntelligenceSection mode={activeId} />
-      )}
+      {activeId === "content-intelligence" && <ContentIntelligenceSection />}
 
       {(activeId === "data-sources" ||
         activeId === "automated-ingestion" ||
