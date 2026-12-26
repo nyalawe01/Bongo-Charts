@@ -146,6 +146,23 @@ export const SEED_ARTISTS: SeedArtist[] = [
   { name: "Yammi", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
   { name: "Neema Gospel Choir", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
   { name: "Click Master", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  // Taarab, Singeli, Bongo Flava & Gospel additions verified on Tanzania charts
+  { name: "Jahazi Modern Taarab", is_tanzanian: 1, country_code: "TZ", genres: ["Taarab"] },
+  { name: "East African Melody", is_tanzanian: 1, country_code: "TZ", genres: ["Taarab"] },
+  { name: "Kaje Double Killer", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli"] },
+  { name: "Christian Bella", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava", "Rhumba"] },
+  { name: "Dully Sykes", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Mzee wa Bwax", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli"] },
+  { name: "Deeluck _Tz", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli"] },
+  { name: "Atan", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli", "Bongo Flava"] },
+  { name: "Moni.b", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "TOXIC", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Hip-Hop"] },
+  { name: "Coco tz", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Mr.Paschal", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
+  { name: "AIC Chang'ombe Choir", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
+  { name: "Mr Right 107", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
+  { name: "Mavoicetz", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Don Breezy", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
 
   // Regional & International Non-Tanzanian Reference Artists (is_tanzanian: 0)
   { name: "Bien", is_tanzanian: 0, country_code: "KE", apple_artist_id: "1588944195", genres: ["Afropop"] },

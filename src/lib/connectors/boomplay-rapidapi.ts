@@ -65,7 +65,15 @@ async function boomplayGet<T>(pathAndQuery: string): Promise<T | null> {
     cache: "no-store",
   });
   if (!res.ok) {
-    throw new Error(`Boomplay RapidAPI ${pathAndQuery} returned HTTP ${res.status}`);
+    let bodySnippet = "";
+    try {
+      const text = await res.text();
+      bodySnippet = text.replace(/\s+/g, " ").trim().slice(0, 160);
+    } catch {
+      bodySnippet = "";
+    }
+    const suffix = bodySnippet ? ` — ${bodySnippet}` : "";
+    throw new Error(`Boomplay RapidAPI ${pathAndQuery} returned HTTP ${res.status}${suffix}`);
   }
   return (await res.json()) as T;
 }
@@ -112,26 +120,42 @@ export async function fetchBoomplayTanzaniaData(): Promise<{
   dailySongs: BoomplaySongRow[];
   weeklyArtists: BoomplayArtistRow[];
   weeklyAlbums: BoomplayAlbumRow[];
+  errors: string[];
 }> {
   if (!hasBoomplayCredentials()) {
-    return { weeklySongs: [], dailySongs: [], weeklyArtists: [], weeklyAlbums: [] };
+    return {
+      weeklySongs: [],
+      dailySongs: [],
+      weeklyArtists: [],
+      weeklyAlbums: [],
+      errors: ["RAPIDAPI_KEY is not configured"],
+    };
   }
 
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const errors: string[] = [];
+  let fatalAuthError = false;
+
   const safeGet = async (path: string) => {
+    if (fatalAuthError) return null;
     try {
       return await boomplayGet<unknown>(path);
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      errors.push(msg);
+      if (/HTTP (401|403)\b/.test(msg)) {
+        fatalAuthError = true;
+      }
       return null;
     }
   };
 
   const weeklyVal = await safeGet(`/playlists/details?playlist=${BOOMPLAY_TZ_PLAYLISTS.weekly}&country=TZ`);
-  await sleep(1100);
+  if (!fatalAuthError) await sleep(1100);
   const dailyVal = await safeGet(`/playlists/details?playlist=${BOOMPLAY_TZ_PLAYLISTS.daily}&country=TZ`);
-  await sleep(1100);
+  if (!fatalAuthError) await sleep(1100);
   const artistsVal = await safeGet(`/artists/rankings?period=week&country=TZ&page=1`);
-  await sleep(1100);
+  if (!fatalAuthError) await sleep(1100);
   const chartsVal = await safeGet(`/charts?country=TZ`);
 
   const weeklyRes = { status: "fulfilled" as const, value: weeklyVal };
@@ -206,5 +230,5 @@ export async function fetchBoomplayTanzaniaData(): Promise<{
       .slice(0, 50);
   }
 
-  return { weeklySongs, dailySongs, weeklyArtists, weeklyAlbums };
+  return { weeklySongs, dailySongs, weeklyArtists, weeklyAlbums, errors };
 }

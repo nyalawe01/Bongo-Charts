@@ -29,10 +29,14 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          BOOMPLAY_RAPIDAPI_HOST: ${{ secrets.BOOMPLAY_RAPIDAPI_HOST }}
         run: |
           ./node_modules/.bin/tsx -e "
             import { runFullTanzaniaSync } from './src/lib/pipeline';
             import { runSerpApiIngestion } from './src/lib/youtube-ingestion';
+            import { syncShazamTanzaniaCharts } from './src/lib/shazam-sync';
+            import { syncBoomplayTanzaniaCharts } from './src/lib/boomplay-sync';
             import { getDb } from './src/lib/db';
             (async () => {
               const res = await runFullTanzaniaSync();
@@ -46,6 +50,18 @@ jobs:
                 console.log('YouTube Daily Sync complete:', ytRes);
               } catch (e) {
                 console.warn('YouTube Daily Sync warning:', e);
+              }
+              try {
+                const shRes = await syncShazamTanzaniaCharts();
+                console.log('Shazam TZ Sync complete:', shRes);
+              } catch (e) {
+                console.warn('Shazam TZ Sync warning:', e);
+              }
+              try {
+                const bpRes = await syncBoomplayTanzaniaCharts();
+                console.log('Boomplay TZ Sync complete:', bpRes);
+              } catch (e) {
+                console.warn('Boomplay TZ Sync warning:', e);
               }
               const db = getDb();
               db.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE; VACUUM;');

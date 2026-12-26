@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { getDb } from "./db";
-import { getTrackingWeekEndingThursday, normalizeArtistName } from "./normalize";
+import { getTrackingWeekEndingThursday, normalizeArtistName, slugify } from "./normalize";
+import { SEED_ARTISTS } from "./seed-artists";
 
 export interface ShazamTrackRow {
   nationalRank: number;
@@ -35,10 +36,12 @@ function extractAllCreditedArtists(artistStr: string, titleStr: string): string[
   const candidates: string[] = [artistStr];
   const featRegex = /[\(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)[\)\]]/gi;
   let m: RegExpExecArray | null;
+  let titleWithoutParenFeat = titleStr;
   while ((m = featRegex.exec(titleStr)) !== null) {
     if (m[1]) candidates.push(m[1]);
+    titleWithoutParenFeat = titleWithoutParenFeat.replace(m[0], " ");
   }
-  const inlineFeat = titleStr.match(/\b(?:feat\.?|ft\.?|featuring)\s+([^(\[]+)$/i);
+  const inlineFeat = titleWithoutParenFeat.match(/\b(?:feat\.?|ft\.?|featuring)\s+([^(\[\])]+)$/i);
   if (inlineFeat?.[1]) candidates.push(inlineFeat[1]);
 
   const names: string[] = [];
@@ -46,7 +49,7 @@ function extractAllCreditedArtists(artistStr: string, titleStr: string): string[
     const cleaned = chunk.replace(/\s+(?:feat\.?|ft\.?|featuring)\s+/gi, ",");
     const parts = cleaned.split(/,|&|\s+x\s+|\s+\+\s+|\s+and\s+/i);
     for (const part of parts) {
-      const trimmed = part.replace(/^["'\s]+|["'\s]+$/g, "").trim();
+      const trimmed = part.replace(/^["'\s()\[\]]+|["'\s()\[\]]+$/g, "").trim();
       if (trimmed) names.push(trimmed);
     }
   }
@@ -102,6 +105,34 @@ export async function syncShazamTanzaniaCharts(): Promise<{
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
   const trackingWeek = getTrackingWeekEndingThursday(new Date());
+
+  // 0. Ensure canonical Tanzanian SEED_ARTISTS exist and are flagged is_tanzanian = 1
+  //    (existing rows previously auto-inserted with is_tanzanian = 0 get promoted).
+  const insSeedArtist = db.prepare(`
+    INSERT OR IGNORE INTO artists (
+      id, name, normalized_name, is_tanzanian, country_code,
+      genres, verified_by_admin, created_at, updated_at
+    ) VALUES (?, ?, ?, 1, 'TZ', ?, 1, ?, ?)
+  `);
+  const promoteSeedArtist = db.prepare(`
+    UPDATE artists
+    SET is_tanzanian = 1, country_code = 'TZ', verified_by_admin = 1, updated_at = ?
+    WHERE normalized_name = ? AND is_tanzanian = 0
+  `);
+  for (const sa of SEED_ARTISTS) {
+    if (sa.is_tanzanian !== 1) continue;
+    const norm = normalizeArtistName(sa.name);
+    if (!norm) continue;
+    promoteSeedArtist.run(now, norm);
+    insSeedArtist.run(
+      `art_${slugify(sa.name)}`,
+      sa.name,
+      norm,
+      JSON.stringify(sa.genres || []),
+      now,
+      now
+    );
+  }
 
   // 1. Load all verified/registered Tanzanian artists from the DB
   const tzArtistRows = db

@@ -7,9 +7,16 @@ export async function syncBoomplayTanzaniaCharts(): Promise<{
   dailySongs: number;
   weeklyArtists: number;
   weeklyAlbums: number;
+  errors: string[];
 }> {
   if (!hasBoomplayCredentials()) {
-    return { weeklySongs: 0, dailySongs: 0, weeklyArtists: 0, weeklyAlbums: 0 };
+    return {
+      weeklySongs: 0,
+      dailySongs: 0,
+      weeklyArtists: 0,
+      weeklyAlbums: 0,
+      errors: ["RAPIDAPI_KEY is not configured"],
+    };
   }
 
   const data = await fetchBoomplayTanzaniaData();
@@ -19,7 +26,19 @@ export async function syncBoomplayTanzaniaCharts(): Promise<{
     data.weeklyArtists.length +
     data.weeklyAlbums.length;
   if (total === 0) {
-    return { weeklySongs: 0, dailySongs: 0, weeklyArtists: 0, weeklyAlbums: 0 };
+    if (data.errors.length > 0) {
+      const db = getDb();
+      db.prepare(
+        `UPDATE dsp_integrations SET error_status = ? WHERE dsp_slug = 'boomplay'`
+      ).run(data.errors[0].slice(0, 300));
+    }
+    return {
+      weeklySongs: 0,
+      dailySongs: 0,
+      weeklyArtists: 0,
+      weeklyAlbums: 0,
+      errors: data.errors,
+    };
   }
 
   const db = getDb();
@@ -191,5 +210,6 @@ export async function syncBoomplayTanzaniaCharts(): Promise<{
     dailySongs: data.dailySongs.length,
     weeklyArtists: data.weeklyArtists.length,
     weeklyAlbums: data.weeklyAlbums.length,
+    errors: data.errors,
   };
 }

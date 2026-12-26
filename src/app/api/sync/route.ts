@@ -324,15 +324,19 @@ async function executeSync(request: Request, forceMonthlyListeners = false) {
         boomplaySummary.dailySongs +
         boomplaySummary.weeklyArtists +
         boomplaySummary.weeklyAlbums;
+      const bpHasErrors = (boomplaySummary.errors?.length ?? 0) > 0;
       recordIngestionRun({
         sourceKey: "boomplay_rapidapi_tz",
         dsp: "boomplay",
         triggerType,
-        status: bpTotal > 0 ? "success" : "unavailable",
+        status: bpTotal > 0 ? "success" : bpHasErrors ? "failed" : "unavailable",
         itemsCollected: bpTotal,
         anomaliesDetected: bpTotal === 0 ? 1 : 0,
         retryCount: bpRes.retries,
-        errorMessage: bpTotal === 0 ? "No Boomplay TZ rows returned" : null,
+        errorMessage:
+          bpTotal === 0
+            ? boomplaySummary.errors?.[0] || "No Boomplay TZ rows returned"
+            : null,
         durationMs: bpDuration,
         succeeded: bpTotal > 0,
       });
