@@ -432,11 +432,10 @@ function resolveAlbumCandidate(
     appleArtistId: opts.appleArtistId,
     hintTanzanian: swahiliHint,
   });
-  const featRows = featuredArtists.map((fa) =>
+  featuredArtists.forEach((fa) =>
     findOrCreateArtist(db, fa, { hintTanzanian: false })
   );
-  const isTz =
-    leadRow.is_tanzanian === 1 || featRows.some((r) => r.is_tanzanian === 1) ? 1 : 0;
+  const isTz = leadRow.is_tanzanian === 1 ? 1 : 0;
 
   const exact = db
     .prepare(
@@ -445,6 +444,13 @@ function resolveAlbumCandidate(
     .get(leadRow.id, normAlbumKey) as unknown as AlbumRow | undefined;
 
   if (exact) {
+    if (isTz === 1 && exact.is_tanzanian === 0) {
+      db.prepare("UPDATE albums SET is_tanzanian = 1, updated_at = ? WHERE id = ?").run(
+        now,
+        exact.id
+      );
+      exact.is_tanzanian = 1;
+    }
     if (opts.artworkUrl && !exact.artwork_url) {
       db.prepare("UPDATE albums SET artwork_url = ?, updated_at = ? WHERE id = ?").run(
         opts.artworkUrl,
