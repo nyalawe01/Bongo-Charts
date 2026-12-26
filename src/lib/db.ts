@@ -548,6 +548,23 @@ function initSchema(db: DatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS idx_sp_cache_lookup
       ON spotify_catalog_cache(entity_type, artist_spotify_id, fetched_at);
+
+    CREATE TABLE IF NOT EXISTS profile_submissions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      role TEXT NOT NULL CHECK (role IN ('artist', 'creator')),
+      full_name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      stage_name TEXT NOT NULL,
+      social_links_json TEXT NOT NULL DEFAULT '{}',
+      dsp_links_json TEXT NOT NULL DEFAULT '{}',
+      notes TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_profile_submissions_status
+      ON profile_submissions(status, created_at DESC);
   `);
 }
 

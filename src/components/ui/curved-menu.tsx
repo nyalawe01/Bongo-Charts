@@ -47,6 +47,7 @@ const DEFAULT_NAV_ITEMS: CurvedNavItem[] = [
   { heading: "Top 50 Albums", href: "/charts/all-dsp/albums?period=weekly&scope=tanzanian" },
   { heading: "Top 25 Artists", href: "/charts/all-dsp/artists?period=weekly&scope=tanzanian" },
   { heading: "All-Time", href: "/charts/all-time/all-dsp/songs" },
+  { heading: "Submit Profile", href: "/submit" },
 ];
 
 const CustomFooter: React.FC = () => {

@@ -26,9 +26,28 @@ export default function ContactPage() {
         <h1 className="tt-charts-heading" style={{ marginBottom: 8 }}>
           Contact Us
         </h1>
-        <p style={{ margin: "0 0 28px", color: "#b3b3b3", fontSize: "0.95rem", lineHeight: 1.6 }}>
+        <p style={{ margin: "0 0 20px", color: "#b3b3b3", fontSize: "0.95rem", lineHeight: 1.6 }}>
           Have a question about our charts, artist verification, press inquiries, or partnerships?
           Send us a message below.
+        </p>
+
+        <p
+          style={{
+            margin: "0 0 28px",
+            padding: "12px 16px",
+            background: "#111111",
+            border: "1px solid rgba(255, 255, 255, 0.12)",
+            borderRadius: 10,
+            color: "#d4d4d4",
+            fontSize: "0.88rem",
+            lineHeight: 1.55,
+          }}
+        >
+          New artist or content creator not yet tracked on Bongo Charts?{" "}
+          <a href="/submit" style={{ color: "#f1920c", fontWeight: 700, textDecoration: "underline" }}>
+            Submit your profile here
+          </a>{" "}
+          with your official social media and streaming links.
         </p>
 
         <ContactForm />

@@ -6562,3 +6562,96 @@ html.nav-hidden .bc-sticky-chart-head {
   }
 }
 
+/* =========================================================
+   PROFILE SUBMISSION FORM (/submit)
+========================================================= */
+.bc-submit-role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bc-submit-role-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #111111;
+  color: #b3b3b3;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px !important;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.bc-submit-role-btn:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+}
+
+.bc-submit-role-btn.is-active {
+  border-color: #f1920c;
+  background: rgba(241, 146, 12, 0.12);
+  color: #ffffff;
+}
+
+.bc-submit-role-btn.is-active svg {
+  color: #f1920c;
+}
+
+.bc-submit-role-btn span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bc-submit-role-btn strong {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.bc-submit-role-btn small {
+  font-size: 0.78rem;
+  color: #9e9e9e;
+  line-height: 1.3;
+}
+
+.bc-submit-fieldset {
+  margin: 0;
+  padding: 18px 20px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bc-submit-fieldset legend {
+  padding: 0 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.bc-submit-hint {
+  margin: -4px 0 2px;
+  font-size: 0.84rem;
+  color: #9e9e9e;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .bc-submit-role-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bc-submit-fieldset {
+    padding: 14px 14px 16px;
+  }
+}
