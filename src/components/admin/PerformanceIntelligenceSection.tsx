@@ -298,12 +298,6 @@ export function PerformanceIntelligenceSection({
                 ))}
               </div>
             </div>
-            <div className="adm-kpi-cell" style={{ gridColumn: "span 2" }}>
-              <div className="adm-kpi-label">Unavailable Data Note</div>
-              <div style={{ fontSize: "12px", color: "#6B7280", marginTop: "6px" }}>
-                {dspData.integration.unavailableNote || "All primary metrics operational."}
-              </div>
-            </div>
           </div>
         ) : null}
 
