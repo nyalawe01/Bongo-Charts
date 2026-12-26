@@ -348,33 +348,29 @@
   font-weight: 500;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid var(--adm-border);
-  background: #f9fafb;
+  border: none;
+  background: #f3f4f6;
   color: var(--adm-ink-secondary);
   white-space: nowrap;
 }
 
 .adm-badge-cobalt {
   background: var(--adm-accent-soft);
-  border-color: #c7dcf8;
   color: var(--adm-accent);
 }
 
 .adm-badge-success {
   background: var(--adm-success-bg);
-  border-color: #a7f3d0;
   color: var(--adm-success);
 }
 
 .adm-badge-warn {
   background: var(--adm-warn-bg);
-  border-color: #fde68a;
   color: var(--adm-warn);
 }
 
 .adm-badge-danger {
   background: var(--adm-danger-bg);
-  border-color: #fecaca;
   color: var(--adm-danger);
 }
 
