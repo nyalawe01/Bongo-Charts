@@ -93,6 +93,19 @@ function safeJsonParse<T>(raw: unknown, fallback: T): T {
   }
 }
 
+function normalizeEntityKey(title: string, artist: string): string {
+  const normTitle = title
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  const primaryArtist = artist
+    .toLowerCase()
+    .split(/\s*(?:feat\.?|ft\.?|&|,|\bx\b)\s*/i)[0]
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return `${normTitle}::${primaryArtist}`;
+}
+
 export function getPerformanceOverview(): OverviewMetrics {
   const db = getDb();
 
@@ -353,8 +366,17 @@ export function getAvailablePerformanceDates(opts: {
   if (opts.period === "lifetime") {
     const category =
       opts.entityType === "artist" ? "artists" : opts.entityType === "album" ? "albums" : "songs";
-    const platformFilter =
-      opts.dsp === "all" ? "('spotify', 'youtube', 'all_dsp')" : `('${opts.dsp.replace(/[^a-z_]/g, "")}')`;
+    let platformFilter: string;
+    if (opts.dsp === "all") {
+      const hasAllDsp = (
+        db
+          .prepare("SELECT COUNT(*) AS c FROM all_time_entries WHERE category = ? AND platform = 'all_dsp'")
+          .get(category) as { c: number }
+      ).c > 0;
+      platformFilter = hasAllDsp ? "('all_dsp')" : "('spotify', 'audiomack')";
+    } else {
+      platformFilter = `('${opts.dsp.replace(/[^a-z_]/g, "")}')`;
+    }
     const rows = db
       .prepare(
         `SELECT DISTINCT snapshot_date
@@ -397,8 +419,17 @@ export function getPerformanceRankings(opts: {
   if (opts.period === "lifetime") {
     const category =
       opts.entityType === "artist" ? "artists" : opts.entityType === "album" ? "albums" : "songs";
-    const platformFilter =
-      opts.dsp === "all" ? "('spotify', 'youtube', 'all_dsp')" : `('${opts.dsp.replace(/[^a-z_]/g, "")}')`;
+    let platformFilter: string;
+    if (opts.dsp === "all") {
+      const hasAllDsp = (
+        db
+          .prepare("SELECT COUNT(*) AS c FROM all_time_entries WHERE category = ? AND platform = 'all_dsp'")
+          .get(category) as { c: number }
+      ).c > 0;
+      platformFilter = hasAllDsp ? "('all_dsp')" : "('spotify', 'audiomack')";
+    } else {
+      platformFilter = `('${opts.dsp.replace(/[^a-z_]/g, "")}')`;
+    }
 
     const querySql =
       requestedDate && requestedDate !== "latest"
@@ -438,7 +469,15 @@ export function getPerformanceRankings(opts: {
       total_streams: number | null;
     }>;
 
-    dbRows.forEach((r, idx) => {
+    const seenKeys = new Set<string>();
+    const dedupedRows = dbRows.filter((r) => {
+      const key = normalizeEntityKey(r.title, r.artist);
+      if (seenKeys.has(key)) return false;
+      seenKeys.add(key);
+      return true;
+    });
+
+    dedupedRows.forEach((r, idx) => {
       const unit = r.platform === "youtube" || r.platform === "all_dsp" ? "views" : "streams";
       rows.push({
         id: `at-${r.id}`,
@@ -690,8 +729,8 @@ export function compareEntityAcrossDsps(query: string) {
       `SELECT platform, category, rank, title, artist, total_streams, snapshot_date
        FROM all_time_entries
        WHERE LOWER(title) LIKE ? OR LOWER(artist) LIKE ?
-       ORDER BY total_streams DESC
-       LIMIT 25`
+       ORDER BY snapshot_date DESC, total_streams DESC
+       LIMIT 60`
     )
     .all(q, q) as Array<{
     platform: string;
@@ -703,15 +742,27 @@ export function compareEntityAcrossDsps(query: string) {
     snapshot_date: string;
   }>;
 
+  const seenAllTime = new Set<string>();
   for (const r of allTimeRows) {
+    if (r.platform === "all_dsp") continue; // Skip mirror of YouTube in per-DSP comparison
+    const atKey = `${r.platform}::${r.category}::${normalizeEntityKey(r.title, r.artist)}`;
+    if (seenAllTime.has(atKey)) continue;
+    seenAllTime.add(atKey);
     matches.push({
-      dsp: r.platform === "spotify" ? "Spotify" : r.platform === "youtube" ? "YouTube" : "All-DSP",
+      dsp:
+        r.platform === "spotify"
+          ? "Spotify"
+          : r.platform === "youtube"
+          ? "YouTube"
+          : r.platform === "audiomack"
+          ? "Audiomack"
+          : r.platform,
       chart: `all_time_${r.category}`,
       entity: r.title,
       artist: r.artist,
       rank: r.rank,
       metricValue: r.total_streams,
-      metricUnit: r.platform === "spotify" ? "lifetime streams" : "lifetime views",
+      metricUnit: r.platform === "youtube" ? "lifetime views" : "lifetime streams",
       period: `All-Time (${r.snapshot_date})`,
     });
   }
@@ -813,35 +864,70 @@ export function getFlagshipAnalytics(
 export function getChartRecords() {
   const db = getDb();
 
-  const longestChartingSongs = db
+  const rawLongest = db
     .prepare(
       `SELECT display_title as title, display_artist as artist, MAX(weeks_on_chart) as value, MIN(peak_rank) as peak_rank, chart_slug
        FROM chart_entries
        WHERE entity_type = 'song' AND scope = 'tanzanian'
        GROUP BY display_title, display_artist
        ORDER BY value DESC
-       LIMIT 20`
+       LIMIT 100`
     )
     .all() as Array<{ title: string; artist: string; value: number; peak_rank: number; chart_slug: string }>;
 
-  const mostNumberOnes = db
+  const longestMap = new Map<string, (typeof rawLongest)[number]>();
+  for (const r of rawLongest) {
+    const k = normalizeEntityKey(r.title, r.artist);
+    const existing = longestMap.get(k);
+    if (!existing) {
+      longestMap.set(k, r);
+    } else if (r.value > existing.value || (r.value === existing.value && r.peak_rank < existing.peak_rank)) {
+      longestMap.set(k, { ...r, peak_rank: Math.min(r.peak_rank, existing.peak_rank) });
+    } else {
+      existing.peak_rank = Math.min(existing.peak_rank, r.peak_rank);
+    }
+  }
+  const longestChartingSongs = [...longestMap.values()]
+    .sort((a, b) => b.value - a.value || a.peak_rank - b.peak_rank)
+    .slice(0, 20);
+
+  const rawNo1 = db
     .prepare(
-      `SELECT display_title as title, display_artist as artist, COUNT(*) as value, chart_slug
+      `SELECT display_title as title, display_artist as artist, tracking_week, chart_slug
        FROM chart_entries
        WHERE rank = 1 AND scope = 'tanzanian'
-       GROUP BY display_title, display_artist, chart_slug
-       ORDER BY value DESC
-       LIMIT 20`
+       ORDER BY tracking_week DESC`
     )
-    .all() as Array<{ title: string; artist: string; value: number; chart_slug: string }>;
+    .all() as Array<{ title: string; artist: string; tracking_week: string; chart_slug: string }>;
 
-  const allTimeTopSongs = db
+  const no1Map = new Map<string, { title: string; artist: string; chart_slug: string; weeks: Set<string> }>();
+  for (const r of rawNo1) {
+    const k = `${r.chart_slug}::${normalizeEntityKey(r.title, r.artist)}`;
+    const existing = no1Map.get(k);
+    if (!existing) {
+      no1Map.set(k, { title: r.title, artist: r.artist, chart_slug: r.chart_slug, weeks: new Set([r.tracking_week]) });
+    } else {
+      existing.weeks.add(r.tracking_week);
+    }
+  }
+  const mostNumberOnes = [...no1Map.values()]
+    .map((x) => ({ title: x.title, artist: x.artist, value: x.weeks.size, chart_slug: x.chart_slug }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 20);
+
+  const rawAllTime = db
     .prepare(
-      `SELECT title, artist, platform, total_streams, snapshot_date
-       FROM all_time_entries
-       WHERE category = 'songs' AND total_streams > 0
-       ORDER BY total_streams DESC
-       LIMIT 20`
+      `SELECT a.title, a.artist, a.platform, a.total_streams, a.snapshot_date
+       FROM all_time_entries a
+       INNER JOIN (
+         SELECT platform, MAX(snapshot_date) AS max_date
+         FROM all_time_entries
+         WHERE category = 'songs' AND platform IN ('all_dsp', 'spotify', 'audiomack')
+         GROUP BY platform
+       ) latest ON latest.platform = a.platform AND latest.max_date = a.snapshot_date
+       WHERE a.category = 'songs' AND a.platform IN ('all_dsp', 'spotify', 'audiomack') AND a.total_streams > 0
+       ORDER BY a.total_streams DESC
+       LIMIT 100`
     )
     .all() as Array<{
     title: string;
@@ -850,6 +936,16 @@ export function getChartRecords() {
     total_streams: number;
     snapshot_date: string;
   }>;
+
+  const seenAllTimeSongs = new Set<string>();
+  const allTimeTopSongs: typeof rawAllTime = [];
+  for (const r of rawAllTime) {
+    const k = normalizeEntityKey(r.title, r.artist);
+    if (seenAllTimeSongs.has(k)) continue;
+    seenAllTimeSongs.add(k);
+    allTimeTopSongs.push(r);
+    if (allTimeTopSongs.length >= 20) break;
+  }
 
   return { longestChartingSongs, mostNumberOnes, allTimeTopSongs };
 }
@@ -986,7 +1082,11 @@ export function getContentDiscoveries(): ContentDiscovery[] {
   // 5. Spotify All-Time Milestones (Top 3 Songs & Top 3 Artists)
   const spSongs = db
     .prepare(
-      "SELECT rank, title, artist, total_streams, snapshot_date, artwork_url FROM all_time_entries WHERE platform = 'spotify' AND category = 'songs' ORDER BY rank ASC LIMIT 3"
+      `SELECT rank, title, artist, total_streams, snapshot_date, artwork_url
+       FROM all_time_entries
+       WHERE platform = 'spotify' AND category = 'songs'
+         AND snapshot_date = (SELECT MAX(snapshot_date) FROM all_time_entries WHERE platform = 'spotify' AND category = 'songs')
+       ORDER BY rank ASC LIMIT 3`
     )
     .all() as Array<{
     rank: number;
@@ -1021,7 +1121,11 @@ export function getContentDiscoveries(): ContentDiscovery[] {
 
   const spArtists = db
     .prepare(
-      "SELECT rank, title, total_streams, snapshot_date, artwork_url FROM all_time_entries WHERE platform = 'spotify' AND category = 'artists' ORDER BY rank ASC LIMIT 2"
+      `SELECT rank, title, total_streams, snapshot_date, artwork_url
+       FROM all_time_entries
+       WHERE platform = 'spotify' AND category = 'artists'
+         AND snapshot_date = (SELECT MAX(snapshot_date) FROM all_time_entries WHERE platform = 'spotify' AND category = 'artists')
+       ORDER BY rank ASC LIMIT 2`
     )
     .all() as Array<{
     rank: number;
