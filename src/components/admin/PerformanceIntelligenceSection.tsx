@@ -21,7 +21,11 @@ export function PerformanceIntelligenceSection({
   const [period, setPeriod] = useState<"daily" | "weekly" | "monthly" | "lifetime">("lifetime");
   const [entityType, setEntityType] = useState<"song" | "artist" | "album">("song");
   const [dsp, setDsp] = useState("all");
+  const [selectedDate, setSelectedDate] = useState("");
+  const [availableDates, setAvailableDates] = useState<string[]>([]);
   const [perfRows, setPerfRows] = useState<PerformanceRow[]>([]);
+  const [flaggedRows, setFlaggedRows] = useState<PerformanceRow[]>([]);
+  const [showFlagged, setShowFlagged] = useState(false);
   const [loading, setLoading] = useState(false);
 
   // DSP Analytics state
@@ -59,11 +63,22 @@ export function PerformanceIntelligenceSection({
   useEffect(() => {
     if (mode !== "performance") return;
     setLoading(true);
-    fetch(`/api/admin/intelligence?section=performance&period=${period}&entity=${entityType}&dsp=${dsp}`)
+    const params = new URLSearchParams({
+      section: "performance",
+      period,
+      entity: entityType,
+      dsp,
+    });
+    if (selectedDate) params.set("date", selectedDate);
+    fetch(`/api/admin/intelligence?${params.toString()}`)
       .then((r) => r.json())
-      .then((j) => setPerfRows(j.rows || []))
+      .then((j) => {
+        setPerfRows(j.rows || []);
+        setFlaggedRows(j.flaggedRows || []);
+        setAvailableDates(j.availableDates || []);
+      })
       .finally(() => setLoading(false));
-  }, [mode, period, entityType, dsp]);
+  }, [mode, period, entityType, dsp, selectedDate]);
 
   useEffect(() => {
     if (mode !== "dsp-analytics") return;
@@ -359,13 +374,16 @@ export function PerformanceIntelligenceSection({
   }
 
   // Default: Performance Intelligence
+  const dateFilterLabel =
+    period === "weekly" ? "Week" : period === "monthly" ? "Month" : "Date";
+
   return (
     <div>
       <div className="adm-page-head">
         <div>
           <h1 className="adm-page-title">Performance Intelligence</h1>
           <p className="adm-page-sub">
-            Complete private analytics across Daily, Weekly, Monthly, and All-Time Tanzanian music performance.
+            Verified private analytics across Daily, Weekly, Monthly, and All-Time Tanzanian music performance.
           </p>
         </div>
       </div>
@@ -377,7 +395,16 @@ export function PerformanceIntelligenceSection({
           { id: "monthly", label: "Monthly" },
           { id: "lifetime", label: "All-Time" },
         ] as const).map((p) => (
-          <button key={p.id} type="button" className={`adm-tab ${period === p.id ? "active" : ""}`} onClick={() => setPeriod(p.id)}>
+          <button
+            key={p.id}
+            type="button"
+            className={`adm-tab ${period === p.id ? "active" : ""}`}
+            onClick={() => {
+              setPeriod(p.id);
+              setSelectedDate("");
+              setShowFlagged(false);
+            }}
+          >
             {p.label}
           </button>
         ))}
@@ -388,15 +415,38 @@ export function PerformanceIntelligenceSection({
         rows={perfRows}
         searchPlaceholder="Search songs, artists, albums..."
         searchFn={(r, q) => r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)}
-        exportFilename={`bongo-performance-${period}-${entityType}-${dsp}.csv`}
+        exportFilename={`bongo-performance-${period}-${entityType}-${dsp}-${selectedDate || "latest"}.csv`}
+        emptyMessage={
+          flaggedRows.length > 0
+            ? "No verified items available for this filter. Review the flagged items below."
+            : "No matching records found."
+        }
         toolbarExtra={
           <>
-            <select className="adm-select" value={entityType} onChange={(e) => setEntityType(e.target.value as "song" | "artist" | "album")}>
+            <select
+              className="adm-select"
+              aria-label="Entity type"
+              value={entityType}
+              onChange={(e) => {
+                setEntityType(e.target.value as "song" | "artist" | "album");
+                setSelectedDate("");
+                setShowFlagged(false);
+              }}
+            >
               <option value="song">Songs</option>
               <option value="artist">Artists</option>
               <option value="album">Albums</option>
             </select>
-            <select className="adm-select" value={dsp} onChange={(e) => setDsp(e.target.value)}>
+            <select
+              className="adm-select"
+              aria-label="Platform filter"
+              value={dsp}
+              onChange={(e) => {
+                setDsp(e.target.value);
+                setSelectedDate("");
+                setShowFlagged(false);
+              }}
+            >
               <option value="all">All DSPs</option>
               <option value="spotify">Spotify</option>
               <option value="youtube">YouTube</option>
@@ -404,6 +454,33 @@ export function PerformanceIntelligenceSection({
               <option value="apple_music">Apple Music</option>
               <option value="audiomack">Audiomack</option>
               <option value="shazam">Shazam</option>
+            </select>
+            <select
+              className="adm-select"
+              aria-label={`Snapshot ${dateFilterLabel.toLowerCase()}`}
+              value={selectedDate || (period === "lifetime" && dsp === "all" ? "latest" : availableDates[0] || "")}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSelectedDate(val === "latest" ? "" : val);
+                setShowFlagged(false);
+              }}
+              disabled={availableDates.length === 0}
+            >
+              {availableDates.length === 0 ? (
+                <option value="">No snapshots</option>
+              ) : (
+                <>
+                  {period === "lifetime" && dsp === "all" ? (
+                    <option value="latest">Snapshot: Latest available</option>
+                  ) : null}
+                  {availableDates.map((d, idx) => (
+                    <option key={d} value={d}>
+                      {dateFilterLabel}: {d}
+                      {idx === 0 && !(period === "lifetime" && dsp === "all") ? " (Latest)" : ""}
+                    </option>
+                  ))}
+                </>
+              )}
             </select>
           </>
         }
@@ -415,13 +492,11 @@ export function PerformanceIntelligenceSection({
             <div><strong>Period:</strong> {r.periodType} ({r.snapshotDate})</div>
             <div><strong>Metric:</strong> {r.metricValue !== null ? `${r.metricValue.toLocaleString("en-US")} ${r.metricUnit}` : "Unavailable (rank only)"}</div>
             <div><strong>Rank / Peak:</strong> #{r.rank} / {r.peakRank ? `#${r.peakRank}` : "—"}</div>
-            <div><strong>Verification:</strong> <span className={`adm-badge ${r.verificationStatus === "verified" ? "adm-badge-success" : "adm-badge-warn"}`}>{r.verificationStatus}</span></div>
           </div>
         )}
         columns={[
           { key: "rank", label: "Rank", render: (r) => <strong className="adm-mono">#{r.rank}</strong>, sortValue: (r) => r.rank, csvValue: (r) => r.rank },
           { key: "title", label: "Entity", render: (r) => <div><div style={{ fontWeight: 500 }}>{r.title}</div><div style={{ fontSize: "11.5px", color: "#6B7280" }}>{r.artist}</div></div>, csvValue: (r) => `${r.title} — ${r.artist}` },
-          { key: "dsp", label: "DSP", render: (r) => <span className="adm-badge">{r.dsp}</span>, csvValue: (r) => r.dsp },
           {
             key: "metric",
             label: "Performance",
@@ -434,10 +509,71 @@ export function PerformanceIntelligenceSection({
               </span>
             ),
           },
-          { key: "status", label: "Verification", render: (r) => <span className={`adm-badge ${r.verificationStatus === "verified" ? "adm-badge-success" : "adm-badge-warn"}`}>{r.verificationStatus}</span> },
-          { key: "date", label: "Snapshot", render: (r) => <span style={{ color: "#6B7280" }}>{r.snapshotDate}</span> },
         ]}
       />
+
+      {!loading && flaggedRows.length > 0 ? (
+        <div className="adm-panel" style={{ marginTop: "14px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              padding: "12px 16px",
+              background: "#FFFBEB",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px", color: "#92400E" }}>
+              <span className="adm-badge adm-badge-warn">Needs Fix</span>
+              <span>
+                <strong>{flaggedRows.length}</strong> unverified {flaggedRows.length === 1 ? "item" : "items"} hidden from this table and flagged for review.
+              </span>
+            </div>
+            <button
+              type="button"
+              className="adm-btn"
+              onClick={() => setShowFlagged((prev) => !prev)}
+            >
+              {showFlagged ? "Hide Flagged Items" : "View Flagged Items"}
+            </button>
+          </div>
+          {showFlagged ? (
+            <div className="adm-table-wrap" style={{ borderTop: "1px solid #E5E7EB" }}>
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Entity</th>
+                    <th>Issue</th>
+                    <th>Snapshot</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {flaggedRows.map((item) => (
+                    <tr key={item.id}>
+                      <td className="adm-mono" style={{ color: "#6B7280" }}>#{item.rank}</td>
+                      <td>
+                        <div style={{ fontWeight: 500 }}>{item.title}</div>
+                        <div style={{ fontSize: "11.5px", color: "#6B7280" }}>{item.artist}</div>
+                      </td>
+                      <td>
+                        <span className="adm-badge adm-badge-warn">
+                          {item.metricUnit === "rank only"
+                            ? "Missing verified metric (rank only)"
+                            : `Unverified (${item.verificationStatus})`}
+                        </span>
+                      </td>
+                      <td style={{ color: "#6B7280" }}>{item.snapshotDate}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/admin-auth";
 import {
   compareEntityAcrossDsps,
+  getAvailablePerformanceDates,
   getChartRecords,
   getDspIntelligence,
   getFlagshipAnalytics,
@@ -31,8 +32,30 @@ export async function GET(request: NextRequest) {
       rawEntity === "album" || rawEntity === "artist" ? rawEntity : "song";
     const dsp = searchParams.get("dsp") || "all";
     const search = searchParams.get("q") || "";
-    const rows = getPerformanceRankings({ period, entityType, dsp, search });
-    return NextResponse.json({ ok: true, rows });
+    const availableDates = getAvailablePerformanceDates({ period, entityType, dsp });
+    const rawDate = (searchParams.get("date") || "").trim();
+    const selectedDate =
+      rawDate && rawDate !== "latest" && availableDates.includes(rawDate)
+        ? rawDate
+        : period === "lifetime" && dsp === "all"
+        ? "latest"
+        : availableDates[0] || "";
+    const allRows = getPerformanceRankings({
+      period,
+      entityType,
+      dsp,
+      search,
+      snapshotDate: selectedDate || undefined,
+    });
+    const rows = allRows.filter((r) => r.verificationStatus === "verified");
+    const flaggedRows = allRows.filter((r) => r.verificationStatus !== "verified");
+    return NextResponse.json({
+      ok: true,
+      rows,
+      flaggedRows,
+      availableDates,
+      selectedDate: selectedDate || null,
+    });
   }
 
   if (section === "dsp") {

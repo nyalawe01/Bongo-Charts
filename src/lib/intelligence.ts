@@ -343,14 +343,55 @@ export function getPerformanceOverview(): OverviewMetrics {
   };
 }
 
+export function getAvailablePerformanceDates(opts: {
+  period: "daily" | "weekly" | "monthly" | "lifetime";
+  entityType: "song" | "album" | "artist";
+  dsp: string;
+}): string[] {
+  const db = getDb();
+
+  if (opts.period === "lifetime") {
+    const category =
+      opts.entityType === "artist" ? "artists" : opts.entityType === "album" ? "albums" : "songs";
+    const platformFilter =
+      opts.dsp === "all" ? "('spotify', 'youtube', 'all_dsp')" : `('${opts.dsp.replace(/[^a-z_]/g, "")}')`;
+    const rows = db
+      .prepare(
+        `SELECT DISTINCT snapshot_date
+         FROM all_time_entries
+         WHERE category = ? AND platform IN ${platformFilter} AND snapshot_date IS NOT NULL
+         ORDER BY snapshot_date DESC`
+      )
+      .all(category) as Array<{ snapshot_date: string }>;
+    return rows.map((r) => r.snapshot_date).filter(Boolean);
+  }
+
+  const slugSuffix =
+    opts.entityType === "artist" ? "artists" : opts.entityType === "album" ? "albums" : "songs";
+  const dspPrefix = opts.dsp === "all" ? "all_dsp" : opts.dsp;
+  const chartSlug = `${dspPrefix}_${slugSuffix}`;
+
+  const rows = db
+    .prepare(
+      `SELECT DISTINCT tracking_week
+       FROM chart_entries
+       WHERE chart_slug = ? AND period_type = ? AND scope = 'tanzanian' AND tracking_week IS NOT NULL
+       ORDER BY tracking_week DESC`
+    )
+    .all(chartSlug, opts.period) as Array<{ tracking_week: string }>;
+  return rows.map((r) => r.tracking_week).filter(Boolean);
+}
+
 export function getPerformanceRankings(opts: {
   period: "daily" | "weekly" | "monthly" | "lifetime";
   entityType: "song" | "album" | "artist";
   dsp: string;
   search?: string;
+  snapshotDate?: string;
 }): PerformanceRow[] {
   const db = getDb();
   const q = (opts.search || "").trim().toLowerCase();
+  const requestedDate = (opts.snapshotDate || "").trim();
   const rows: PerformanceRow[] = [];
 
   if (opts.period === "lifetime") {
@@ -358,16 +399,33 @@ export function getPerformanceRankings(opts: {
       opts.entityType === "artist" ? "artists" : opts.entityType === "album" ? "albums" : "songs";
     const platformFilter =
       opts.dsp === "all" ? "('spotify', 'youtube', 'all_dsp')" : `('${opts.dsp.replace(/[^a-z_]/g, "")}')`;
-    const dbRows = db
-      .prepare(
-        `SELECT id, platform, category, snapshot_date, rank, previous_rank, peak_rank,
-                title, artist, artwork_url, total_streams
-         FROM all_time_entries
-         WHERE category = ? AND platform IN ${platformFilter}
-         ORDER BY total_streams DESC
-         LIMIT 200`
-      )
-      .all(category) as Array<{
+
+    const querySql =
+      requestedDate && requestedDate !== "latest"
+        ? `SELECT id, platform, category, snapshot_date, rank, previous_rank, peak_rank,
+                  title, artist, artwork_url, total_streams
+           FROM all_time_entries
+           WHERE category = ? AND platform IN ${platformFilter} AND snapshot_date = ?
+           ORDER BY total_streams DESC
+           LIMIT 200`
+        : `SELECT a.id, a.platform, a.category, a.snapshot_date, a.rank, a.previous_rank, a.peak_rank,
+                  a.title, a.artist, a.artwork_url, a.total_streams
+           FROM all_time_entries a
+           INNER JOIN (
+             SELECT platform, MAX(snapshot_date) AS max_date
+             FROM all_time_entries
+             WHERE category = ? AND platform IN ${platformFilter}
+             GROUP BY platform
+           ) latest ON latest.platform = a.platform AND latest.max_date = a.snapshot_date
+           WHERE a.category = ? AND a.platform IN ${platformFilter}
+           ORDER BY a.total_streams DESC
+           LIMIT 200`;
+
+    const dbRows = (
+      requestedDate && requestedDate !== "latest"
+        ? db.prepare(querySql).all(category, requestedDate)
+        : db.prepare(querySql).all(category, category)
+    ) as Array<{
       id: number;
       platform: string;
       snapshot_date: string;
@@ -414,13 +472,20 @@ export function getPerformanceRankings(opts: {
     const dspPrefix = opts.dsp === "all" ? "all_dsp" : opts.dsp;
     const chartSlug = `${dspPrefix}_${slugSuffix}`;
 
-    const latest = db
-      .prepare(
-        "SELECT tracking_week FROM chart_entries WHERE chart_slug = ? AND period_type = ? AND scope = 'tanzanian' ORDER BY tracking_week DESC LIMIT 1"
-      )
-      .get(chartSlug, opts.period) as { tracking_week: string } | undefined;
+    const targetPeriod =
+      requestedDate && requestedDate !== "latest"
+        ? (db
+            .prepare(
+              "SELECT tracking_week FROM chart_entries WHERE chart_slug = ? AND period_type = ? AND scope = 'tanzanian' AND tracking_week = ? LIMIT 1"
+            )
+            .get(chartSlug, opts.period, requestedDate) as { tracking_week: string } | undefined)
+        : (db
+            .prepare(
+              "SELECT tracking_week FROM chart_entries WHERE chart_slug = ? AND period_type = ? AND scope = 'tanzanian' ORDER BY tracking_week DESC LIMIT 1"
+            )
+            .get(chartSlug, opts.period) as { tracking_week: string } | undefined);
 
-    if (latest) {
+    if (targetPeriod) {
       const dbRows = db
         .prepare(
           `SELECT id, rank, last_week_rank, peak_rank, weeks_on_chart, movement_type,
@@ -430,7 +495,7 @@ export function getPerformanceRankings(opts: {
            ORDER BY rank ASC
            LIMIT 100`
         )
-        .all(chartSlug, opts.period, latest.tracking_week) as Array<{
+        .all(chartSlug, opts.period, targetPeriod.tracking_week) as Array<{
         id: number;
         rank: number;
         last_week_rank: number | null;
@@ -493,7 +558,7 @@ export function getPerformanceRankings(opts: {
           weeksOnChart: r.weeks_on_chart,
           movementType: r.movement_type,
           verificationStatus: status,
-          snapshotDate: latest.tracking_week,
+          snapshotDate: targetPeriod.tracking_week,
           artworkUrl: r.artwork_url,
         });
       }
