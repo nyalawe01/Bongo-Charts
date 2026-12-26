@@ -942,15 +942,19 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
     sources.push({ name: "Official Apple Music Tanzania RSS v2 (Top 50 Songs)", count: appleRssSongs.length, note: "Fetched directly from Apple", isStaleWarning: false });
     sources.push({ name: "Official Apple Music Tanzania RSS v2 (Top 25 Albums)", count: appleRssAlbums.length, note: "Fetched directly from Apple", isStaleWarning: false });
 
-    // C. Official Audiomack Weekly 100: Tanzania (Direct $0)
+    // C. Official Audiomack Top 100 Songs: Tanzania (https://audiomack.com/top/songs, Direct $0)
     try {
       const amTracks = await fetchAudiomackTanzaniaWeekly100();
       const amFetchedAt = new Date().toISOString();
       for (let i = 0; i < amTracks.length; i++) {
         const item = amTracks[i];
-        const artistCredit = item.featuring
-          ? `${item.artist} feat. ${item.featuring}`
-          : item.artist;
+        const featAlreadyIncluded =
+          Boolean(item.featuring) &&
+          item.artist.toLowerCase().includes(item.featuring!.toLowerCase());
+        const artistCredit =
+          item.featuring && !featAlreadyIncluded
+            ? `${item.artist} feat. ${item.featuring}`
+            : item.artist;
         const externalKey = `audiomack::songs::${item.id}`;
         const { song, confidence, reason } = resolveSongCandidate(db, artistCredit, item.title, {
           artworkUrl: item.artworkUrl,
@@ -962,7 +966,7 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
           externalId: item.id,
           externalTitle: item.title,
           externalArtist: artistCredit,
-          externalUrl: item.urlSlug ? `https://audiomack.com/song/${item.urlSlug}` : "https://audiomack.com/geo-charts/playlist/tanzania",
+          externalUrl: item.urlSlug ? `https://audiomack.com/song/${item.urlSlug}` : "https://audiomack.com/top/songs",
           artworkUrl: item.artworkUrl,
           canonicalId: song.id,
           confidence,
@@ -981,15 +985,15 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
           "audiomack",
           "songs",
           externalKey,
-          i + 1,
-          null,
+          item.rank || i + 1,
+          item.movement ?? null,
           item.plays,
           artistCredit,
           item.title,
           item.artworkUrl,
-          item.urlSlug ? `https://audiomack.com/song/${item.urlSlug}` : "https://audiomack.com/geo-charts/playlist/tanzania",
-          "https://audiomack.com/geo-charts/playlist/tanzania",
-          "Official Audiomack Weekly 100: Tanzania",
+          item.urlSlug ? `https://audiomack.com/song/${item.urlSlug}` : "https://audiomack.com/top/songs",
+          "https://audiomack.com/top/songs",
+          "Official Audiomack Top 100 Songs: Tanzania",
           amFetchedAt
         );
         itemsIngested++;
@@ -1002,20 +1006,20 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
                supported_categories_json = '["songs","artists"]',
                platform_weight = 0.75,
                include_in_aggregate = 1,
-               update_frequency = 'Weekly (Every Friday)',
+               update_frequency = 'Daily',
                last_sync_at = ?,
                error_status = NULL
            WHERE dsp_slug = 'audiomack'`
         ).run(amFetchedAt);
       }
       sources.push({
-        name: "Official Audiomack Weekly 100: Tanzania",
+        name: "Official Audiomack Top 100 Songs: Tanzania",
         count: amTracks.length,
-        note: "Fetched directly from Audiomack",
+        note: "Fetched directly from Audiomack API (country=TZ)",
         isStaleWarning: false,
       });
     } catch (amErr) {
-      console.error("[pipeline] Audiomack Weekly 100 TZ sync warning:", amErr);
+      console.error("[pipeline] Audiomack Top Songs TZ sync warning:", amErr);
     }
 
     // D. Optional YouTube Data API v3 live TZ Most Popular Music Videos
@@ -1845,12 +1849,14 @@ export function recomputeChartEdition(
 
       const eligiblePoints =
         (incApple ? b.apple_music?.points ?? 0 : 0) +
+        (incAudiomack ? b.audiomack?.points ?? 0 : 0) +
         (incYoutube ? b.youtube?.points ?? 0 : 0) +
         (incShazam ? b.shazam?.points ?? 0 : 0) +
         (incSpotify ? b.spotify?.points ?? 0 : 0);
 
       const activeDspCount =
         (b.apple_music ? 1 : 0) +
+        (b.audiomack ? 1 : 0) +
         (b.youtube ? 1 : 0) +
         (b.shazam ? 1 : 0) +
         (b.spotify ? 1 : 0);
@@ -1942,7 +1948,9 @@ export function recomputeChartEdition(
         dspCount: 1,
         totalPoints: (c.breakdown as DspScoreDetail).shazam?.normPoints ?? 0,
       }));
-    saveChart("shazam_songs", scope, "song", 50, shazamSongs);
+    if (shazamSongs.length > 0) {
+      saveChart("shazam_songs", scope, "song", 50, shazamSongs);
+    }
 
     const spSongs = songCandidates
       .filter((c) => Boolean((c.breakdown as DspScoreDetail).spotify))
@@ -2102,6 +2110,7 @@ export function recomputeChartEdition(
         if (mode === "all_dsp") {
           pts =
             (incApple ? b.apple_music?.points ?? 0 : 0) +
+            (incAudiomack ? b.audiomack?.points ?? 0 : 0) +
             (incYoutube ? b.youtube?.points ?? 0 : 0) +
             (incShazam ? b.shazam?.points ?? 0 : 0) +
             (incSpotify ? b.spotify?.points ?? 0 : 0);
@@ -2231,7 +2240,10 @@ export function recomputeChartEdition(
     saveChart("apple_music_artists", scope, "artist", 25, buildArtistChart("apple_music"));
     saveChart("audiomack_artists", scope, "artist", 25, buildArtistChart("audiomack"));
     saveChart("youtube_artists", scope, "artist", 25, buildArtistChart("youtube"));
-    saveChart("shazam_artists", scope, "artist", 25, buildArtistChart("shazam"));
+    const shazamArtists = buildArtistChart("shazam");
+    if (shazamArtists.length > 0) {
+      saveChart("shazam_artists", scope, "artist", 25, shazamArtists);
+    }
 
     const spArtists = buildArtistChart("spotify");
     if (spArtists.length > 0) {

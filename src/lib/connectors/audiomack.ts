@@ -1,5 +1,13 @@
+import crypto from "node:crypto";
+
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
+
+const AUDIOMACK_API_BASE = "https://api.audiomack.com/v1";
+const AUDIOMACK_CONSUMER_KEY =
+  process.env.AUDIOMACK_CONSUMER_KEY || "audiomack-web";
+const AUDIOMACK_CONSUMER_SECRET =
+  process.env.AUDIOMACK_CONSUMER_SECRET || "bd8a07e9f23fbe9d808646b730f89b8e";
 
 export interface AudiomackTrackItem {
   rank: number;
@@ -10,6 +18,7 @@ export interface AudiomackTrackItem {
   artworkUrl: string | null;
   plays: number | null;
   urlSlug?: string;
+  movement?: number | null;
 }
 
 export interface AudiomackArtistCatalog {
@@ -18,6 +27,50 @@ export interface AudiomackArtistCatalog {
   profileUrl: string;
   songs: AudiomackTrackItem[];
   albums: AudiomackTrackItem[];
+}
+
+function rfc3986Encode(str: string): string {
+  return encodeURIComponent(str).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+function buildAudiomackOAuthHeader(
+  method: string,
+  baseUrl: string,
+  queryParams: Record<string, string>
+): string {
+  const oauthParams: Record<string, string> = {
+    oauth_consumer_key: AUDIOMACK_CONSUMER_KEY,
+    oauth_nonce: crypto.randomBytes(12).toString("hex"),
+    oauth_signature_method: "HMAC-SHA1",
+    oauth_timestamp: Math.floor(Date.now() / 1000).toString(),
+    oauth_version: "1.0",
+  };
+  const allParams = { ...queryParams, ...oauthParams };
+  const paramStr = Object.keys(allParams)
+    .sort()
+    .map((k) => `${rfc3986Encode(k)}=${rfc3986Encode(String(allParams[k]))}`)
+    .join("&");
+  const sigBase = [
+    method.toUpperCase(),
+    rfc3986Encode(baseUrl),
+    rfc3986Encode(paramStr),
+  ].join("&");
+  const signingKey = `${rfc3986Encode(AUDIOMACK_CONSUMER_SECRET)}&`;
+  oauthParams.oauth_signature = crypto
+    .createHmac("sha1", signingKey)
+    .update(sigBase)
+    .digest("base64");
+
+  return (
+    "OAuth " +
+    Object.keys(oauthParams)
+      .sort()
+      .map((k) => `${k}="${rfc3986Encode(oauthParams[k])}"`)
+      .join(", ")
+  );
 }
 
 function unescapeRscJson(raw: string): string {
@@ -94,7 +147,100 @@ export function normalizeAudiomackSlug(input: string): string | null {
   return null;
 }
 
+interface AudiomackApiSong {
+  id?: number | string;
+  title?: string;
+  artist?: string;
+  featuring?: string;
+  image?: string;
+  image_base?: string;
+  url_slug?: string;
+  stats?: { "plays-raw"?: number | string | null };
+  rank_data?: { rank?: number | string | null; dailyChange?: number | string | null };
+}
+
+/**
+ * Fetches the live Tanzania Top Songs chart that powers https://audiomack.com/top/songs
+ * for listeners geolocated in Tanzania (country=TZ), directly via Audiomack's official v1 API.
+ */
+export async function fetchAudiomackTanzaniaTopSongs(
+  limit = 100
+): Promise<AudiomackTrackItem[]> {
+  const baseUrl = `${AUDIOMACK_API_BASE}/chart/songs/daily`;
+  const pageSize = 50;
+  const pagesNeeded = Math.max(1, Math.ceil(Math.min(limit, 100) / pageSize));
+  const out: AudiomackTrackItem[] = [];
+  const seen = new Set<string>();
+
+  for (let page = 1; page <= pagesNeeded; page++) {
+    const params: Record<string, string> = {
+      country: "TZ",
+      limit: String(pageSize),
+      page: String(page),
+    };
+    const qs = new URLSearchParams(params).toString();
+    const res = await fetch(`${baseUrl}?${qs}`, {
+      headers: {
+        Authorization: buildAudiomackOAuthHeader("GET", baseUrl, params),
+        "User-Agent": UA,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(15000),
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      throw new Error(`Audiomack v1 Top Songs TZ page ${page} returned HTTP ${res.status}`);
+    }
+
+    const json = (await res.json()) as { results?: AudiomackApiSong[] };
+    const rows = json.results ?? [];
+    if (rows.length === 0) break;
+
+    for (const item of rows) {
+      const id = String(item.id ?? "").trim();
+      const title = (item.title ?? "").trim();
+      const artist = (item.artist ?? "").trim();
+      if (!id || !title || !artist || seen.has(id)) continue;
+      seen.add(id);
+
+      const rawPlays = Number(item.stats?.["plays-raw"]);
+      const rawRank = Number(item.rank_data?.rank);
+      const rawChange = parseInt(String(item.rank_data?.dailyChange ?? ""), 10);
+      const feat = (item.featuring ?? "").trim();
+      const featAlreadyInArtist =
+        feat.length > 0 && artist.toLowerCase().includes(feat.toLowerCase());
+      const artwork = item.image || item.image_base || null;
+
+      out.push({
+        rank: Number.isFinite(rawRank) && rawRank > 0 ? rawRank : out.length + 1,
+        id,
+        title,
+        artist,
+        featuring: feat && !featAlreadyInArtist ? feat : undefined,
+        artworkUrl: artwork && artwork.startsWith("http") ? artwork : null,
+        plays: Number.isFinite(rawPlays) && rawPlays > 0 ? rawPlays : null,
+        urlSlug: item.url_slug || undefined,
+        movement: Number.isFinite(rawChange) ? rawChange : null,
+      });
+
+      if (out.length >= limit) break;
+    }
+
+    if (out.length >= limit || rows.length < pageSize) break;
+  }
+
+  return out;
+}
+
 export async function fetchAudiomackTanzaniaWeekly100(): Promise<AudiomackTrackItem[]> {
+  try {
+    const live = await fetchAudiomackTanzaniaTopSongs(100);
+    if (live.length > 0) return live;
+  } catch (err) {
+    console.warn("[audiomack] Official v1 Top Songs TZ failed, falling back to geo-charts playlist:", err);
+  }
+
   const res = await fetch("https://audiomack.com/geo-charts/playlist/tanzania", {
     headers: {
       "User-Agent": UA,
