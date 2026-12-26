@@ -560,12 +560,36 @@ function initSchema(db: DatabaseSync): void {
       dsp_links_json TEXT NOT NULL DEFAULT '{}',
       notes TEXT,
       status TEXT NOT NULL DEFAULT 'pending',
-      created_at TEXT NOT NULL
+      validation_json TEXT NOT NULL DEFAULT '{}',
+      flagged_count INTEGER NOT NULL DEFAULT 0,
+      admin_notes TEXT,
+      reviewed_by TEXT,
+      reviewed_at TEXT,
+      connected_entity_id TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT
     );
 
     CREATE INDEX IF NOT EXISTS idx_profile_submissions_status
       ON profile_submissions(status, created_at DESC);
   `);
+
+  const subMigrations = [
+    "ALTER TABLE profile_submissions ADD COLUMN validation_json TEXT NOT NULL DEFAULT '{}'",
+    "ALTER TABLE profile_submissions ADD COLUMN flagged_count INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE profile_submissions ADD COLUMN admin_notes TEXT",
+    "ALTER TABLE profile_submissions ADD COLUMN reviewed_by TEXT",
+    "ALTER TABLE profile_submissions ADD COLUMN reviewed_at TEXT",
+    "ALTER TABLE profile_submissions ADD COLUMN connected_entity_id TEXT",
+    "ALTER TABLE profile_submissions ADD COLUMN updated_at TEXT",
+  ];
+  for (const sql of subMigrations) {
+    try {
+      db.exec(sql);
+    } catch {
+      // Column already exists
+    }
+  }
 }
 
 function seedInitialArtists(db: DatabaseSync): void {

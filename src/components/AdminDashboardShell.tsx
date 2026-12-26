@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
+  UserPlus,
   Users,
 } from "lucide-react";
 import {
@@ -34,15 +35,18 @@ import { ContentIntelligenceSection } from "@/components/admin/ContentIntelligen
 import { DataInfrastructureSection } from "@/components/admin/DataInfrastructureSection";
 import { ChartsAdminSection } from "@/components/admin/ChartsAdminSection";
 import { SettingsAdminSection } from "@/components/admin/SettingsAdminSection";
+import { ProfileSubmissionsSection } from "@/components/admin/ProfileSubmissionsSection";
 
 export function AdminDashboardShell({
   userEmail,
   userRole,
   pendingMatches,
+  pendingSubmissions = 0,
 }: {
   userEmail: string;
   userRole: string;
   pendingMatches: number;
+  pendingSubmissions?: number;
 }) {
   const router = useRouter();
   const [activeId, setActiveId] = useState("overview");
@@ -54,6 +58,12 @@ export function AdminDashboardShell({
         { id: "search", title: "Quick Search", icon: Search, shortcut: "⌘K" },
         { id: "overview", title: "Overview", icon: LayoutDashboard },
         { id: "activity", title: "Activity", icon: Activity },
+        {
+          id: "submissions",
+          title: "Profile Submissions",
+          icon: UserPlus,
+          badge: pendingSubmissions > 0 ? pendingSubmissions : undefined,
+        },
       ],
     },
     {
@@ -137,6 +147,8 @@ export function AdminDashboardShell({
       {(activeId === "overview" || activeId === "activity") && (
         <OverviewSection mode={activeId} onNavigate={setActiveId} />
       )}
+
+      {activeId === "submissions" && <ProfileSubmissionsSection />}
 
       {(activeId === "chart-management" ||
         activeId === "chart-entries" ||

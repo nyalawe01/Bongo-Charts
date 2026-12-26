@@ -1,34 +1,17 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import {
+  DSP_KEYS,
+  PLATFORM_LABELS,
+  SOCIAL_KEYS,
+  type DspKey,
+  type LinkValidationResult,
+  type PlatformKey,
+  type SocialKey,
+  validateSubmissionLinks,
+} from "@/lib/submission-validator";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const SOCIAL_KEYS = ["instagram", "tiktok", "youtube", "x", "facebook"] as const;
-const DSP_KEYS = [
-  "spotify",
-  "apple_music",
-  "audiomack",
-  "boomplay",
-  "shazam",
-  "deezer",
-] as const;
-
-type SocialKey = (typeof SOCIAL_KEYS)[number];
-type DspKey = (typeof DSP_KEYS)[number];
-
-const LABELS: Record<SocialKey | DspKey, string> = {
-  instagram: "Instagram",
-  tiktok: "TikTok",
-  youtube: "YouTube",
-  x: "X (Twitter)",
-  facebook: "Facebook",
-  spotify: "Spotify",
-  apple_music: "Apple Music",
-  audiomack: "Audiomack",
-  boomplay: "Boomplay",
-  shazam: "Shazam",
-  deezer: "Deezer",
-};
 
 function escapeHtml(str: string): string {
   return str
@@ -51,6 +34,15 @@ function sanitizeLinks<K extends string>(
     out[key] = val.slice(0, 300);
   }
   return out;
+}
+
+function badgeText(res: LinkValidationResult | undefined): string {
+  if (!res) return "";
+  if (res.status === "valid") return `<span style="color:#047857;font-size:12px;">[Verified]</span>`;
+  if (res.status === "invalid") {
+    return `<span style="color:#b91c1c;font-size:12px;font-weight:bold;">[FLAGGED: ${escapeHtml(res.reason)}]</span>`;
+  }
+  return `<span style="color:#92400e;font-size:12px;">[Check manually]</span>`;
 }
 
 export async function POST(request: Request) {
@@ -80,22 +72,13 @@ export async function POST(request: Request) {
       );
     }
     if (!fullName || fullName.length < 2) {
-      return NextResponse.json(
-        { error: "Please enter your full name." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Please enter your full name." }, { status: 400 });
     }
     if (!email || !EMAIL_RE.test(email)) {
-      return NextResponse.json(
-        { error: "Please enter a valid email address." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
     }
     if (!phone || phone.replace(/\D/g, "").length < 7) {
-      return NextResponse.json(
-        { error: "Please enter a valid phone number." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Please enter a valid phone number." }, { status: 400 });
     }
     if (!stageName || stageName.length < 2) {
       return NextResponse.json(
@@ -111,8 +94,7 @@ export async function POST(request: Request) {
 
     const socialLinks = sanitizeLinks(body.socialLinks, SOCIAL_KEYS);
     // Strict separation: content creators only store social media links (no DSPs).
-    const dspLinks =
-      role === "artist" ? sanitizeLinks(body.dspLinks, DSP_KEYS) : {};
+    const dspLinks = role === "artist" ? sanitizeLinks(body.dspLinks, DSP_KEYS) : {};
 
     const socialCount = Object.keys(socialLinks).length;
     const dspCount = Object.keys(dspLinks).length;
@@ -125,37 +107,30 @@ export async function POST(request: Request) {
     }
     if (role === "artist" && socialCount === 0 && dspCount === 0) {
       return NextResponse.json(
-        {
-          error:
-            "Please provide at least one social media or DSP streaming profile link.",
-        },
+        { error: "Please provide at least one social media or DSP streaming profile link." },
         { status: 400 }
       );
     }
 
-    // Store submission in SQLite
+    // Validate submitted links (format, domain, and reachability) without auto-linking.
+    const validation = await validateSubmissionLinks(
+      role,
+      socialLinks as Partial<Record<SocialKey, string>>,
+      dspLinks as Partial<Record<DspKey, string>>
+    );
+
+    const status = validation.flaggedCount > 0 ? "flagged" : "pending";
+    const nowIso = new Date().toISOString();
+
+    // Persist submission in SQLite for Admin Dashboard review & approval
     try {
       const db = getDb();
-      db.exec(`
-        CREATE TABLE IF NOT EXISTS profile_submissions (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          role TEXT NOT NULL CHECK (role IN ('artist', 'creator')),
-          full_name TEXT NOT NULL,
-          email TEXT NOT NULL,
-          phone TEXT NOT NULL,
-          stage_name TEXT NOT NULL,
-          social_links_json TEXT NOT NULL DEFAULT '{}',
-          dsp_links_json TEXT NOT NULL DEFAULT '{}',
-          notes TEXT,
-          status TEXT NOT NULL DEFAULT 'pending',
-          created_at TEXT NOT NULL
-        );
-      `);
       db.prepare(
         `INSERT INTO profile_submissions (
           role, full_name, email, phone, stage_name,
-          social_links_json, dsp_links_json, notes, status, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
+          social_links_json, dsp_links_json, notes, status,
+          validation_json, flagged_count, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(
         role,
         fullName,
@@ -165,13 +140,17 @@ export async function POST(request: Request) {
         JSON.stringify(socialLinks),
         JSON.stringify(dspLinks),
         notes || null,
-        new Date().toISOString()
+        status,
+        JSON.stringify(validation.results),
+        validation.flaggedCount,
+        nowIso,
+        nowIso
       );
     } catch {
       // Non-fatal on read-only serverless environments
     }
 
-    // Notify info@bongo-chart.com via Resend when configured
+    // Send email directly to info@bongo-chart.com via Resend when configured
     const apiKey = process.env.RESEND_API_KEY;
     const toEmail = process.env.CONTACT_TO_EMAIL || "info@bongo-chart.com";
     const fromEmail =
@@ -183,51 +162,86 @@ export async function POST(request: Request) {
       const renderLinksList = (map: Record<string, string | undefined>) =>
         Object.entries(map)
           .filter(([, v]) => Boolean(v))
-          .map(
-            ([k, v]) =>
-              `<li><strong>${escapeHtml(LABELS[k as SocialKey | DspKey] || k)}:</strong> ${escapeHtml(String(v))}</li>`
-          )
+          .map(([k, v]) => {
+            const vr = validation.results[k];
+            const href = vr?.normalizedUrl || String(v);
+            const safeHref = /^https?:\/\//i.test(href) ? escapeHtml(href) : "";
+            const linkHtml = safeHref
+              ? `<a href="${safeHref}" style="color:#0756C9;">${escapeHtml(String(v))}</a>`
+              : escapeHtml(String(v));
+            return `<li style="margin:4px 0;"><strong>${escapeHtml(PLATFORM_LABELS[k as PlatformKey] || k)}:</strong> ${linkHtml} ${badgeText(vr)}</li>`;
+          })
           .join("");
 
       const socialHtml = renderLinksList(socialLinks);
       const dspHtml = renderLinksList(dspLinks);
 
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [toEmail],
-          reply_to: email,
-          subject: `[Bongo Charts ${roleLabel} Submission] ${stageName}`,
-          html: `
-            <div style="font-family: Helvetica, Arial, sans-serif; max-width: 640px; color: #111111;">
-              <h2 style="margin: 0 0 12px;">New ${escapeHtml(roleLabel)} Profile Submission</h2>
-              <p style="margin: 4px 0;"><strong>Role:</strong> ${escapeHtml(roleLabel)}</p>
-              <p style="margin: 4px 0;"><strong>${role === "artist" ? "Artist / Stage Name" : "Creator Name"}:</strong> ${escapeHtml(stageName)}</p>
-              <p style="margin: 4px 0;"><strong>Full Name:</strong> ${escapeHtml(fullName)}</p>
-              <p style="margin: 4px 0;"><strong>Email:</strong> ${escapeHtml(email)}</p>
-              <p style="margin: 4px 0;"><strong>Phone:</strong> ${escapeHtml(phone)}</p>
-              ${socialHtml ? `<h3 style="margin: 16px 0 6px;">Social Media Links</h3><ul style="margin: 0; padding-left: 18px;">${socialHtml}</ul>` : ""}
-              ${role === "artist" && dspHtml ? `<h3 style="margin: 16px 0 6px;">DSP / Streaming Links</h3><ul style="margin: 0; padding-left: 18px;">${dspHtml}</ul>` : ""}
-              ${notes ? `<hr style="margin: 16px 0; border: none; border-top: 1px solid #e5e7eb;" /><p style="white-space: pre-wrap; line-height: 1.6;"><strong>Notes:</strong><br/>${escapeHtml(notes)}</p>` : ""}
-            </div>
-          `,
-        }),
-      });
-      emailSent = res.ok;
+      const flaggedBanner =
+        validation.flaggedCount > 0
+          ? `<div style="margin:12px 0;padding:12px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px;">
+               <strong>Action Needed:</strong> ${validation.flaggedCount} submitted ${validation.flaggedCount === 1 ? "link looks" : "links look"} invalid or unreachable. Please review in the Admin Dashboard, contact the submitter, or locate the correct link manually before approving.
+             </div>`
+          : "";
+
+      const subjectPrefix =
+        validation.flaggedCount > 0
+          ? `[FLAGGED · ${roleLabel} Submission]`
+          : `[Bongo Charts ${roleLabel} Submission]`;
+
+      try {
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: fromEmail,
+            to: [toEmail],
+            reply_to: email,
+            subject: `${subjectPrefix} ${stageName}`,
+            html: `
+              <div style="font-family: Helvetica, Arial, sans-serif; max-width: 640px; color: #111111;">
+                <h2 style="margin: 0 0 12px;">New ${escapeHtml(roleLabel)} Profile Submission</h2>
+                ${flaggedBanner}
+                <p style="margin: 4px 0;"><strong>Role:</strong> ${escapeHtml(roleLabel)}</p>
+                <p style="margin: 4px 0;"><strong>${role === "artist" ? "Artist / Stage Name" : "Creator Name"}:</strong> ${escapeHtml(stageName)}</p>
+                <p style="margin: 4px 0;"><strong>Full Name:</strong> ${escapeHtml(fullName)}</p>
+                <p style="margin: 4px 0;"><strong>Email:</strong> <a href="mailto:${escapeHtml(email)}" style="color:#0756C9;">${escapeHtml(email)}</a></p>
+                <p style="margin: 4px 0;"><strong>Phone:</strong> ${escapeHtml(phone)}</p>
+                <p style="margin: 4px 0;"><strong>Status:</strong> ${status === "flagged" ? "Flagged (needs review)" : "Pending approval"}</p>
+                ${socialHtml ? `<h3 style="margin: 16px 0 6px;">Social Media Links</h3><ul style="margin: 0; padding-left: 18px;">${socialHtml}</ul>` : ""}
+                ${role === "artist" && dspHtml ? `<h3 style="margin: 16px 0 6px;">DSP / Streaming Links</h3><ul style="margin: 0; padding-left: 18px;">${dspHtml}</ul>` : ""}
+                ${notes ? `<hr style="margin: 16px 0; border: none; border-top: 1px solid #e5e7eb;" /><p style="white-space: pre-wrap; line-height: 1.6;"><strong>Notes:</strong><br/>${escapeHtml(notes)}</p>` : ""}
+                <hr style="margin: 18px 0; border: none; border-top: 1px solid #e5e7eb;" />
+                <p style="margin: 0; font-size: 13px;">
+                  Review, edit links, approve, and connect this profile in the
+                  <a href="https://www.bongo-chart.com/admin" style="color:#0756C9;font-weight:bold;">Bongo Charts Admin Dashboard</a>.
+                </p>
+              </div>
+            `,
+          }),
+        });
+        emailSent = res.ok;
+      } catch {
+        emailSent = false;
+      }
     }
+
+    const baseMessage =
+      role === "artist"
+        ? "Thank you! Your artist profile has been received and sent to our team for review before adding you to our tracking roster."
+        : "Thank you! Your creator profile has been received and sent to our team for review before adding you to our tracking roster.";
 
     return NextResponse.json({
       ok: true,
       emailSent,
+      status,
+      flaggedCount: validation.flaggedCount,
       message:
-        role === "artist"
-          ? "Thank you! Your artist profile has been submitted for verification and tracking."
-          : "Thank you! Your creator profile has been submitted for verification and tracking.",
+        validation.flaggedCount > 0
+          ? `${baseMessage} Note: ${validation.flaggedCount} submitted ${validation.flaggedCount === 1 ? "link" : "links"} could not be verified automatically — our team will review and reach out if needed.`
+          : baseMessage,
     });
   } catch {
     return NextResponse.json(
