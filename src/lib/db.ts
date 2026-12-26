@@ -572,6 +572,54 @@ function initSchema(db: DatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS idx_profile_submissions_status
       ON profile_submissions(status, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS album_tracks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      album_id TEXT NOT NULL,
+      track_number INTEGER,
+      title TEXT NOT NULL,
+      normalized_title TEXT NOT NULL,
+      artist_name TEXT NOT NULL,
+      duration_ms INTEGER,
+      isrc TEXT,
+      source TEXT NOT NULL DEFAULT 'apple_music',
+      external_track_id TEXT,
+      created_at TEXT NOT NULL,
+      UNIQUE(album_id, normalized_title)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_album_tracks_album
+      ON album_tracks(album_id, track_number);
+
+    CREATE TABLE IF NOT EXISTS youtube_album_videos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      album_id TEXT NOT NULL,
+      album_track_id INTEGER NOT NULL,
+      video_id TEXT NOT NULL,
+      video_type TEXT NOT NULL CHECK (video_type IN ('official_video', 'official_audio', 'lyric_video', 'visualizer')),
+      raw_title TEXT NOT NULL,
+      channel_id TEXT,
+      channel_title TEXT,
+      published_at TEXT,
+      latest_views INTEGER NOT NULL DEFAULT 0,
+      last_checked_at TEXT NOT NULL,
+      match_reason TEXT,
+      UNIQUE(album_id, video_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_yt_album_videos_album
+      ON youtube_album_videos(album_id, video_type);
+
+    CREATE INDEX IF NOT EXISTS idx_yt_album_videos_vid
+      ON youtube_album_videos(video_id);
+
+    CREATE TABLE IF NOT EXISTS youtube_album_video_snapshots (
+      video_id TEXT NOT NULL,
+      snapshot_date TEXT NOT NULL,
+      view_count INTEGER NOT NULL,
+      captured_at TEXT NOT NULL,
+      PRIMARY KEY(video_id, snapshot_date)
+    );
   `);
 
   const subMigrations = [

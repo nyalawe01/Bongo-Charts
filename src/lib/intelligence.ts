@@ -950,6 +950,74 @@ export function getChartRecords() {
   return { longestChartingSongs, mostNumberOnes, allTimeTopSongs };
 }
 
+export interface YouTubeAlbumBreakdownRow {
+  id: string;
+  rank: number;
+  title: string;
+  artist: string;
+  totalViews: number;
+  videoCount: number;
+  trackCount: number;
+  officialVideoViews: number;
+  officialAudioViews: number;
+  lyricVideoViews: number;
+  visualizerViews: number;
+  snapshotDate: string;
+}
+
+export function getYouTubeAlbumsBreakdown(): YouTubeAlbumBreakdownRow[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT
+         al.id AS album_id,
+         al.title,
+         al.artist_credit AS artist_name,
+         SUM(yv.latest_views) AS total_views,
+         COUNT(DISTINCT yv.video_id) AS video_count,
+         (SELECT COUNT(*) FROM album_tracks at WHERE at.album_id = al.id) AS track_count,
+         SUM(CASE WHEN yv.video_type = 'official_video' THEN yv.latest_views ELSE 0 END) AS official_video_views,
+         SUM(CASE WHEN yv.video_type = 'official_audio' THEN yv.latest_views ELSE 0 END) AS official_audio_views,
+         SUM(CASE WHEN yv.video_type = 'lyric_video' THEN yv.latest_views ELSE 0 END) AS lyric_video_views,
+         SUM(CASE WHEN yv.video_type = 'visualizer' THEN yv.latest_views ELSE 0 END) AS visualizer_views,
+         MAX(substr(yv.last_checked_at, 1, 10)) AS snapshot_date
+       FROM albums al
+       INNER JOIN youtube_album_videos yv ON yv.album_id = al.id
+       WHERE al.is_tanzanian = 1 AND yv.latest_views > 0
+       GROUP BY al.id
+       ORDER BY total_views DESC
+       LIMIT 100`
+    )
+    .all() as Array<{
+    album_id: string;
+    title: string;
+    artist_name: string;
+    total_views: number;
+    video_count: number;
+    track_count: number;
+    official_video_views: number;
+    official_audio_views: number;
+    lyric_video_views: number;
+    visualizer_views: number;
+    snapshot_date: string;
+  }>;
+
+  return rows.map((r, idx) => ({
+    id: r.album_id,
+    rank: idx + 1,
+    title: r.title,
+    artist: r.artist_name,
+    totalViews: r.total_views,
+    videoCount: r.video_count,
+    trackCount: r.track_count,
+    officialVideoViews: r.official_video_views,
+    officialAudioViews: r.official_audio_views,
+    lyricVideoViews: r.lyric_video_views,
+    visualizerViews: r.visualizer_views,
+    snapshotDate: r.snapshot_date || "",
+  }));
+}
+
 export function getContentDiscoveries(): ContentDiscovery[] {
   const db = getDb();
   const discoveries: ContentDiscovery[] = [];

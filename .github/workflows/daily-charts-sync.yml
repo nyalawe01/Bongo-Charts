@@ -38,6 +38,7 @@ jobs:
             import { syncShazamTanzaniaCharts } from './src/lib/shazam-sync';
             import { syncBoomplayTanzaniaCharts } from './src/lib/boomplay-sync';
             import { syncAudiomackAllTimeAndSnapshots } from './src/lib/audiomack-streams-sync';
+            import { syncYouTubeAlbums } from './src/lib/youtube-albums-sync';
             import { getDb } from './src/lib/db';
             (async () => {
               const res = await runFullTanzaniaSync();
@@ -69,6 +70,16 @@ jobs:
                 console.log('Audiomack All-Time & Snapshots complete:', amAt);
               } catch (e) {
                 console.warn('Audiomack All-Time warning:', e);
+              }
+              try {
+                const ytAlb = await syncYouTubeAlbums({
+                  maxTracklistArtists: 200,
+                  maxChannelSearches: 40,
+                  maxTopicSearches: 25,
+                });
+                console.log('YouTube Albums Sync complete:', ytAlb);
+              } catch (e) {
+                console.warn('YouTube Albums Sync warning:', e);
               }
               const db = getDb();
               db.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE; VACUUM;');

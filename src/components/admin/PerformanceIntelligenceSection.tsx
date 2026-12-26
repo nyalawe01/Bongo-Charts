@@ -41,7 +41,21 @@ export function PerformanceIntelligenceSection({
     lifetimeSongs: PerformanceRow[];
     lifetimeArtists: PerformanceRow[];
   } | null>(null);
-  const [dspTab, setDspTab] = useState<"songs" | "artists" | "albums" | "lifetime">("songs");
+  const [dspTab, setDspTab] = useState<"songs" | "artists" | "albums" | "lifetime" | "yt-albums">("songs");
+  const [ytAlbums, setYtAlbums] = useState<Array<{
+    id: string;
+    rank: number;
+    title: string;
+    artist: string;
+    totalViews: number;
+    videoCount: number;
+    trackCount: number;
+    officialVideoViews: number;
+    officialAudioViews: number;
+    lyricVideoViews: number;
+    visualizerViews: number;
+    snapshotDate: string;
+  }>>([]);
   const [compareQuery, setCompareQuery] = useState("");
   const [compareResults, setCompareResults] = useState<Array<{ dsp: string; chart: string; entity: string; artist: string; rank: number | null; metricValue: number | null; metricUnit: string; period: string }>>([]);
 
@@ -94,6 +108,12 @@ export function PerformanceIntelligenceSection({
       .then((r) => r.json())
       .then((j) => setDspData(j.data || null))
       .finally(() => setLoading(false));
+    if (activeDsp === "youtube") {
+      fetch("/api/admin/intelligence?section=youtube_albums")
+        .then((r) => r.json())
+        .then((j) => setYtAlbums(j.rows || []))
+        .catch(() => {});
+    }
   }, [mode, activeDsp, dspDate]);
 
   useEffect(() => {
@@ -309,6 +329,9 @@ export function PerformanceIntelligenceSection({
               onClick={() => {
                 setActiveDsp(p.id);
                 setDspDate("");
+                if (p.id !== "youtube" && dspTab === "yt-albums") {
+                  setDspTab("songs");
+                }
               }}
             >
               {p.label}
@@ -388,29 +411,63 @@ export function PerformanceIntelligenceSection({
               {t === "lifetime" ? "All-Time Songs" : `Weekly ${t.charAt(0).toUpperCase() + t.slice(1)}`}
             </button>
           ))}
+          {activeDsp === "youtube" ? (
+            <button
+              type="button"
+              className={`adm-tab ${dspTab === "yt-albums" ? "active" : ""}`}
+              onClick={() => {
+                setDspTab("yt-albums");
+                setDspDate("");
+              }}
+            >
+              Albums (Audio / Lyric / Visualizer / Video)
+            </button>
+          ) : null}
         </div>
 
-        <AdminDataTable
-          loading={loading}
-          rows={activeRows}
-          searchPlaceholder="Filter platform entries..."
-          searchFn={(r, q) => r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)}
-          exportFilename={`bongo-${activeDsp}-${dspTab}-${dspDate || "latest"}.csv`}
-          toolbarExtra={
-            <PeriodCalendarPicker
-              period={dspTab === "lifetime" ? "lifetime" : "weekly"}
-              availableDates={dspData?.availableDates?.[dspTab] || []}
-              value={dspDate}
-              onChange={setDspDate}
-            />
-          }
-          columns={[
-            { key: "rank", label: "Rank", render: (r) => <strong className="adm-mono">#{r.rank}</strong>, sortValue: (r) => r.rank, csvValue: (r) => r.rank },
-            { key: "title", label: "Title", render: (r) => <div><div style={{ fontWeight: 500 }}>{r.title}</div><div style={{ fontSize: "11.5px", color: "#6B7280" }}>{r.artist}</div></div>, csvValue: (r) => `${r.title} — ${r.artist}` },
-            { key: "metric", label: "Platform Metric", align: "right", sortValue: (r) => r.metricValue, render: (r) => <span className="adm-mono" style={{ fontWeight: 600 }}>{r.metricValue !== null ? `${fmt(r.metricValue)} ${r.metricUnit}` : "Rank only"}</span>, csvValue: (r) => (r.metricValue !== null ? `${r.metricValue} ${r.metricUnit}` : "unavailable") },
-            { key: "status", label: "Status", render: (r) => <span className={`adm-badge ${r.verificationStatus === "verified" ? "adm-badge-success" : "adm-badge-warn"}`}>{r.verificationStatus}</span> },
-          ]}
-        />
+        {activeDsp === "youtube" && dspTab === "yt-albums" ? (
+          <AdminDataTable
+            loading={loading}
+            rows={ytAlbums}
+            searchPlaceholder="Search YouTube albums..."
+            searchFn={(r, q) => r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)}
+            exportFilename="bongo-youtube-albums-breakdown.csv"
+            emptyMessage="No YouTube album videos mapped yet."
+            columns={[
+              { key: "rank", label: "Rank", render: (r) => <strong className="adm-mono">#{r.rank}</strong>, sortValue: (r) => r.rank, csvValue: (r) => r.rank },
+              { key: "title", label: "Album", render: (r) => <div><div style={{ fontWeight: 500 }}>{r.title}</div><div style={{ fontSize: "11.5px", color: "#6B7280" }}>{r.artist} · {r.videoCount} videos / {r.trackCount} tracks</div></div>, csvValue: (r) => `${r.title} — ${r.artist}` },
+              { key: "ov", label: "Official Video", align: "right", sortValue: (r) => r.officialVideoViews, render: (r) => <span className="adm-mono">{fmt(r.officialVideoViews)}</span>, csvValue: (r) => r.officialVideoViews },
+              { key: "oa", label: "Official Audio", align: "right", sortValue: (r) => r.officialAudioViews, render: (r) => <span className="adm-mono">{fmt(r.officialAudioViews)}</span>, csvValue: (r) => r.officialAudioViews },
+              { key: "lv", label: "Lyric Video", align: "right", sortValue: (r) => r.lyricVideoViews, render: (r) => <span className="adm-mono">{fmt(r.lyricVideoViews)}</span>, csvValue: (r) => r.lyricVideoViews },
+              { key: "vz", label: "Visualizer", align: "right", sortValue: (r) => r.visualizerViews, render: (r) => <span className="adm-mono">{fmt(r.visualizerViews)}</span>, csvValue: (r) => r.visualizerViews },
+              { key: "total", label: "Total Views", align: "right", sortValue: (r) => r.totalViews, render: (r) => <strong className="adm-mono">{fmt(r.totalViews)} views</strong>, csvValue: (r) => r.totalViews },
+            ]}
+          />
+        ) : (
+          <AdminDataTable
+            loading={loading}
+            rows={activeRows}
+            searchPlaceholder="Filter platform entries..."
+            searchFn={(r, q) => r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)}
+            exportFilename={`bongo-${activeDsp}-${dspTab}-${dspDate || "latest"}.csv`}
+            toolbarExtra={
+              <PeriodCalendarPicker
+                period={dspTab === "lifetime" ? "lifetime" : "weekly"}
+                availableDates={
+                  dspTab === "yt-albums" ? [] : dspData?.availableDates?.[dspTab] || []
+                }
+                value={dspDate}
+                onChange={setDspDate}
+              />
+            }
+            columns={[
+              { key: "rank", label: "Rank", render: (r) => <strong className="adm-mono">#{r.rank}</strong>, sortValue: (r) => r.rank, csvValue: (r) => r.rank },
+              { key: "title", label: "Title", render: (r) => <div><div style={{ fontWeight: 500 }}>{r.title}</div><div style={{ fontSize: "11.5px", color: "#6B7280" }}>{r.artist}</div></div>, csvValue: (r) => `${r.title} — ${r.artist}` },
+              { key: "metric", label: "Platform Metric", align: "right", sortValue: (r) => r.metricValue, render: (r) => <span className="adm-mono" style={{ fontWeight: 600 }}>{r.metricValue !== null ? `${fmt(r.metricValue)} ${r.metricUnit}` : "Rank only"}</span>, csvValue: (r) => (r.metricValue !== null ? `${r.metricValue} ${r.metricUnit}` : "unavailable") },
+              { key: "status", label: "Status", render: (r) => <span className={`adm-badge ${r.verificationStatus === "verified" ? "adm-badge-success" : "adm-badge-warn"}`}>{r.verificationStatus}</span> },
+            ]}
+          />
+        )}
       </div>
     );
   }

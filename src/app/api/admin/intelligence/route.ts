@@ -8,6 +8,7 @@ import {
   getFlagshipAnalytics,
   getPerformanceOverview,
   getPerformanceRankings,
+  getYouTubeAlbumsBreakdown,
 } from "@/lib/intelligence";
 
 export async function GET(request: NextRequest) {
@@ -78,6 +79,10 @@ export async function GET(request: NextRequest) {
 
   if (section === "records") {
     return NextResponse.json({ ok: true, data: getChartRecords() });
+  }
+
+  if (section === "youtube_albums") {
+    return NextResponse.json({ ok: true, rows: getYouTubeAlbumsBreakdown() });
   }
 
   return NextResponse.json({ ok: false, error: "Invalid intelligence section" }, { status: 400 });

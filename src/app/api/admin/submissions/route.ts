@@ -327,10 +327,10 @@ export async function PATCH(request: NextRequest) {
         // Upsert approved DSP mappings for every valid/non-invalid submitted DSP link
         const upsertMap = db.prepare(`
           INSERT INTO dsp_mappings (
-            dsp, entity_type, external_key, external_id, external_title, external_artist,
+            id, dsp, entity_type, external_key, external_id, external_title, external_artist,
             external_url, canonical_id, confidence, match_reason, status, reviewed_at, created_at, updated_at
-          ) VALUES (?, 'artist', ?, ?, ?, ?, ?, ?, 1.0, 'admin_approved_submission', 'approved', ?, ?, ?)
-          ON CONFLICT(external_key) DO UPDATE SET
+          ) VALUES (?, ?, 'artist', ?, ?, ?, ?, ?, ?, 1.0, 'admin_approved_submission', 'approved', ?, ?, ?)
+          ON CONFLICT(dsp, entity_type, external_key) DO UPDATE SET
             external_id = excluded.external_id,
             external_url = excluded.external_url,
             canonical_id = excluded.canonical_id,
@@ -356,7 +356,8 @@ export async function PATCH(request: NextRequest) {
               ? deezerId || canonicalUrl
               : canonicalUrl;
           const extKey = `${key}::artist::${extId}`;
-          upsertMap.run(key, extKey, extId, stageName, stageName, canonicalUrl, connectedId, nowIso, nowIso, nowIso);
+          const mapId = `map_${key}_${connectedId}_${Math.random().toString(36).slice(2, 6)}`;
+          upsertMap.run(mapId, key, extKey, extId, stageName, stageName, canonicalUrl, connectedId, nowIso, nowIso, nowIso);
         }
 
         // Register Audiomack slug so next automated Audiomack catalog sync tracks this artist
