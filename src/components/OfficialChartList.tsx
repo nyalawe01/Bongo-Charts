@@ -2,9 +2,7 @@
 
 import React, { useState } from "react";
 import { AdSlot } from "./AdSlot";
-import { ShareButton } from "./sharing/ShareButton";
 import { BackButton } from "./BackButton";
-import type { ShareContentType } from "@/lib/sharing/achievement-engine";
 
 export interface OfficialChartRowItem {
   id: string;
@@ -36,10 +34,6 @@ interface OfficialChartListProps {
   adPrefix: string;
   entries: OfficialChartRowItem[];
   emptyMessage?: string;
-  canonicalPath?: string;
-  platformLabel?: string;
-  contentType?: ShareContentType;
-  isAllTime?: boolean;
   showArtistViewsColumns?: boolean;
 }
 
@@ -60,16 +54,10 @@ export function OfficialChartList({
   adPrefix,
   entries,
   emptyMessage = "No chart entries available yet.",
-  canonicalPath = "/charts",
-  platformLabel = "Bongo Charts · Tanzania",
-  contentType,
-  isAllTime = false,
   showArtistViewsColumns = false,
 }: OfficialChartListProps) {
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const resolvedType: ShareContentType =
-    contentType || (entries[0]?.isArtistChart ? "artist" : "song");
 
   const renderMovement = (entry: OfficialChartRowItem) => {
     if (entry.movementType === "inaugural") {
@@ -185,30 +173,6 @@ export function OfficialChartList({
         {(description || subtitle) && (
           <p className="tt-page-subtitle">{description || subtitle}</p>
         )}
-
-        <div className="tt-header-actions">
-          {entries.length > 0 && (
-            <ShareButton
-              variant="toolbar"
-              label="Share Chart"
-              payload={{
-                type: "chart",
-                title,
-                artworkUrl: entries[0]?.artworkUrl ?? null,
-                chartName: title,
-                platform: platformLabel,
-                periodLabel: dateLabel,
-                isAllTime,
-                topHighlights: entries.slice(0, 3).map((e) => ({
-                  rank: e.rank,
-                  title: e.title,
-                  artist: e.isArtistChart ? undefined : e.artist,
-                })),
-                canonicalUrl: canonicalPath,
-              }}
-            />
-          )}
-        </div>
       </div>
 
       {entries.length === 0 ? (
@@ -352,32 +316,6 @@ export function OfficialChartList({
                     </div>
                     <div className={`tt-metric-col tt-col-peak${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>
                       {entry.peakRank != null ? entry.peakRank : "—"}
-                    </div>
-
-                    {/* Action Buttons: Share */}
-                    <div className="oc-row-actions">
-                      <ShareButton
-                        variant="icon"
-                        payload={{
-                          type: entry.isArtistChart ? "artist" : resolvedType,
-                          title: entry.title,
-                          artist: entry.isArtistChart ? undefined : entry.artist,
-                          artworkUrl: entry.artworkUrl,
-                          rank: entry.rank,
-                          previousRank: entry.lastWeekRank ?? null,
-                          peakRank: entry.peakRank ?? null,
-                          weeksOnChart: entry.periodsOnChart ?? null,
-                          periodUnit: entry.periodUnit || "Weeks",
-                          movementType: entry.movementType,
-                          movementDelta: entry.movementDelta ?? null,
-                          chartName: title,
-                          platform: platformLabel,
-                          periodLabel: dateLabel,
-                          isAllTime,
-                          metricBadge: null,
-                          canonicalUrl: `${canonicalPath}${canonicalPath.includes("?") ? "&" : "?"}entry=${entry.rank}`,
-                        }}
-                      />
                     </div>
                   </div>
 

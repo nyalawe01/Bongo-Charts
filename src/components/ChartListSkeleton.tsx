@@ -34,7 +34,6 @@ export function ChartListSkeleton() {
                   <div className="sk-shimmer" style={{ width: 38, height: 38, borderRadius: 999 }} />
                 </div>
                 <div className="sk-shimmer" style={{ width: 420, maxWidth: "85%", height: 14, borderRadius: 4 }} />
-                <div className="sk-shimmer" style={{ width: 132, height: 36, borderRadius: 999 }} />
               </div>
 
               {/* Clean Dark Table Skeleton */}
@@ -84,9 +83,6 @@ export function ChartListSkeleton() {
                       </div>
                       <div className="tt-metric-col">
                         <div className="sk-shimmer" style={{ width: 22, height: 14, borderRadius: 4 }} />
-                      </div>
-                      <div className="oc-row-actions">
-                        <div className="sk-shimmer" style={{ width: 24, height: 24, borderRadius: 999 }} />
                       </div>
                     </div>
                   </div>

@@ -8,7 +8,6 @@ import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
 import { ChartSidebar } from "./ChartSidebar";
-import { ShareButton } from "./sharing/ShareButton";
 import { BackButton } from "./BackButton";
 import type { ChartCategorySlug, DspIntegrationRecord } from "@/lib/dsp-registry";
 import type {
@@ -287,29 +286,6 @@ export function ChartTablePage({
                   {subtitle ||
                     `The ${title} reflects Tanzania's biggest ${category} based on verified audio and video streams across official digital streaming platforms, compiled by Bongo Charts.`}
                 </p>
-
-                <div className="tt-header-actions">
-                  {entries.length > 0 && (
-                    <ShareButton
-                      variant="toolbar"
-                      label="Share Chart"
-                      payload={{
-                        type: "chart",
-                        title,
-                        artworkUrl: entries[0]?.artwork_url ?? null,
-                        chartName: title,
-                        platform: dsp?.name || "All Platforms · Tanzania",
-                        periodLabel: dateLabel,
-                        topHighlights: entries.slice(0, 3).map((e) => ({
-                          rank: e.rank,
-                          title: e.display_title,
-                          artist: category === "artists" ? undefined : e.display_artist,
-                        })),
-                        canonicalUrl: buildUrl({}),
-                      }}
-                    />
-                  )}
-                </div>
               </div>
 
           {filteredEntries.length === 0 ? (
@@ -451,41 +427,6 @@ export function ChartTablePage({
                         </div>
                         <div className="tt-metric-col tt-col-peak">
                           {entry.peak_rank}
-                        </div>
-
-                        {/* Action Buttons: Share */}
-                        <div className="oc-row-actions">
-                          <ShareButton
-                            variant="icon"
-                            payload={{
-                              type:
-                                category === "artists"
-                                  ? "artist"
-                                  : category === "albums"
-                                  ? "album"
-                                  : "song",
-                              title: entry.display_title,
-                              artist:
-                                category === "artists" ? undefined : entry.display_artist,
-                              artworkUrl: entry.artwork_url,
-                              rank: entry.rank,
-                              previousRank: edition.has_prior_edition
-                                ? entry.last_week_rank
-                                : null,
-                              peakRank: entry.peak_rank,
-                              weeksOnChart: entry.weeks_on_chart,
-                              periodUnit: periodType === "daily" ? "Days" : "Weeks",
-                              movementType: entry.movement_type,
-                              movementDelta: entry.movement_delta,
-                              chartName: title,
-                              platform: dsp?.name || "All Platforms · Tanzania",
-                              periodLabel: dateLabel,
-                              metricBadge,
-                              chartingSongsCount: entry.dsp_breakdown.chartingSongs ?? null,
-                              chartingAlbumsCount: entry.dsp_breakdown.chartingAlbums ?? null,
-                              canonicalUrl: `${buildUrl({})}&entry=${entry.rank}`,
-                            }}
-                          />
                         </div>
                       </div>
 
