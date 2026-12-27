@@ -10,6 +10,7 @@ import {
   getPerformanceRankings,
   getYouTubeAlbumsBreakdown,
 } from "@/lib/intelligence";
+import { getYouTubeArtistChannelAnalytics } from "@/lib/youtube-artist-views-queries";
 
 export async function GET(request: NextRequest) {
   const auth = await verifyAdminRequest(request, "read_only");
@@ -83,6 +84,11 @@ export async function GET(request: NextRequest) {
 
   if (section === "youtube_albums") {
     return NextResponse.json({ ok: true, rows: getYouTubeAlbumsBreakdown() });
+  }
+
+  if (section === "youtube_artist_views") {
+    const date = (searchParams.get("date") || "").trim() || undefined;
+    return NextResponse.json({ ok: true, data: getYouTubeArtistChannelAnalytics(date) });
   }
 
   return NextResponse.json({ ok: false, error: "Invalid intelligence section" }, { status: 400 });

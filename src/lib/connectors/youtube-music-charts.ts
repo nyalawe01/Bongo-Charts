@@ -19,7 +19,7 @@ const TZ_BROWSE_IDS: Record<YouTubeSourceKey, string> = {
 
 let cachedInnertubeKey: string | null = null;
 
-async function getYtmInnertubeKey(): Promise<string> {
+export async function getYtmInnertubeKey(): Promise<string> {
   if (cachedInnertubeKey) return cachedInnertubeKey;
   const res = await fetch(`${YTM_ORIGIN}/`, {
     headers: {

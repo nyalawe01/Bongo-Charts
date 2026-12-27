@@ -8,6 +8,11 @@ import { ChartSidebar } from "@/components/ChartSidebar";
 import { getNavigationShellData } from "@/lib/queries";
 import { getPublishedYouTubeChart } from "@/lib/youtube-ingestion";
 import {
+  formatCompactViews,
+  getPublicYouTubeArtistViewsMap,
+} from "@/lib/youtube-artist-views-queries";
+import { normalizeArtistName } from "@/lib/normalize";
+import {
   getVerifiedArtistAvatarMap,
   resolveArtistAvatar,
 } from "@/lib/artist-avatars";
@@ -21,13 +26,6 @@ const SLUG_TO_SOURCE: Record<string, YouTubeSourceKey> = {
   "videos-daily": "youtube_videos_daily_tz",
   "videos-weekly": "youtube_videos_weekly_tz",
 };
-
-function formatViews(n: number | null): string | null {
-  if (n == null || !Number.isFinite(n)) return null;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M views`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K views`;
-  return `${n.toLocaleString()} views`;
-}
 
 export default async function YouTubeOfficialChartPage({
   params,
@@ -59,31 +57,43 @@ export default async function YouTubeOfficialChartPage({
   const isArtists = chart.source.chartType === "artists";
   const periodUnit = chart.source.period === "daily" ? "Days" : "Weeks";
   const avatarMap = isArtists ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
+  const artistViewsMap = isArtists ? getPublicYouTubeArtistViewsMap() : null;
 
-  const rows: OfficialChartRowItem[] = chart.entries.map((entry) => ({
-    id: `${chart.snapshot.id}-${entry.rank}`,
-    rank: entry.rank,
-    title: entry.title,
-    artist: !isArtists
-      ? `${entry.artist}${
-          entry.featuredArtists.length > 0 ? ` feat. ${entry.featuredArtists.join(", ")}` : ""
-        }`
-      : undefined,
-    artworkUrl: isArtists
-      ? resolveArtistAvatar(entry.title, entry.thumbnailUrl, avatarMap)
-      : entry.thumbnailUrl,
-    href: entry.videoUrl,
-    movementType: entry.movementType,
-    movementDelta: entry.movementDelta,
-    lastWeekRank: entry.previousRank,
-    peakRank: entry.peakRank,
-    periodsOnChart: entry.periodsOnChart ?? 1,
-    periodUnit,
-    metricBadge: null,
-    metricSubLabel: null,
-    firstEntryDate: chart.snapshot.reportingDate,
-    isArtistChart: isArtists,
-  }));
+  const rows: OfficialChartRowItem[] = chart.entries.map((entry) => {
+    const viewMetric = artistViewsMap
+      ? artistViewsMap.get(normalizeArtistName(entry.title))
+      : undefined;
+    const totalViewsLabel = viewMetric ? formatCompactViews(viewMetric.totalViews) : null;
+    const dailyViewsLabel =
+      viewMetric?.dailyViews != null ? `+${formatCompactViews(viewMetric.dailyViews)}` : "—";
+
+    return {
+      id: `${chart.snapshot.id}-${entry.rank}`,
+      rank: entry.rank,
+      title: entry.title,
+      artist: !isArtists
+        ? `${entry.artist}${
+            entry.featuredArtists.length > 0 ? ` feat. ${entry.featuredArtists.join(", ")}` : ""
+          }`
+        : undefined,
+      artworkUrl: isArtists
+        ? resolveArtistAvatar(entry.title, entry.thumbnailUrl, avatarMap)
+        : entry.thumbnailUrl,
+      href: entry.videoUrl,
+      movementType: entry.movementType,
+      movementDelta: entry.movementDelta,
+      lastWeekRank: entry.previousRank,
+      peakRank: entry.peakRank,
+      periodsOnChart: entry.periodsOnChart ?? 1,
+      periodUnit,
+      metricBadge: null,
+      metricSubLabel: null,
+      totalViewsLabel: isArtists ? totalViewsLabel : null,
+      dailyViewsLabel: isArtists ? dailyViewsLabel : null,
+      firstEntryDate: chart.snapshot.reportingDate,
+      isArtistChart: isArtists,
+    };
+  });
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -98,6 +108,7 @@ export default async function YouTubeOfficialChartPage({
               description={`The ${chart.source.period} ranking of Tanzania's most-watched ${chart.source.chartType === "artists" ? "artists" : chart.source.chartType === "songs" ? "songs" : "music videos"} on YouTube.`}
               adPrefix={`yt-${slug}`}
               entries={rows}
+              showArtistViewsColumns={isArtists}
             />
           </div>
           <ChartSidebar

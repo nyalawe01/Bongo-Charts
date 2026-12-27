@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { AdminDataTable } from "./AdminDataTable";
 import { PeriodCalendarPicker } from "./PeriodCalendarPicker";
 import type { PerformanceRow } from "@/lib/intelligence";
+import type { YouTubeArtistChannelMetric } from "@/lib/youtube-artist-views-queries";
 
 function fmt(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "Unavailable";
@@ -41,7 +42,13 @@ export function PerformanceIntelligenceSection({
     lifetimeSongs: PerformanceRow[];
     lifetimeArtists: PerformanceRow[];
   } | null>(null);
-  const [dspTab, setDspTab] = useState<"songs" | "artists" | "albums" | "lifetime" | "yt-albums">("songs");
+  const [dspTab, setDspTab] = useState<"songs" | "artists" | "albums" | "lifetime" | "yt-albums" | "yt-artist-views">("songs");
+  const [ytArtistDate, setYtArtistDate] = useState("");
+  const [ytArtistViewsData, setYtArtistViewsData] = useState<{
+    snapshotDate: string | null;
+    availableDates: string[];
+    rows: YouTubeArtistChannelMetric[];
+  } | null>(null);
   const [ytAlbums, setYtAlbums] = useState<Array<{
     id: string;
     rank: number;
@@ -115,6 +122,16 @@ export function PerformanceIntelligenceSection({
         .catch(() => {});
     }
   }, [mode, activeDsp, dspDate]);
+
+  useEffect(() => {
+    if (mode !== "dsp-analytics" || activeDsp !== "youtube") return;
+    const params = new URLSearchParams({ section: "youtube_artist_views" });
+    if (ytArtistDate) params.set("date", ytArtistDate);
+    fetch(`/api/admin/intelligence?${params.toString()}`)
+      .then((r) => r.json())
+      .then((j) => setYtArtistViewsData(j.data || null))
+      .catch(() => {});
+  }, [mode, activeDsp, ytArtistDate]);
 
   useEffect(() => {
     if (mode !== "flagship-analytics") return;
@@ -329,7 +346,7 @@ export function PerformanceIntelligenceSection({
               onClick={() => {
                 setActiveDsp(p.id);
                 setDspDate("");
-                if (p.id !== "youtube" && dspTab === "yt-albums") {
+                if (p.id !== "youtube" && (dspTab === "yt-albums" || dspTab === "yt-artist-views")) {
                   setDspTab("songs");
                 }
               }}
@@ -412,20 +429,159 @@ export function PerformanceIntelligenceSection({
             </button>
           ))}
           {activeDsp === "youtube" ? (
-            <button
-              type="button"
-              className={`adm-tab ${dspTab === "yt-albums" ? "active" : ""}`}
-              onClick={() => {
-                setDspTab("yt-albums");
-                setDspDate("");
-              }}
-            >
-              Albums (Audio / Lyric / Visualizer / Video)
-            </button>
+            <>
+              <button
+                type="button"
+                className={`adm-tab ${dspTab === "yt-artist-views" ? "active" : ""}`}
+                onClick={() => {
+                  setDspTab("yt-artist-views");
+                  setYtArtistDate("");
+                }}
+              >
+                Artist Views (Weekly / Daily)
+              </button>
+              <button
+                type="button"
+                className={`adm-tab ${dspTab === "yt-albums" ? "active" : ""}`}
+                onClick={() => {
+                  setDspTab("yt-albums");
+                  setDspDate("");
+                }}
+              >
+                Albums (Audio / Lyric / Visualizer / Video)
+              </button>
+            </>
           ) : null}
         </div>
 
-        {activeDsp === "youtube" && dspTab === "yt-albums" ? (
+        {activeDsp === "youtube" && dspTab === "yt-artist-views" ? (
+          <div>
+            <p style={{ fontSize: "12px", color: "#6B7280", margin: "0 0 12px" }}>
+              Official YouTube Channel Views (Global) tracked daily across verified Tanzanian artists. Weekly and daily gains are computed strictly from stored historical snapshots.
+            </p>
+            <AdminDataTable
+              loading={loading}
+              rows={ytArtistViewsData?.rows || []}
+              searchPlaceholder="Search Tanzanian artists..."
+              searchFn={(r, q) =>
+                r.artistName.toLowerCase().includes(q) ||
+                (r.channelTitle || "").toLowerCase().includes(q)
+              }
+              exportFilename={`bongo-youtube-artist-views-${ytArtistViewsData?.snapshotDate || "latest"}.csv`}
+              emptyMessage="No YouTube artist channel view snapshots captured yet."
+              toolbarExtra={
+                <PeriodCalendarPicker
+                  period="daily"
+                  availableDates={ytArtistViewsData?.availableDates || []}
+                  value={ytArtistDate}
+                  onChange={setYtArtistDate}
+                />
+              }
+              columns={[
+                {
+                  key: "rank",
+                  label: "Rank",
+                  render: (r) => <strong className="adm-mono">#{r.rank}</strong>,
+                  sortValue: (r) => r.rank,
+                  csvValue: (r) => r.rank,
+                },
+                {
+                  key: "artist",
+                  label: "Artist",
+                  render: (r) => (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                        <a
+                          href={r.channelUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ fontWeight: 600, color: "#111827", textDecoration: "none" }}
+                        >
+                          {r.artistName}
+                        </a>
+                        {r.tzChartRank != null ? (
+                          <span className="adm-badge adm-badge-cobalt">TZ Chart #{r.tzChartRank}</span>
+                        ) : null}
+                      </div>
+                      <span style={{ fontSize: "11.5px", color: "#6B7280" }}>
+                        {r.channelTitle || r.channelId}
+                      </span>
+                    </div>
+                  ),
+                  csvValue: (r) => r.artistName,
+                },
+                {
+                  key: "weeklyViews",
+                  label: "Weekly Views",
+                  align: "right",
+                  sortValue: (r) => r.weeklyViews ?? -1,
+                  render: (r) =>
+                    r.weeklyViews !== null ? (
+                      <div style={{ textAlign: "right" }}>
+                        <div className="adm-mono" style={{ fontWeight: 600 }}>
+                          +{fmt(r.weeklyViews)}
+                        </div>
+                        <div style={{ fontSize: "10.5px", color: "#6B7280" }}>
+                          {r.weeklyWindowDays === 7 ? "7d rolling" : `${r.weeklyWindowDays}d window`}
+                        </div>
+                      </div>
+                    ) : (
+                      <span style={{ fontSize: "11.5px", color: "#9CA3AF" }}>Building baseline</span>
+                    ),
+                  csvValue: (r) => r.weeklyViews ?? "",
+                },
+                {
+                  key: "dailyViews",
+                  label: "Daily Views",
+                  align: "right",
+                  sortValue: (r) => r.dailyViews ?? -1,
+                  render: (r) =>
+                    r.dailyViews !== null ? (
+                      <div style={{ textAlign: "right" }}>
+                        <div className="adm-mono" style={{ fontWeight: 600, color: "#15803D" }}>
+                          +{fmt(r.dailyViews)}
+                        </div>
+                        <div style={{ fontSize: "10.5px", color: "#6B7280" }}>
+                          {r.dailyWindowDays === 1 ? "24h" : `${r.dailyWindowDays}d avg`}
+                        </div>
+                      </div>
+                    ) : (
+                      <span style={{ color: "#9CA3AF" }}>—</span>
+                    ),
+                  csvValue: (r) => r.dailyViews ?? "",
+                },
+                {
+                  key: "totalViews",
+                  label: "Total Views",
+                  align: "right",
+                  sortValue: (r) => r.totalViews,
+                  render: (r) => <strong className="adm-mono">{fmt(r.totalViews)}</strong>,
+                  csvValue: (r) => r.totalViews,
+                },
+                {
+                  key: "subscribers",
+                  label: "Subscribers",
+                  align: "right",
+                  sortValue: (r) => r.subscribers ?? -1,
+                  render: (r) => (
+                    <span className="adm-mono">{r.subscribers !== null ? fmt(r.subscribers) : "—"}</span>
+                  ),
+                  csvValue: (r) => r.subscribers ?? "",
+                },
+                {
+                  key: "videos",
+                  label: "Videos",
+                  align: "right",
+                  sortValue: (r) => r.videoCount ?? -1,
+                  render: (r) => (
+                    <span className="adm-mono">{r.videoCount !== null ? r.videoCount.toLocaleString("en-US") : "—"}</span>
+                  ),
+                  csvValue: (r) => r.videoCount ?? "",
+                },
+              ]}
+            />
+          </div>
+        ) : activeDsp === "youtube" && dspTab === "yt-albums" ? (
           <AdminDataTable
             loading={loading}
             rows={ytAlbums}
@@ -454,7 +610,9 @@ export function PerformanceIntelligenceSection({
               <PeriodCalendarPicker
                 period={dspTab === "lifetime" ? "lifetime" : "weekly"}
                 availableDates={
-                  dspTab === "yt-albums" ? [] : dspData?.availableDates?.[dspTab] || []
+                  dspTab === "yt-albums" || dspTab === "yt-artist-views"
+                    ? []
+                    : dspData?.availableDates?.[dspTab] || []
                 }
                 value={dspDate}
                 onChange={setDspDate}

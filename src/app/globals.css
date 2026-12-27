@@ -6563,6 +6563,55 @@ html.nav-hidden .bc-sticky-chart-head {
 }
 
 /* =========================================================
+   YOUTUBE ARTISTS VIEW COLUMNS (TOTAL VIEWS / DAILY VIEWS)
+   Scoped strictly to .tt-with-view-cols so other charts stay unchanged
+========================================================= */
+.tt-single-chart-page.tt-with-view-cols .tt-col-views {
+  color: #ffffff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tt-single-chart-page.tt-with-view-cols .tt-col-daily-views {
+  color: #9e9e9e;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tt-single-chart-page.tt-with-view-cols .tt-col-daily-views.tt-col-daily-pos {
+  color: #4ade80;
+}
+
+@media (min-width: 769px) {
+  .tt-single-chart-page.tt-with-view-cols .tt-table-head {
+    grid-template-columns: 74px minmax(0, 1fr) 96px 92px 64px 56px 56px 44px !important;
+  }
+
+  .tt-single-chart-page.tt-with-view-cols.oc-list-mode .oc-item-content {
+    grid-template-columns: auto minmax(0, 1fr) 96px 92px 64px 56px 56px 44px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .tt-single-chart-page.tt-with-view-cols .tt-table-head {
+    grid-template-columns: 36px minmax(0, 1fr) 68px 66px 28px !important;
+  }
+
+  .tt-single-chart-page.tt-with-view-cols.oc-list-mode .oc-item-content {
+    grid-template-columns: auto minmax(0, 1fr) 68px 66px 28px !important;
+  }
+
+  .tt-single-chart-page.tt-with-view-cols .tt-col-hide-mobile {
+    display: none !important;
+  }
+
+  .tt-single-chart-page.tt-with-view-cols .tt-col-views,
+  .tt-single-chart-page.tt-with-view-cols .tt-col-daily-views {
+    font-size: 0.78rem !important;
+  }
+}
+
+/* =========================================================
    PROFILE SUBMISSION FORM (/submit)
 ========================================================= */
 .bc-submit-role-grid {

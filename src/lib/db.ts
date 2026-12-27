@@ -620,6 +620,22 @@ function initSchema(db: DatabaseSync): void {
       captured_at TEXT NOT NULL,
       PRIMARY KEY(video_id, snapshot_date)
     );
+
+    CREATE TABLE IF NOT EXISTS youtube_artist_channel_snapshots (
+      artist_id TEXT NOT NULL,
+      snapshot_date TEXT NOT NULL,
+      channel_id TEXT NOT NULL,
+      channel_title TEXT,
+      total_views INTEGER NOT NULL,
+      subscribers INTEGER,
+      video_count INTEGER,
+      source TEXT NOT NULL DEFAULT 'youtube_about_direct',
+      captured_at TEXT NOT NULL,
+      PRIMARY KEY(artist_id, snapshot_date)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_yt_artist_chan_snap_date
+      ON youtube_artist_channel_snapshots(snapshot_date DESC, total_views DESC);
   `);
 
   const subMigrations = [

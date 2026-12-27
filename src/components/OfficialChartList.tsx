@@ -21,6 +21,9 @@ export interface OfficialChartRowItem {
   periodUnit?: string;
   metricBadge?: string | null;
   metricSubLabel?: string | null;
+  totalViewsLabel?: string | null;
+  dailyViewsLabel?: string | null;
+  dailyViewsSubLabel?: string | null;
   firstEntryDate?: string | null;
   isArtistChart?: boolean;
 }
@@ -37,6 +40,7 @@ interface OfficialChartListProps {
   platformLabel?: string;
   contentType?: ShareContentType;
   isAllTime?: boolean;
+  showArtistViewsColumns?: boolean;
 }
 
 function getInitials(text: string): string {
@@ -60,6 +64,7 @@ export function OfficialChartList({
   platformLabel = "Bongo Charts · Tanzania",
   contentType,
   isAllTime = false,
+  showArtistViewsColumns = false,
 }: OfficialChartListProps) {
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -113,7 +118,7 @@ export function OfficialChartList({
 
   return (
     <section
-      className={`oc-chart-section tt-single-chart-page ${viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"}`}
+      className={`oc-chart-section tt-single-chart-page ${viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"}${showArtistViewsColumns ? " tt-with-view-cols" : ""}`}
     >
       {/* TurnTable-Style Centered Two-Line Header + Date Bar */}
       <div className="tt-page-header">
@@ -215,9 +220,15 @@ export function OfficialChartList({
           <div className="tt-table-head" aria-hidden="true">
             <span>Rank</span>
             <span>Entry</span>
-            <span className="tt-col-num">Last Wk</span>
-            <span className="tt-col-num">WoC</span>
-            <span className="tt-col-num">Peak</span>
+            {showArtistViewsColumns && (
+              <>
+                <span className="tt-col-num tt-col-views-head">Total Views</span>
+                <span className="tt-col-num tt-col-daily-head">Daily Views</span>
+              </>
+            )}
+            <span className={`tt-col-num${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>Last Wk</span>
+            <span className={`tt-col-num${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>WoC</span>
+            <span className={`tt-col-num${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>Peak</span>
           </div>
           {entries.map((entry, idx) => {
             const isExpanded = expandedId === entry.id;
@@ -310,8 +321,24 @@ export function OfficialChartList({
                       </div>
                     </div>
 
+                    {/* Optional Total Views & Daily Views columns (YouTube Artists only) */}
+                    {showArtistViewsColumns && (
+                      <>
+                        <div className="tt-metric-col tt-col-views">
+                          {entry.totalViewsLabel ?? "—"}
+                        </div>
+                        <div
+                          className={`tt-metric-col tt-col-daily-views${
+                            entry.dailyViewsLabel?.startsWith("+") ? " tt-col-daily-pos" : ""
+                          }`}
+                        >
+                          {entry.dailyViewsLabel ?? "—"}
+                        </div>
+                      </>
+                    )}
+
                     {/* Dedicated Desktop Columns: Last Wk, WoC, Peak */}
-                    <div className="tt-metric-col tt-col-lw">
+                    <div className={`tt-metric-col tt-col-lw${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>
                       {entry.movementType === "new" ? (
                         <span className="tt-new-star" title="New entry" aria-label="New entry">★</span>
                       ) : entry.lastWeekRank != null ? (
@@ -320,10 +347,10 @@ export function OfficialChartList({
                         "—"
                       )}
                     </div>
-                    <div className="tt-metric-col tt-col-woc">
+                    <div className={`tt-metric-col tt-col-woc${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>
                       {entry.periodsOnChart != null ? entry.periodsOnChart : "—"}
                     </div>
-                    <div className="tt-metric-col tt-col-peak">
+                    <div className={`tt-metric-col tt-col-peak${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>
                       {entry.peakRank != null ? entry.peakRank : "—"}
                     </div>
 

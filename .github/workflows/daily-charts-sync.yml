@@ -40,6 +40,7 @@ jobs:
             import { syncBoomplayTanzaniaCharts } from './src/lib/boomplay-sync';
             import { syncAudiomackAllTimeAndSnapshots } from './src/lib/audiomack-streams-sync';
             import { syncYouTubeAlbums } from './src/lib/youtube-albums-sync';
+            import { syncYouTubeArtistChannelViews } from './src/lib/youtube-artist-views-sync';
             import { getDb } from './src/lib/db';
             (async () => {
               const res = await runFullTanzaniaSync();
@@ -86,6 +87,14 @@ jobs:
                 console.log('YouTube Albums Sync complete:', ytAlb);
               } catch (e) {
                 console.warn('YouTube Albums Sync warning:', e);
+              }
+              try {
+                const ytArtViews = await syncYouTubeArtistChannelViews({
+                  maxChannelLookups: 30,
+                });
+                console.log('YouTube Artist Views Sync complete:', ytArtViews);
+              } catch (e) {
+                console.warn('YouTube Artist Views Sync warning:', e);
               }
               const db = getDb();
               db.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE; VACUUM;');

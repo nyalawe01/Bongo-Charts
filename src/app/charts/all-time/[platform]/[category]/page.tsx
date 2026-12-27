@@ -12,6 +12,11 @@ import {
   type AllTimePlatform,
 } from "@/lib/all-time-streams";
 import {
+  formatCompactViews,
+  getPublicYouTubeArtistViewsMap,
+} from "@/lib/youtube-artist-views-queries";
+import { normalizeArtistName } from "@/lib/normalize";
+import {
   getVerifiedArtistAvatarMap,
   resolveArtistAvatar,
 } from "@/lib/artist-avatars";
@@ -30,13 +35,6 @@ const CATEGORY_LABELS: Record<AllTimeCategory, string> = {
   albums: "Most Streamed Albums / EPs",
   artists: "Most Streamed Artists",
 };
-
-function formatCompact(n: number): string {
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString();
-}
 
 function formatDate(iso: string): string {
   const d = new Date(`${iso}T12:00:00Z`);
@@ -65,6 +63,8 @@ export default async function AllTimeChartPage({
   const nav = getNavigationShellData();
   const chart = await getAllTimeChartAsync(platform, category);
   const avatarMap = category === "artists" ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
+  const isYtArtists = platform === "youtube" && category === "artists";
+  const ytArtistViewsMap = isYtArtists ? getPublicYouTubeArtistViewsMap() : null;
   const meta = PLATFORM_META[platform];
   const title = `${meta.label} · ${CATEGORY_LABELS[category]}`;
 
@@ -83,6 +83,18 @@ export default async function AllTimeChartPage({
       }
     }
 
+    const viewMetric = ytArtistViewsMap
+      ? ytArtistViewsMap.get(normalizeArtistName(entry.title))
+      : undefined;
+    const totalViewsLabel = isYtArtists
+      ? formatCompactViews(viewMetric?.totalViews ?? entry.totalStreams)
+      : null;
+    const dailyViewsLabel = isYtArtists
+      ? viewMetric?.dailyViews != null
+        ? `+${formatCompactViews(viewMetric.dailyViews)}`
+        : "—"
+      : null;
+
     return {
       id: String(entry.id),
       rank: entry.rank,
@@ -98,6 +110,8 @@ export default async function AllTimeChartPage({
       peakRank: entry.peakRank,
       metricBadge: null,
       metricSubLabel: null,
+      totalViewsLabel,
+      dailyViewsLabel,
       isArtistChart: category === "artists",
     };
   });
@@ -115,6 +129,7 @@ export default async function AllTimeChartPage({
               description={`The all-time ranking of Tanzania's biggest ${category} by cumulative lifetime performance.`}
               adPrefix={`all-time-${platform}-${category}`}
               entries={rows}
+              showArtistViewsColumns={isYtArtists}
               emptyMessage={`No verified all-time stream entries available yet for ${title}. Run a sync in Curator Studio or wait for the next scheduled update.`}
             />
           </div>
