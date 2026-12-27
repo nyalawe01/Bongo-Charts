@@ -8,14 +8,20 @@ export function slugify(input: string): string {
     .slice(0, 80);
 }
 
+const ARTIST_ALIASES: Record<string, string> = {
+  "barnaba classic": "barnaba",
+  mwanafa: "mwana fa",
+};
+
 export function normalizeArtistName(name: string): string {
-  return name
+  const cleaned = name
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/\bofficial\b/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+  return ARTIST_ALIASES[cleaned] ?? cleaned;
 }
 
 const VIDEO_NOISE_PATTERNS = [
