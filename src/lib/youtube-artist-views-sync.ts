@@ -351,24 +351,101 @@ export async function syncYouTubeArtistChannelViews(opts?: {
     if (i + 4 < needDiscovery.length) await sleep(80);
   }
 
-  // 4. Fetch /about stats with bounded concurrency across all artists with a channel ID or handle
+async function fetchYouTubeChannelsBatchV3(
+  channelIds: string[]
+): Promise<Map<string, YouTubeChannelAboutStats>> {
+  const map = new Map<string, YouTubeChannelAboutStats>();
+  const apiKey = (process.env.YOUTUBE_API_KEY || "").trim();
+  if (!apiKey || channelIds.length === 0) return map;
+
+  const uniqueIds = Array.from(
+    new Set(channelIds.filter((id) => /^UC[a-zA-Z0-9_-]{20,}$/.test(id)))
+  );
+
+  for (let i = 0; i < uniqueIds.length; i += 50) {
+    const batch = uniqueIds.slice(i, i + 50);
+    try {
+      const url =
+        `https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet` +
+        `&id=${encodeURIComponent(batch.join(","))}&key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(15000),
+        cache: "no-store",
+      });
+      if (!res.ok) continue;
+      const json = (await res.json()) as {
+        items?: Array<{
+          id?: string;
+          snippet?: { title?: string };
+          statistics?: {
+            viewCount?: string;
+            subscriberCount?: string;
+            videoCount?: string;
+          };
+        }>;
+      };
+      for (const item of json.items || []) {
+        const id = item.id;
+        const totalViews = Number.parseInt(item.statistics?.viewCount || "0", 10);
+        if (!id || !Number.isFinite(totalViews) || totalViews <= 0) continue;
+        const subs = item.statistics?.subscriberCount
+          ? Number.parseInt(item.statistics.subscriberCount, 10)
+          : null;
+        const vids = item.statistics?.videoCount
+          ? Number.parseInt(item.statistics.videoCount, 10)
+          : null;
+        map.set(id, {
+          canonicalChannelId: id,
+          channelTitle: item.snippet?.title || null,
+          totalViews,
+          subscribers: Number.isFinite(subs as number) ? subs : null,
+          videoCount: Number.isFinite(vids as number) ? vids : null,
+        });
+      }
+    } catch {
+      // Fallback to /about for any missing IDs
+    }
+  }
+  return map;
+}
+
+  // 4. Fetch channel stats: prefer YouTube Data API v3 (less caching lag), fall back to /about
   const targets = artists.filter(
     (a) =>
       (a.youtube_channel_id && a.youtube_channel_id.trim() !== "") ||
       (a.youtube_handle && a.youtube_handle.trim() !== "")
   );
 
+  // Batch-fetch all known channel IDs + chart cross-check IDs via Data API v3 in ~3 calls total
+  const allCandidateIds: string[] = [];
+  for (const a of targets) {
+    if (a.youtube_channel_id && a.youtube_channel_id.trim()) {
+      allCandidateIds.push(a.youtube_channel_id.trim());
+    }
+    const chartCid = chartChannelByNorm.get(a.normalized_name);
+    if (chartCid) allCandidateIds.push(chartCid);
+  }
+  const v3StatsMap = await fetchYouTubeChannelsBatchV3(allCandidateIds);
+
   const upsertSnap = db.prepare(`
     INSERT INTO youtube_artist_channel_snapshots (
       artist_id, snapshot_date, channel_id, channel_title, total_views,
       subscribers, video_count, source, captured_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'youtube_about_direct', ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(artist_id, snapshot_date) DO UPDATE SET
       channel_id = excluded.channel_id,
       channel_title = COALESCE(excluded.channel_title, youtube_artist_channel_snapshots.channel_title),
-      total_views = MAX(youtube_artist_channel_snapshots.total_views, excluded.total_views),
+      total_views = CASE
+        WHEN excluded.source = 'youtube_data_api_v3' AND excluded.total_views >= youtube_artist_channel_snapshots.total_views THEN excluded.total_views
+        WHEN excluded.total_views > youtube_artist_channel_snapshots.total_views THEN excluded.total_views
+        ELSE youtube_artist_channel_snapshots.total_views
+      END,
       subscribers = COALESCE(excluded.subscribers, youtube_artist_channel_snapshots.subscribers),
       video_count = COALESCE(excluded.video_count, youtube_artist_channel_snapshots.video_count),
+      source = CASE
+        WHEN excluded.source = 'youtube_data_api_v3' THEN excluded.source
+        ELSE youtube_artist_channel_snapshots.source
+      END,
       captured_at = excluded.captured_at
   `);
 
@@ -399,22 +476,33 @@ export async function syncYouTubeArtistChannelViews(opts?: {
     const batch = targets.slice(i, i + CONCURRENCY);
     await Promise.all(
       batch.map(async (artist) => {
-        let stats = await fetchYouTubeChannelAbout({
-          channelId: artist.youtube_channel_id,
-          handle: artist.youtube_handle,
-        });
+        const storedCid = artist.youtube_channel_id?.trim() || "";
+        let sourceTag = "youtube_data_api_v3";
+        let stats: YouTubeChannelAboutStats | null =
+          storedCid ? v3StatsMap.get(storedCid) ?? null : null;
+
+        if (!stats) {
+          sourceTag = "youtube_about_direct";
+          stats = await fetchYouTubeChannelAbout({
+            channelId: storedCid || null,
+            handle: artist.youtube_handle,
+          });
+        }
 
         // Cross-check official youtube_artists_weekly_tz channel ID when it differs
         // (catches stale/fan channel IDs like Nandy 84K vs OAC 407.5M, Lava Lava 84M vs 388M)
         const chartCid = chartChannelByNorm.get(artist.normalized_name);
-        if (chartCid && chartCid !== artist.youtube_channel_id) {
-          const chartStats = await fetchYouTubeChannelAbout({ channelId: chartCid });
+        if (chartCid && chartCid !== storedCid) {
+          const chartV3 = v3StatsMap.get(chartCid) ?? null;
+          const chartStats =
+            chartV3 ?? (await fetchYouTubeChannelAbout({ channelId: chartCid }));
           if (
             chartStats &&
             (!stats || chartStats.totalViews > stats.totalViews * 1.05)
           ) {
             const preservedSubs = chartStats.subscribers ?? stats?.subscribers ?? null;
             stats = { ...chartStats, subscribers: preservedSubs };
+            sourceTag = chartV3 ? "youtube_data_api_v3" : "youtube_about_direct";
             artist.youtube_channel_id = chartCid;
             db.prepare(
               "UPDATE artists SET youtube_channel_id = ?, updated_at = ? WHERE id = ?"
@@ -441,6 +529,7 @@ export async function syncYouTubeArtistChannelViews(opts?: {
           stats.totalViews,
           stats.subscribers,
           stats.videoCount,
+          sourceTag,
           nowIso
         );
         snapshotsSaved += 1;

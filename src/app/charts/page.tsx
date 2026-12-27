@@ -325,8 +325,8 @@ export default async function ChartsDirectoryPage() {
         {
           title: "Spotify Top Artists — Monthly Listeners",
           description:
-            "Tanzanian artists ranked by live Spotify monthly listeners across global and regional audiences.",
-          href: "/charts/dsp/spotify/artists?period=weekly",
+            "Monthly listener chart for Tanzanian artists on Spotify.",
+          href: "/charts/dsp/spotify/artists",
           topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "spotify"),
           variant: "elevated",
         },

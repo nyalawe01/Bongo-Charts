@@ -181,12 +181,16 @@ export function ChartTablePage({
     });
   };
 
-  const dateLabel =
-    periodType === "daily"
-      ? `Daily · ${formatChartDate(edition.publication_date)}`
-      : periodType === "monthly"
-      ? `Monthly · ${edition.period_key}`
-      : `Week of ${formatChartDate(edition.publication_date)}`;
+  const isSpotifyMonthlyListeners =
+    mode === "individual-dsp" && dsp?.dsp_slug === "spotify" && category === "artists";
+
+  const dateLabel = isSpotifyMonthlyListeners
+    ? `Monthly Listeners · ${formatChartDate(edition.publication_date)}`
+    : periodType === "daily"
+    ? `Daily · ${formatChartDate(edition.publication_date)}`
+    : periodType === "monthly"
+    ? `Monthly · ${edition.period_key}`
+    : `Week of ${formatChartDate(edition.publication_date)}`;
 
   const splitChartTitle = (raw: string): [string, string] => {
     const topMatch = raw.match(/^(.*?)\s+(Top\s+\d+.*)$/i);
@@ -329,10 +333,10 @@ export function ChartTablePage({
                   <span className="tt-col-num tt-col-metric-head">{singleMetricColHeader}</span>
                 ) : null}
                 <span className={`tt-col-num${showYtArtistViewsCols || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
-                  {periodType === "daily" ? "Prev" : "Last Wk"}
+                  {isSpotifyMonthlyListeners || periodType === "daily" ? "Prev" : "Last Wk"}
                 </span>
                 <span className={`tt-col-num${showYtArtistViewsCols || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
-                  {periodType === "daily" ? "DoC" : "WoC"}
+                  {isSpotifyMonthlyListeners ? "MoC" : periodType === "daily" ? "DoC" : "WoC"}
                 </span>
                 <span className={`tt-col-num${showYtArtistViewsCols ? " tt-col-hide-mobile" : ""}`}>
                   Peak

@@ -36,9 +36,14 @@ export async function generateMetadata({
   }
   const data = getDspChartPageData({ dspRouteSlug: dsp, category });
   if (!data) return { title: "DSP Not Enabled — Bongo Charts" };
+  const isSpotifyListeners = data.dsp.dsp_slug === "spotify" && category === "artists";
   return {
-    title: `${data.dsp.name} Tanzania ${CAT_HEADINGS[category]} | Bongo Charts`,
-    description: `Official ${data.dsp.name} Tanzania ${CAT_HEADINGS[category]} ranked using platform-native ${data.dsp.name} metrics.`,
+    title: isSpotifyListeners
+      ? "Spotify Monthly Listeners — Tanzania | Bongo Charts"
+      : `${data.dsp.name} Tanzania ${CAT_HEADINGS[category]} | Bongo Charts`,
+    description: isSpotifyListeners
+      ? "Monthly listener chart for Tanzanian artists on Spotify."
+      : `Official ${data.dsp.name} Tanzania ${CAT_HEADINGS[category]} ranked using platform-native ${data.dsp.name} metrics.`,
   };
 }
 
@@ -111,10 +116,16 @@ export default async function IndividualDspChartRoute({
     );
   }
 
-  const title = `${result.dsp.name} ${CAT_HEADINGS[category]}`;
+  const isSpotifyMonthlyListeners =
+    result.dsp.dsp_slug === "spotify" && category === "artists";
+  const title = isSpotifyMonthlyListeners
+    ? "Spotify Monthly Listeners"
+    : `${result.dsp.name} ${CAT_HEADINGS[category]}`;
   const cadenceLabel =
     periodType === "daily" ? "daily" : periodType === "monthly" ? "monthly" : "weekly";
-  const subtitle = `The ${cadenceLabel} ranking of Tanzania's top-performing ${category} on ${result.dsp.name}.`;
+  const subtitle = isSpotifyMonthlyListeners
+    ? "Monthly listener chart for Tanzanian artists on Spotify."
+    : `The ${cadenceLabel} ranking of Tanzania's top-performing ${category} on ${result.dsp.name}.`;
 
   const avatarMap = category === "artists" ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
   const entries =
