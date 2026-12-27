@@ -5991,6 +5991,45 @@ html.nav-hidden .bc-sticky-chart-head {
 }
 
 /* =========================================================
+   DEDICATED SINGLE METRIC COLUMN (STREAMS / VIEWS / LISTENERS)
+   Used on individual Spotify & YouTube charts so counts never sit in Entry
+========================================================= */
+.tt-single-chart-page.tt-with-single-metric-col .tt-col-single-metric {
+  color: #f1920c;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 769px) {
+  .tt-single-chart-page.tt-with-single-metric-col .tt-table-head {
+    grid-template-columns: 74px minmax(0, 1fr) 92px 68px 60px 60px !important;
+  }
+
+  .tt-single-chart-page.tt-with-single-metric-col.oc-list-mode .oc-item-content {
+    grid-template-columns: auto minmax(0, 1fr) 92px 68px 60px 60px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .tt-single-chart-page.tt-with-single-metric-col .tt-table-head {
+    grid-template-columns: 38px minmax(0, 1fr) 76px 38px !important;
+  }
+
+  .tt-single-chart-page.tt-with-single-metric-col.oc-list-mode .oc-item-content {
+    grid-template-columns: auto minmax(0, 1fr) 76px 38px !important;
+  }
+
+  .tt-single-chart-page.tt-with-single-metric-col .tt-col-hide-mobile {
+    display: none !important;
+  }
+
+  .tt-single-chart-page.tt-with-single-metric-col .tt-col-single-metric {
+    font-size: 0.8rem !important;
+  }
+}
+
+/* =========================================================
    PROFILE SUBMISSION FORM (/submit)
 ========================================================= */
 .bc-submit-role-grid {

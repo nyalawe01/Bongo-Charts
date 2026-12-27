@@ -9,6 +9,7 @@ import {
   getVerifiedArtistAvatarMap,
   resolveArtistAvatar,
 } from "@/lib/artist-avatars";
+import { getPublicYouTubeArtistViewsMap } from "@/lib/youtube-artist-views-queries";
 import {
   ChartScope,
   getDspChartPageData,
@@ -124,6 +125,15 @@ export default async function IndividualDspChartRoute({
         }))
       : result.chart.entries;
 
+  let artistChannelViews: Record<string, { totalViews: number; dailyViews: number | null }> | undefined;
+  if (result.dsp.dsp_slug === "youtube" && category === "artists") {
+    const viewMap = getPublicYouTubeArtistViewsMap();
+    artistChannelViews = {};
+    for (const [norm, m] of viewMap.entries()) {
+      artistChannelViews[norm] = { totalViews: m.totalViews, dailyViews: m.dailyViews };
+    }
+  }
+
   return (
     <ChartTablePage
       mode="individual-dsp"
@@ -137,6 +147,7 @@ export default async function IndividualDspChartRoute({
       edition={result.chart.edition}
       availableEditions={result.chart.availableEditions}
       entries={entries}
+      artistChannelViews={artistChannelViews}
       nav={{
         enabledDsps: nav.enabledDsps,
         pendingMatches: nav.pendingMatches,

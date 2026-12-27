@@ -9,6 +9,7 @@ import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
 import { ChartSidebar } from "./ChartSidebar";
 import { BackButton } from "./BackButton";
+import { normalizeArtistName } from "@/lib/normalize";
 import type { ChartCategorySlug, DspIntegrationRecord } from "@/lib/dsp-registry";
 import type {
   ChartEditionInfo,
@@ -29,6 +30,7 @@ interface ChartTablePageProps {
   edition: ChartEditionInfo;
   availableEditions: ChartEditionInfo[];
   entries: HydratedChartEntry[];
+  artistChannelViews?: Record<string, { totalViews: number; dailyViews: number | null }>;
   nav: {
     enabledDsps: DspIntegrationRecord[];
     pendingMatches: number;
@@ -52,6 +54,7 @@ function getInitials(text: string): string {
 
 function formatNumber(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return "—";
+  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return n.toLocaleString();
@@ -69,6 +72,7 @@ export function ChartTablePage({
   edition,
   availableEditions,
   entries,
+  artistChannelViews,
   nav,
 }: ChartTablePageProps) {
   const router = useRouter();
@@ -130,28 +134,37 @@ export function ChartTablePage({
     );
   };
 
-  const getNativeMetricLabel = (entry: HydratedChartEntry): string | null => {
-    if (mode === "all-dsp") {
-      return null;
-    }
-    if (dsp?.dsp_slug === "youtube") {
+  const showYtArtistViewsCols =
+    mode === "individual-dsp" &&
+    dsp?.dsp_slug === "youtube" &&
+    category === "artists" &&
+    Boolean(artistChannelViews);
+
+  const singleMetricColHeader: string | null = showYtArtistViewsCols
+    ? null
+    : mode === "individual-dsp" && dsp?.dsp_slug === "youtube" && category === "songs"
+    ? "Views"
+    : mode === "individual-dsp" && dsp?.dsp_slug === "spotify" && category === "artists"
+    ? "Listeners"
+    : mode === "individual-dsp" &&
+      dsp?.dsp_slug === "spotify" &&
+      (category === "songs" || category === "albums")
+    ? "Streams"
+    : null;
+
+  const getNativeMetricValue = (entry: HydratedChartEntry): string | null => {
+    if (mode === "all-dsp") return null;
+    if (dsp?.dsp_slug === "youtube" && category === "songs") {
       const yt = entry.dsp_breakdown.youtube;
-      if (yt?.streams && yt.streams > 0) {
-        return yt.trendingRank != null
-          ? `${formatNumber(yt.streams)} views`
-          : `${formatNumber(yt.streams)} weekly views`;
-      }
+      if (yt?.streams && yt.streams > 0) return formatNumber(yt.streams);
+      return null;
     }
     if (dsp?.dsp_slug === "spotify") {
       const sp = entry.dsp_breakdown.spotify as
         | { streams?: number; popularity?: number }
         | undefined;
-      if (category === "artists") {
-        const listeners = sp?.streams ?? entry.total_points;
-        if (listeners && listeners > 0) return `${formatNumber(listeners)} monthly listeners`;
-      }
-      const streams = sp?.streams ?? entry.total_points;
-      if (streams && streams > 0) return `${formatNumber(streams)} streams`;
+      const val = sp?.streams ?? entry.total_points;
+      if (val && val > 0) return formatNumber(val);
       return null;
     }
     return null;
@@ -209,6 +222,12 @@ export function ChartTablePage({
             <section
               className={`oc-chart-section tt-single-chart-page ${
                 viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"
+              }${
+                showYtArtistViewsCols
+                  ? " tt-with-view-cols"
+                  : singleMetricColHeader
+                  ? " tt-with-single-metric-col"
+                  : ""
               }`}
             >
               {/* TurnTable-Style Centered Two-Line Header + Date Navigation */}
@@ -301,13 +320,36 @@ export function ChartTablePage({
               <div className="tt-table-head" aria-hidden="true">
                 <span>Rank</span>
                 <span>Entry</span>
-                <span className="tt-col-num">{periodType === "daily" ? "Prev" : "Last Wk"}</span>
-                <span className="tt-col-num">{periodType === "daily" ? "DoC" : "WoC"}</span>
-                <span className="tt-col-num">Peak</span>
+                {showYtArtistViewsCols ? (
+                  <>
+                    <span className="tt-col-num tt-col-views-head">Total Views</span>
+                    <span className="tt-col-num tt-col-daily-head">Daily Views</span>
+                  </>
+                ) : singleMetricColHeader ? (
+                  <span className="tt-col-num tt-col-metric-head">{singleMetricColHeader}</span>
+                ) : null}
+                <span className={`tt-col-num${showYtArtistViewsCols || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
+                  {periodType === "daily" ? "Prev" : "Last Wk"}
+                </span>
+                <span className={`tt-col-num${showYtArtistViewsCols || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
+                  {periodType === "daily" ? "DoC" : "WoC"}
+                </span>
+                <span className={`tt-col-num${showYtArtistViewsCols ? " tt-col-hide-mobile" : ""}`}>
+                  Peak
+                </span>
               </div>
               {filteredEntries.map((entry, idx) => {
                 const isExpanded = expandedId === entry.id;
-                const metricBadge = getNativeMetricLabel(entry);
+                const metricValue = getNativeMetricValue(entry);
+                const ytArtistMetric =
+                  showYtArtistViewsCols && artistChannelViews
+                    ? artistChannelViews[normalizeArtistName(entry.display_title)]
+                    : undefined;
+                const ytTotalLabel = ytArtistMetric ? formatNumber(ytArtistMetric.totalViews) : "—";
+                const ytDailyLabel =
+                  ytArtistMetric?.dailyViews != null
+                    ? `+${formatNumber(ytArtistMetric.dailyViews)}`
+                    : "—";
                 const hasBreakdown =
                   mode === "all-dsp" &&
                   (entry.dsp_breakdown.apple_music ||
@@ -360,7 +402,7 @@ export function ChartTablePage({
                           </div>
                         </div>
 
-                        {/* Title, Artist & Inline Stats */}
+                        {/* Title, Artist & Inline Stats (No stream/view counts inside Entry column) */}
                         <div className="oc-description">
                           <div className="oc-title-row">
                             <span className="oc-name">{entry.display_title}</span>
@@ -405,15 +447,31 @@ export function ChartTablePage({
                                 </>
                               )}
                             </ol>
-
-                            {metricBadge && (
-                              <span className="oc-metric-pill">{metricBadge}</span>
-                            )}
                           </div>
                         </div>
 
+                        {/* Dedicated Metric Column(s): Total/Daily Views OR Streams/Views/Listeners */}
+                        {showYtArtistViewsCols ? (
+                          <>
+                            <div className="tt-metric-col tt-col-views">
+                              {ytTotalLabel}
+                            </div>
+                            <div
+                              className={`tt-metric-col tt-col-daily-views${
+                                ytDailyLabel.startsWith("+") ? " tt-col-daily-pos" : ""
+                              }`}
+                            >
+                              {ytDailyLabel}
+                            </div>
+                          </>
+                        ) : singleMetricColHeader ? (
+                          <div className="tt-metric-col tt-col-single-metric">
+                            {metricValue ?? "—"}
+                          </div>
+                        ) : null}
+
                         {/* Dedicated Desktop Columns: Last Wk, WoC, Peak */}
-                        <div className="tt-metric-col tt-col-lw">
+                        <div className={`tt-metric-col tt-col-lw${showYtArtistViewsCols || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
                           {entry.movement_type === "new" ? (
                             <span className="tt-new-star" title="New entry" aria-label="New entry">★</span>
                           ) : edition.has_prior_edition && entry.last_week_rank ? (
@@ -422,10 +480,10 @@ export function ChartTablePage({
                             "—"
                           )}
                         </div>
-                        <div className="tt-metric-col tt-col-woc">
+                        <div className={`tt-metric-col tt-col-woc${showYtArtistViewsCols || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
                           {entry.weeks_on_chart}
                         </div>
-                        <div className="tt-metric-col tt-col-peak">
+                        <div className={`tt-metric-col tt-col-peak${showYtArtistViewsCols ? " tt-col-hide-mobile" : ""}`}>
                           {entry.peak_rank}
                         </div>
                       </div>
