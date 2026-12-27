@@ -167,6 +167,13 @@ export const SEED_ARTISTS: SeedArtist[] = [
   { name: "Msomali", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli", "Bongo Flava"] },
   { name: "Mczo Morfan (Big)", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli"] },
   { name: "Tafakari Nasi", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
+  { name: "Bushoke", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Frida Amani", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava", "Hip-Hop"] },
+  { name: "Hamadai", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Goodmaster255", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava", "Singeli"] },
+  { name: "Bravoo Afrika", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Malume", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli", "Bongo Flava"] },
+  { name: "Mt. Secilia Makuburi", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
 
   // Regional & International Non-Tanzanian Reference Artists (is_tanzanian: 0)
   { name: "Bien", is_tanzanian: 0, country_code: "KE", apple_artist_id: "1588944195", genres: ["Afropop"] },

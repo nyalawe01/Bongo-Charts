@@ -81,7 +81,7 @@ export interface SerpApiChartResult {
 }
 
 export function hasSerpApiKey(): boolean {
-  return Boolean((process.env.SERPAPI_KEY || "").trim());
+  return Boolean((process.env.SERPAPI_KEY || process.env.SERPAPI_API_KEY || "").trim());
 }
 
 /**
@@ -93,7 +93,12 @@ export async function fetchSerpApiYouTubeChart(
   sourceKey: YouTubeSourceKey,
   overrideApiKey?: string
 ): Promise<SerpApiChartResult> {
-  const apiKey = (overrideApiKey || process.env.SERPAPI_KEY || "").trim();
+  const apiKey = (
+    overrideApiKey ||
+    process.env.SERPAPI_KEY ||
+    process.env.SERPAPI_API_KEY ||
+    ""
+  ).trim();
   if (!apiKey) {
     throw new Error("SERPAPI_KEY is not configured in environment variables.");
   }

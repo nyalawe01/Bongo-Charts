@@ -28,6 +28,7 @@ jobs:
       - name: Run Tanzania 24-Hour DSP + YouTube Daily Sync & Checkpoint SQLite
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY || secrets.SERPAPI_API_KEY }}
           SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           BOOMPLAY_RAPIDAPI_HOST: ${{ secrets.BOOMPLAY_RAPIDAPI_HOST }}
@@ -45,13 +46,18 @@ jobs:
               console.log('DSP Sync complete:', res.observedDate, res.sources);
               try {
                 const ytRes = await runSerpApiIngestion(
-                  ['youtube_videos_daily_tz'],
+                  [
+                    'youtube_videos_daily_tz',
+                    'youtube_videos_weekly_tz',
+                    'youtube_songs_weekly_tz',
+                    'youtube_artists_weekly_tz',
+                  ],
                   'github_actions',
                   { force: true }
                 );
-                console.log('YouTube Daily Sync complete:', ytRes);
+                console.log('YouTube TZ Sync complete:', ytRes);
               } catch (e) {
-                console.warn('YouTube Daily Sync warning:', e);
+                console.warn('YouTube TZ Sync warning:', e);
               }
               try {
                 const shRes = await syncShazamTanzaniaCharts();

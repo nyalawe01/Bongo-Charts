@@ -9,6 +9,7 @@ import {
   YOUTUBE_TZ_SOURCES,
   YouTubeSourceKey,
 } from "./connectors/serpapi-youtube";
+import { fetchDirectYouTubeMusicTanzaniaChart } from "./connectors/youtube-music-charts";
 
 export type IngestTriggerType = "github_actions" | "manual_admin" | "cron" | "manual_upload";
 
@@ -73,13 +74,16 @@ export async function persistYouTubeChartSnapshot(
 
     const snapshotId = existing?.id || crypto.randomUUID();
 
+    const provider = String(result.responseMetadata?.provider || "serpapi");
+
     if (existing && opts.force) {
       db.prepare("DELETE FROM youtube_chart_entries WHERE snapshot_id = ?").run(snapshotId);
       db.prepare(
         `UPDATE youtube_chart_snapshots
-         SET imported_at = ?, entry_count = ?, extraction_status = 'published', is_published = 1, response_metadata_json = ?
+         SET provider = ?, imported_at = ?, entry_count = ?, extraction_status = 'published', is_published = 1, response_metadata_json = ?
          WHERE id = ?`
       ).run(
+        provider,
         now,
         result.entries.length,
         JSON.stringify(result.responseMetadata),
@@ -90,10 +94,11 @@ export async function persistYouTubeChartSnapshot(
         `INSERT INTO youtube_chart_snapshots (
            id, source_key, provider, country_code, chart_type, period,
            reporting_date, imported_at, entry_count, extraction_status, is_published, response_metadata_json
-         ) VALUES (?, ?, 'serpapi', 'TZ', ?, ?, ?, ?, ?, 'published', 1, ?)`
+         ) VALUES (?, ?, ?, 'TZ', ?, ?, ?, ?, ?, 'published', 1, ?)`
       ).run(
         snapshotId,
         result.sourceKey,
+        provider,
         result.chartType,
         result.period,
         result.reportingDate,
@@ -220,7 +225,7 @@ export async function persistYouTubeChartSnapshot(
           {
             id: snapshotId,
             source_key: result.sourceKey,
-            provider: "serpapi",
+            provider,
             country_code: "TZ",
             chart_type: result.chartType,
             period: result.period,
@@ -465,11 +470,37 @@ export async function runSerpApiIngestion(
   for (const key of sourceKeys) {
     const started = Date.now();
     try {
-      const hasSerp = Boolean(opts.apiKey || process.env.SERPAPI_KEY || process.env.SERPAPI_API_KEY);
-      const data =
-        !hasSerp && key === "youtube_videos_daily_tz"
-          ? await fetchYouTubeDailyViaDataApi(key)
-          : await fetchSerpApiYouTubeChart(key, opts.apiKey);
+      const hasSerp = Boolean(
+        opts.apiKey || process.env.SERPAPI_KEY || process.env.SERPAPI_API_KEY
+      );
+      let data: SerpApiChartResult;
+
+      if (hasSerp) {
+        try {
+          data = await fetchSerpApiYouTubeChart(key, opts.apiKey);
+        } catch (serpErr) {
+          console.warn(
+            `[youtube-ingestion] SerpApi failed for ${key}, falling back to direct YouTube Music Charts:`,
+            serpErr instanceof Error ? serpErr.message : String(serpErr)
+          );
+          data = await fetchDirectYouTubeMusicTanzaniaChart(key);
+        }
+      } else {
+        try {
+          data = await fetchDirectYouTubeMusicTanzaniaChart(key);
+        } catch (ytmErr) {
+          if (key === "youtube_videos_daily_tz" && process.env.YOUTUBE_API_KEY?.trim()) {
+            console.warn(
+              `[youtube-ingestion] Direct YouTube Music failed for ${key}, falling back to Data API v3:`,
+              ytmErr instanceof Error ? ytmErr.message : String(ytmErr)
+            );
+            data = await fetchYouTubeDailyViaDataApi(key);
+          } else {
+            throw ytmErr;
+          }
+        }
+      }
+
       const outcome = await persistYouTubeChartSnapshot(data, triggerType, { force: opts.force });
       outcomes.push(outcome);
     } catch (err) {
@@ -516,8 +547,10 @@ export function getYouTubeAdminStatus() {
     .all() as Array<Record<string, unknown>>;
 
   return {
-    provider: "SerpApi (youtube_charts)",
-    serpApiConfigured: Boolean((process.env.SERPAPI_KEY || "").trim()),
+    provider: "YouTube Music Charts Direct + SerpApi fallback",
+    serpApiConfigured: Boolean(
+      (process.env.SERPAPI_KEY || process.env.SERPAPI_API_KEY || "").trim()
+    ),
     supabaseConfigured: Boolean(getSupabaseAdmin()),
     sources,
     logs: logs.map((l) => ({
@@ -525,6 +558,19 @@ export function getYouTubeAdminStatus() {
       warnings: JSON.parse(String(l.warnings_json || "[]")),
     })),
   };
+}
+
+function splitYouTubeArtistCredits(raw: string): string[] {
+  return String(raw || "")
+    .split(/\s*(?:,|&|\bfeat\.?\b|\bft\.?\b|\bx\b|\band\b)\s*/i)
+    .map((part) => normalizeArtistName(part))
+    .filter(Boolean);
+}
+
+function extractInlineTitleFeatured(title: string): string[] {
+  const m = String(title || "").match(/(?:\(|\[|\b)(?:feat\.?|ft\.?)\s+([^)\]]+)/i);
+  if (!m?.[1]) return [];
+  return splitYouTubeArtistCredits(m[1]);
 }
 
 export function getPublishedYouTubeChart(sourceKey: YouTubeSourceKey) {
@@ -540,12 +586,25 @@ export function getPublishedYouTubeChart(sourceKey: YouTubeSourceKey) {
   if (snapshots.length === 0) return null;
 
   const tzRows = db
-    .prepare("SELECT normalized_name FROM artists WHERE is_tanzanian = 1")
-    .all() as Array<{ normalized_name: string }>;
+    .prepare("SELECT normalized_name, youtube_channel_id FROM artists WHERE is_tanzanian = 1")
+    .all() as Array<{ normalized_name: string; youtube_channel_id: string | null }>;
   const tzSet = new Set(tzRows.map((r) => r.normalized_name));
+  const tzChannelSet = new Set(
+    tzRows.map((r) => r.youtube_channel_id).filter((id): id is string => Boolean(id))
+  );
 
-  const isTzEntry = (artist: string, featured: string[]) => {
-    const candidates = [artist, ...featured].map((a) => normalizeArtistName(a));
+  const isTzEntry = (
+    artist: string,
+    featured: string[],
+    title: string,
+    channelId?: string | null
+  ) => {
+    if (channelId && tzChannelSet.has(channelId)) return true;
+    const candidates = [
+      ...splitYouTubeArtistCredits(artist),
+      ...featured.flatMap((a) => splitYouTubeArtistCredits(a)),
+      ...extractInlineTitleFeatured(title),
+    ];
     return candidates.some(
       (c) => tzSet.has(c) || /\btz$/i.test(c) || c.includes("tanzania")
     );
@@ -590,7 +649,12 @@ export function getPublishedYouTubeChart(sourceKey: YouTubeSourceKey) {
 
     const tzFiltered = rawEntries.filter((e) => {
       const featured = JSON.parse(String(e.featured_artists_json || "[]")) as string[];
-      return isTzEntry(String(e.artist), featured);
+      return isTzEntry(
+        String(e.artist),
+        featured,
+        String(e.title),
+        e.channel_id ? String(e.channel_id) : null
+      );
     });
 
     const computed = tzFiltered.map((e, idx) => {

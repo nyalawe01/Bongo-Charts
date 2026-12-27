@@ -40,6 +40,8 @@ import {
   fetchArtistPhotoEnrichment,
 } from "./connectors/catalog-enrichment";
 import { fetchYouTubeOfficialTanzaniaPlaylist } from "./connectors/youtube-playlist";
+import { fetchDirectYouTubeMusicTanzaniaChart } from "./connectors/youtube-music-charts";
+import { SEED_ARTISTS } from "./seed-artists";
 
 interface ArtistRow {
   id: string;
@@ -728,6 +730,33 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
   const sources: SyncSummary["sources"] = [];
 
   try {
+    // 0. Ensure canonical Tanzanian SEED_ARTISTS exist and are flagged is_tanzanian = 1
+    const insSeedArtist = db.prepare(`
+      INSERT OR IGNORE INTO artists (
+        id, name, normalized_name, is_tanzanian, country_code,
+        genres, verified_by_admin, created_at, updated_at
+      ) VALUES (?, ?, ?, 1, 'TZ', ?, 1, ?, ?)
+    `);
+    const promoteSeedArtist = db.prepare(`
+      UPDATE artists
+      SET is_tanzanian = 1, country_code = 'TZ', verified_by_admin = 1, updated_at = ?
+      WHERE normalized_name = ? AND is_tanzanian = 0
+    `);
+    for (const sa of SEED_ARTISTS) {
+      if (sa.is_tanzanian !== 1) continue;
+      const norm = normalizeArtistName(sa.name);
+      if (!norm) continue;
+      promoteSeedArtist.run(startedAt, norm);
+      insSeedArtist.run(
+        `art_${slugify(sa.name)}`,
+        sa.name,
+        norm,
+        JSON.stringify(sa.genres || []),
+        startedAt,
+        startedAt
+      );
+    }
+
     // A. Optional Spotify Web API catalog pull for verified Tanzanian artists
     if (hasSpotifyCredentials()) {
       const tzArtists = db
@@ -1303,6 +1332,74 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
         note: "Fetched directly from YouTube",
         isStaleWarning: false,
       });
+    }
+
+    // D3. Direct YouTube Music Top 100 Songs Tanzania (weekly chart feed)
+    try {
+      const ytSongsChart = await fetchDirectYouTubeMusicTanzaniaChart("youtube_songs_weekly_tz");
+      if (ytSongsChart.entries.length > 0) {
+        const fetchedAt = new Date().toISOString();
+        for (const item of ytSongsChart.entries) {
+          const baseLow = item.artist.toLowerCase();
+          const extraFeats = item.featuredArtists.filter(
+            (f) => f && !baseLow.includes(f.toLowerCase())
+          );
+          const artistCredit =
+            extraFeats.length > 0 ? `${item.artist} feat. ${extraFeats.join(", ")}` : item.artist;
+          const externalKey = `youtube_weekly_tz::songs::${item.videoId || item.rank}`;
+
+          const { song, confidence, reason } = resolveSongCandidate(db, artistCredit, item.title, {
+            artworkUrl: item.thumbnailUrl,
+          });
+          const mapRes = upsertDspMapping(db, {
+            dsp: "youtube_weekly",
+            entityType: "song",
+            externalKey,
+            externalId: item.videoId || String(item.rank),
+            externalTitle: item.title,
+            externalArtist: artistCredit,
+            externalUrl: item.videoUrl,
+            artworkUrl: item.thumbnailUrl,
+            canonicalId: song.id,
+            confidence,
+            reason,
+          });
+          if (mapRes.isNew) newMatchesQueued++;
+
+          insertObs.run(
+            observedDate,
+            trackingWeek,
+            "youtube_weekly",
+            "songs",
+            externalKey,
+            item.rank,
+            "=",
+            item.views,
+            null,
+            null,
+            null,
+            artistCredit,
+            item.title,
+            item.thumbnailUrl,
+            item.videoUrl,
+            "https://charts.youtube.com/charts/TopSongs/tz/weekly",
+            "YouTube Top 100 Songs Tanzania (Live)",
+            fetchedAt
+          );
+          itemsIngested++;
+        }
+        db.prepare(
+          "UPDATE dsp_integrations SET status = 'operational', last_sync_at = ?, error_status = NULL WHERE dsp_slug = 'youtube'"
+        ).run(fetchedAt);
+        sources.push({
+          name: "YouTube Top 100 Songs Tanzania (Live)",
+          count: ytSongsChart.entries.length,
+          note: "Fetched directly from YouTube Music Tanzania charts",
+          isStaleWarning: false,
+        });
+      }
+    } catch (ytSongsErr) {
+      console.error("[pipeline] YouTube Top 100 Songs TZ sync warning:", ytSongsErr);
     }
 
     // E. Artwork enrichment via iTunes TZ Search API
