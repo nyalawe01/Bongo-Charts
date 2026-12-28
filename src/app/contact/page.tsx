@@ -60,13 +60,14 @@ export default function ContactPage() {
             borderTop: "1px solid rgba(255, 255, 255, 0.12)",
             color: "#b3b3b3",
             fontSize: "0.92rem",
-            lineHeight: 1.7,
+            lineHeight: 1.8,
           }}
         >
-          <p style={{ margin: "0 0 4px", color: "#ffffff", fontWeight: 700 }}>
+          <p style={{ margin: "0 0 8px", color: "#ffffff", fontWeight: 700 }}>
             Direct Email
           </p>
           <p style={{ margin: 0 }}>
+            General Inquiries:{" "}
             <a
               href="mailto:info@bongo-chart.com"
               style={{ color: "#ffffff", textDecoration: "underline" }}
@@ -74,8 +75,30 @@ export default function ContactPage() {
               info@bongo-chart.com
             </a>
           </p>
-          <p style={{ margin: "6px 0 0", fontSize: "0.84rem", color: "#8a8a8a" }}>
-            Dar es Salaam, Tanzania · We typically respond within 24–48 hours.
+          <p style={{ margin: 0 }}>
+            Charts &amp; Artist Verification:{" "}
+            <a
+              href="mailto:charts@bongo-chart.com"
+              style={{ color: "#ffffff", textDecoration: "underline" }}
+            >
+              charts@bongo-chart.com
+            </a>
+          </p>
+          <p style={{ margin: 0 }}>
+            Founder (Nyalawe Mgunga):{" "}
+            <a
+              href="mailto:nyalawe.mgunga@bongo-chart.com"
+              style={{ color: "#ffffff", textDecoration: "underline" }}
+            >
+              nyalawe.mgunga@bongo-chart.com
+            </a>
+          </p>
+          <p style={{ margin: "8px 0 0", fontSize: "0.84rem", color: "#8a8a8a" }}>
+            Dar es Salaam, Tanzania ·{" "}
+            <a href="tel:+255628271110" style={{ color: "#8a8a8a", textDecoration: "none" }}>
+              +255 628 271 110
+            </a>{" "}
+            · We typically respond within 24–48 hours.
           </p>
         </section>
       </main>

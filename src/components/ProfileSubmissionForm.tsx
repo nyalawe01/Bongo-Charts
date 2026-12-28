@@ -88,7 +88,7 @@ export function ProfileSubmissionForm() {
     } catch {
       setStatus("error");
       setFeedback(
-        "Network error. Please email info@bongo-chart.com directly."
+        "Network error. Please email charts@bongo-chart.com directly."
       );
     }
   }

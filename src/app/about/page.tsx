@@ -64,11 +64,17 @@ export default function AboutPage() {
             Get in Touch
           </h2>
           <p>
-            For artist catalog verification, press inquiries, or partnership opportunities, visit
-            our <Link href="/contact" style={{ color: "var(--cobalt)", fontWeight: 600 }}>Contact page</Link>{" "}
-            or email us directly at{" "}
+            For general inquiries, press, or partnerships, visit our{" "}
+            <Link href="/contact" style={{ color: "var(--cobalt)", fontWeight: 600 }}>Contact page</Link>{" "}
+            or email{" "}
             <a href="mailto:info@bongo-chart.com" style={{ color: "var(--cobalt)", fontWeight: 600 }}>
               info@bongo-chart.com
+            </a>. For chart inquiries and artist catalog verification, email{" "}
+            <a href="mailto:charts@bongo-chart.com" style={{ color: "var(--cobalt)", fontWeight: 600 }}>
+              charts@bongo-chart.com
+            </a>. To reach our founder directly, email{" "}
+            <a href="mailto:nyalawe.mgunga@bongo-chart.com" style={{ color: "var(--cobalt)", fontWeight: 600 }}>
+              nyalawe.mgunga@bongo-chart.com
             </a>.
           </p>
         </section>

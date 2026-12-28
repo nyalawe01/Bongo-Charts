@@ -50,10 +50,10 @@ export default function SubmitProfilePage() {
           <p style={{ margin: 0 }}>
             Email{" "}
             <a
-              href="mailto:info@bongo-chart.com"
+              href="mailto:charts@bongo-chart.com"
               style={{ color: "#ffffff", textDecoration: "underline" }}
             >
-              info@bongo-chart.com
+              charts@bongo-chart.com
             </a>{" "}
             or visit our{" "}
             <a href="/contact" style={{ color: "#f1920c", textDecoration: "underline" }}>

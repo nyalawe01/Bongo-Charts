@@ -150,9 +150,12 @@ export async function POST(request: Request) {
       // Non-fatal on read-only serverless environments
     }
 
-    // Send email directly to info@bongo-chart.com via Resend when configured
+    // Send email directly to charts@bongo-chart.com via Resend when configured
     const apiKey = process.env.RESEND_API_KEY;
-    const toEmail = process.env.CONTACT_TO_EMAIL || "info@bongo-chart.com";
+    const toEmail =
+      process.env.CHARTS_TO_EMAIL ||
+      process.env.CONTACT_TO_EMAIL ||
+      "charts@bongo-chart.com";
     const fromEmail =
       process.env.RESEND_FROM_EMAIL || "Bongo Charts <onboarding@resend.dev>";
 
@@ -247,7 +250,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Unable to submit your profile right now. Please email info@bongo-chart.com directly.",
+          "Unable to submit your profile right now. Please email charts@bongo-chart.com directly.",
       },
       { status: 500 }
     );
