@@ -4297,15 +4297,16 @@ body {
 .editorial-input,
 input[type="text"],
 input[type="email"],
+input[type="tel"],
 input[type="search"],
 input[type="date"],
 input[type="url"],
 input[type="number"],
 textarea,
 select {
-  background: #111933 !important;
-  color: #f4f7ff !important;
-  border-color: rgba(241, 146, 12, 0.3) !important;
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 
 /* ==========================================================================
@@ -5864,18 +5865,32 @@ body {
 .bc-contact-input {
   width: 100%;
   padding: 12px 14px;
-  background: #121212;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
   border-radius: 10px !important;
   font-family: var(--font-body);
   font-size: 0.92rem;
-  outline: none;
+  outline: none !important;
+  box-shadow: none !important;
   transition: border-color 0.18s ease;
 }
 
-.bc-contact-input:focus {
-  border-color: #f1920c;
+.bc-contact-input:focus,
+.bc-contact-input:focus-visible,
+.bc-contact-input:active {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.bc-contact-input:-webkit-autofill,
+.bc-contact-input:-webkit-autofill:hover,
+.bc-contact-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #000000 inset !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 
 .bc-contact-submit {
@@ -6287,8 +6302,12 @@ html.nav-hidden .bc-sticky-chart-head {
   outline: none;
 }
 
-.ap-search-input:focus {
-  border-color: var(--cobalt);
+.ap-search-input:focus,
+.ap-search-input:focus-visible,
+.ap-search-input:active {
+  border-color: var(--border) !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .ap-sort-wrap {
