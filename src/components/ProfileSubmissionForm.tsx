@@ -1,9 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { Mic2, Users } from "lucide-react";
-
-type RoleType = "artist" | "creator";
 
 const SOCIAL_FIELDS = [
   { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/yourhandle or @yourhandle" },
@@ -23,7 +20,6 @@ const DSP_FIELDS = [
 ] as const;
 
 export function ProfileSubmissionForm() {
-  const [role, setRole] = useState<RoleType>("artist");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -52,13 +48,13 @@ export function ProfileSubmissionForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          role,
+          role: "artist",
           fullName,
           email,
           phone,
           stageName,
           socialLinks,
-          dspLinks: role === "artist" ? dspLinks : {},
+          dspLinks,
           notes,
         }),
       });
@@ -76,7 +72,7 @@ export function ProfileSubmissionForm() {
       setStatus("sent");
       setFeedback(
         data.message ||
-          "Thank you! Your profile has been submitted for verification and tracking."
+          "Thank you! Your artist profile has been submitted for verification and tracking."
       );
       setFullName("");
       setEmail("");
@@ -95,48 +91,6 @@ export function ProfileSubmissionForm() {
 
   return (
     <form onSubmit={handleSubmit} className="bc-contact-form" noValidate>
-      {/* Role Selector */}
-      <div className="bc-contact-field">
-        <label>I am submitting as *</label>
-        <div className="bc-submit-role-grid" role="radiogroup" aria-label="Profile type">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={role === "artist"}
-            onClick={() => {
-              setRole("artist");
-              setFeedback("");
-              if (status === "error") setStatus("idle");
-            }}
-            className={`bc-submit-role-btn ${role === "artist" ? "is-active" : ""}`}
-          >
-            <Mic2 size={18} strokeWidth={2} aria-hidden="true" />
-            <span>
-              <strong>Artist</strong>
-              <small>Social media &amp; DSP links</small>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="radio"
-            aria-checked={role === "creator"}
-            onClick={() => {
-              setRole("creator");
-              setFeedback("");
-              if (status === "error") setStatus("idle");
-            }}
-            className={`bc-submit-role-btn ${role === "creator" ? "is-active" : ""}`}
-          >
-            <Users size={18} strokeWidth={2} aria-hidden="true" />
-            <span>
-              <strong>Content Creator</strong>
-              <small>Social media links only</small>
-            </span>
-          </button>
-        </div>
-      </div>
-
       {/* Identity & Contact Information */}
       <div className="bc-contact-row">
         <div className="bc-contact-field">
@@ -153,20 +107,14 @@ export function ProfileSubmissionForm() {
         </div>
 
         <div className="bc-contact-field">
-          <label htmlFor="submit-stage-name">
-            {role === "artist" ? "Artist / Stage Name *" : "Creator Name *"}
-          </label>
+          <label htmlFor="submit-stage-name">Artist / Stage Name *</label>
           <input
             id="submit-stage-name"
             type="text"
             required
             value={stageName}
             onChange={(e) => setStageName(e.target.value)}
-            placeholder={
-              role === "artist"
-                ? "e.g. Diamond Platnumz, Kaje Double Killer"
-                : "Your public creator name"
-            }
+            placeholder="e.g. Diamond Platnumz, Kaje Double Killer"
             className="bc-contact-input"
           />
         </div>
@@ -200,13 +148,11 @@ export function ProfileSubmissionForm() {
         </div>
       </div>
 
-      {/* Social Media Links (Artists & Content Creators) */}
+      {/* Social Media Links */}
       <fieldset className="bc-submit-fieldset">
         <legend>Social Media Links</legend>
         <p className="bc-submit-hint">
-          {role === "creator"
-            ? "Add at least one social media profile URL or @handle."
-            : "Add your official social media profile URLs or @handles."}
+          Add your official social media profile URLs or @handles.
         </p>
         <div className="bc-contact-row">
           {SOCIAL_FIELDS.map((field) => (
@@ -225,30 +171,28 @@ export function ProfileSubmissionForm() {
         </div>
       </fieldset>
 
-      {/* DSP / Streaming Links (Artists ONLY) */}
-      {role === "artist" && (
-        <fieldset className="bc-submit-fieldset">
-          <legend>DSP &amp; Streaming Platform Links</legend>
-          <p className="bc-submit-hint">
-            Add links to your official artist pages on streaming platforms so our team can verify and track your catalog accurately.
-          </p>
-          <div className="bc-contact-row">
-            {DSP_FIELDS.map((field) => (
-              <div className="bc-contact-field" key={field.key}>
-                <label htmlFor={`submit-dsp-${field.key}`}>{field.label}</label>
-                <input
-                  id={`submit-dsp-${field.key}`}
-                  type="url"
-                  value={dspLinks[field.key] ?? ""}
-                  onChange={(e) => handleDspChange(field.key, e.target.value)}
-                  placeholder={field.placeholder}
-                  className="bc-contact-input"
-                />
-              </div>
-            ))}
-          </div>
-        </fieldset>
-      )}
+      {/* DSP / Streaming Links */}
+      <fieldset className="bc-submit-fieldset">
+        <legend>DSP &amp; Streaming Platform Links</legend>
+        <p className="bc-submit-hint">
+          Add links to your official artist pages on streaming platforms so our team can verify and track your catalog accurately.
+        </p>
+        <div className="bc-contact-row">
+          {DSP_FIELDS.map((field) => (
+            <div className="bc-contact-field" key={field.key}>
+              <label htmlFor={`submit-dsp-${field.key}`}>{field.label}</label>
+              <input
+                id={`submit-dsp-${field.key}`}
+                type="url"
+                value={dspLinks[field.key] ?? ""}
+                onChange={(e) => handleDspChange(field.key, e.target.value)}
+                placeholder={field.placeholder}
+                className="bc-contact-input"
+              />
+            </div>
+          ))}
+        </div>
+      </fieldset>
 
       {/* Optional Additional Info */}
       <div className="bc-contact-field">
@@ -258,11 +202,7 @@ export function ProfileSubmissionForm() {
           rows={4}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder={
-            role === "artist"
-              ? "Genre (e.g. Bongo Flava, Singeli, Gospel), recent single/album, or city..."
-              : "Content category (e.g. Comedy, Lifestyle, Tech, Sports), city, or anything else we should know..."
-          }
+          placeholder="Genre (e.g. Bongo Flava, Singeli, Gospel), recent single/album, or city..."
           className="bc-contact-input"
         />
       </div>
@@ -272,11 +212,7 @@ export function ProfileSubmissionForm() {
         disabled={status === "sending"}
         className="bc-contact-submit"
       >
-        {status === "sending"
-          ? "Submitting..."
-          : role === "artist"
-          ? "Submit Artist Profile"
-          : "Submit Creator Profile"}
+        {status === "sending" ? "Submitting..." : "Submit Artist Profile"}
       </button>
 
       {feedback && (

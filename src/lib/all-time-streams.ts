@@ -667,24 +667,69 @@ export async function syncYouTubeAllTimeSongs(opts?: {
   const snapshotDate = new Date().toISOString().slice(0, 10);
   const maxChannels = opts?.maxChannels ?? 50;
 
+  const cleanYouTubeAllTimeSongTitle = (rawTitle: string): { title: string; inferredArtist?: string } => {
+    let t = rawTitle
+      .replace(/\s*\|\s*.*$/g, "")
+      .replace(/\s*[\(\[]\s*(?:sms\s+)?skiza[^)\]]*[\)\]]/gi, "")
+      .replace(
+        /\s*[\(\[]\s*(?:official\s+)?(?:music\s+video|video\s+music|video(?:\s+hd)?|audio|lyric\s+video|lyrics?|visuali[sz]er|dance\s+video|performance\s+video|official)[^)\]]*[\)\]]/gi,
+        ""
+      )
+      .replace(/\s+/g, " ")
+      .trim();
+
+    let inferredArtist: string | undefined;
+    if (t.includes(" - ")) {
+      const idx = t.indexOf(" - ");
+      const left = t.slice(0, idx).trim();
+      const right = t.slice(idx + 3).trim();
+      const rightIsNoise = /^(?:official|audio|video|music\s+video|lyric|lyrics|visuali[sz]er|ep|album|single|hd|4k)$/i.test(
+        right
+      );
+      if (right && !rightIsNoise && left.length >= 2) {
+        inferredArtist = left;
+        t = right;
+      }
+    }
+    return { title: t || rawTitle.trim(), inferredArtist };
+  };
+
+  const getPrimaryArtist = (artistStr: string): string =>
+    (artistStr.split(/\s+(?:feat\.?|ft\.?|featuring|x|&|,)\s+/i)[0] || artistStr).trim();
+
+  const seenVideoIds = new Set<string>();
   const ytSongMap = new Map<
     string,
     { title: string; artist: string; artworkUrl: string | null; totalStreams: number }
   >();
 
   const mergeSong = (
-    title: string,
-    artist: string,
+    rawTitle: string,
+    rawArtist: string,
     artworkUrl: string | null,
-    views: number
+    views: number,
+    videoId?: string | null
   ) => {
-    if (!title || !artist || !Number.isFinite(views) || views <= 0) return;
-    const key = `song::${normalizeArtistName(artist)}::${normalizeTitle(title)}`;
+    if (!rawTitle || !rawArtist || !Number.isFinite(views) || views <= 0) return;
+    if (videoId && seenVideoIds.has(videoId)) return;
+    const { title: cleanTitle, inferredArtist } = cleanYouTubeAllTimeSongTitle(rawTitle);
+    const artistForKey = inferredArtist ? getPrimaryArtist(inferredArtist) : getPrimaryArtist(rawArtist);
+    const normArtist = normalizeArtistName(artistForKey);
+    const normTitle = normalizeTitle(cleanTitle);
+    if (!normArtist || !normTitle) return;
+    const key = `song::${normArtist}::${normTitle}`;
+    if (videoId) seenVideoIds.add(videoId);
     const prev = ytSongMap.get(key);
+    const displayArtist =
+      rawArtist.length >= (inferredArtist?.length ?? 0) && /feat\.|ft\.|&/i.test(rawArtist)
+        ? rawArtist
+        : inferredArtist
+        ? inferredArtist.replace(/\bft\b\.?/gi, "feat.")
+        : rawArtist;
     if (!prev || views > prev.totalStreams) {
       ytSongMap.set(key, {
-        title,
-        artist,
+        title: cleanTitle,
+        artist: displayArtist,
         artworkUrl: artworkUrl ?? prev?.artworkUrl ?? null,
         totalStreams: views,
       });
@@ -742,7 +787,7 @@ export async function syncYouTubeAllTimeSongs(opts?: {
   try {
     const albVids = db
       .prepare(
-        `SELECT yv.title, al.artist_credit, yv.thumbnail_url, yv.view_count
+        `SELECT yv.video_id, yv.title, al.artist_credit, yv.thumbnail_url, yv.view_count
          FROM youtube_album_videos yv
          INNER JOIN albums al ON al.id = yv.album_id
          WHERE al.is_tanzanian = 1 AND yv.view_count > 0
@@ -750,14 +795,14 @@ export async function syncYouTubeAllTimeSongs(opts?: {
          LIMIT 250`
       )
       .all() as Array<{
+      video_id: string | null;
       title: string;
       artist_credit: string;
       thumbnail_url: string | null;
       view_count: number;
     }>;
     for (const v of albVids) {
-      const clean = v.title.replace(/\s*[\(\[](?:official\s+)?(?:music\s+video|video|audio|lyric\s+video|lyrics?|visualizer)[\)\]]/gi, "").trim();
-      mergeSong(clean || v.title, v.artist_credit, v.thumbnail_url, Number(v.view_count) || 0);
+      mergeSong(v.title, v.artist_credit, v.thumbnail_url, Number(v.view_count) || 0, v.video_id);
     }
   } catch {
     // Non-fatal if table not present

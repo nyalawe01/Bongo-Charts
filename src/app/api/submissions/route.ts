@@ -58,19 +58,13 @@ export async function POST(request: Request) {
       notes?: string;
     };
 
-    const role = body.role === "creator" ? "creator" : body.role === "artist" ? "artist" : null;
+    const role = "artist" as const;
     const fullName = String(body.fullName ?? "").trim();
     const email = String(body.email ?? "").trim();
     const phone = String(body.phone ?? "").trim();
     const stageName = String(body.stageName ?? "").trim();
     const notes = String(body.notes ?? "").trim().slice(0, 1500);
 
-    if (!role) {
-      return NextResponse.json(
-        { error: "Please select whether you are an Artist or Content Creator." },
-        { status: 400 }
-      );
-    }
     if (!fullName || fullName.length < 2) {
       return NextResponse.json({ error: "Please enter your full name." }, { status: 400 });
     }
@@ -82,30 +76,18 @@ export async function POST(request: Request) {
     }
     if (!stageName || stageName.length < 2) {
       return NextResponse.json(
-        {
-          error:
-            role === "artist"
-              ? "Please enter your artist / stage name."
-              : "Please enter your creator name.",
-        },
+        { error: "Please enter your artist / stage name." },
         { status: 400 }
       );
     }
 
     const socialLinks = sanitizeLinks(body.socialLinks, SOCIAL_KEYS);
-    // Strict separation: content creators only store social media links (no DSPs).
-    const dspLinks = role === "artist" ? sanitizeLinks(body.dspLinks, DSP_KEYS) : {};
+    const dspLinks = sanitizeLinks(body.dspLinks, DSP_KEYS);
 
     const socialCount = Object.keys(socialLinks).length;
     const dspCount = Object.keys(dspLinks).length;
 
-    if (role === "creator" && socialCount === 0) {
-      return NextResponse.json(
-        { error: "Please provide at least one social media profile link or handle." },
-        { status: 400 }
-      );
-    }
-    if (role === "artist" && socialCount === 0 && dspCount === 0) {
+    if (socialCount === 0 && dspCount === 0) {
       return NextResponse.json(
         { error: "Please provide at least one social media or DSP streaming profile link." },
         { status: 400 }
@@ -161,7 +143,7 @@ export async function POST(request: Request) {
 
     let emailSent = false;
     if (apiKey) {
-      const roleLabel = role === "artist" ? "Artist" : "Content Creator";
+      const roleLabel = "Artist";
       const renderLinksList = (map: Record<string, string | undefined>) =>
         Object.entries(map)
           .filter(([, v]) => Boolean(v))
@@ -208,13 +190,13 @@ export async function POST(request: Request) {
                 <h2 style="margin: 0 0 12px;">New ${escapeHtml(roleLabel)} Profile Submission</h2>
                 ${flaggedBanner}
                 <p style="margin: 4px 0;"><strong>Role:</strong> ${escapeHtml(roleLabel)}</p>
-                <p style="margin: 4px 0;"><strong>${role === "artist" ? "Artist / Stage Name" : "Creator Name"}:</strong> ${escapeHtml(stageName)}</p>
+                <p style="margin: 4px 0;"><strong>Artist / Stage Name:</strong> ${escapeHtml(stageName)}</p>
                 <p style="margin: 4px 0;"><strong>Full Name:</strong> ${escapeHtml(fullName)}</p>
                 <p style="margin: 4px 0;"><strong>Email:</strong> <a href="mailto:${escapeHtml(email)}" style="color:#0756C9;">${escapeHtml(email)}</a></p>
                 <p style="margin: 4px 0;"><strong>Phone:</strong> ${escapeHtml(phone)}</p>
                 <p style="margin: 4px 0;"><strong>Status:</strong> ${status === "flagged" ? "Flagged (needs review)" : "Pending approval"}</p>
                 ${socialHtml ? `<h3 style="margin: 16px 0 6px;">Social Media Links</h3><ul style="margin: 0; padding-left: 18px;">${socialHtml}</ul>` : ""}
-                ${role === "artist" && dspHtml ? `<h3 style="margin: 16px 0 6px;">DSP / Streaming Links</h3><ul style="margin: 0; padding-left: 18px;">${dspHtml}</ul>` : ""}
+                ${dspHtml ? `<h3 style="margin: 16px 0 6px;">DSP / Streaming Links</h3><ul style="margin: 0; padding-left: 18px;">${dspHtml}</ul>` : ""}
                 ${notes ? `<hr style="margin: 16px 0; border: none; border-top: 1px solid #e5e7eb;" /><p style="white-space: pre-wrap; line-height: 1.6;"><strong>Notes:</strong><br/>${escapeHtml(notes)}</p>` : ""}
                 <hr style="margin: 18px 0; border: none; border-top: 1px solid #e5e7eb;" />
                 <p style="margin: 0; font-size: 13px;">
@@ -232,9 +214,7 @@ export async function POST(request: Request) {
     }
 
     const baseMessage =
-      role === "artist"
-        ? "Thank you! Your artist profile has been received and sent to our team for review before adding you to our tracking roster."
-        : "Thank you! Your creator profile has been received and sent to our team for review before adding you to our tracking roster.";
+      "Thank you! Your artist profile has been received and sent to our team for review before adding you to our tracking roster.";
 
     return NextResponse.json({
       ok: true,

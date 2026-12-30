@@ -83,7 +83,7 @@ export const SEED_ARTISTS: SeedArtist[] = [
   // Additional verified Tanzanian Bongo Flava, Singeli & Gospel artists
   { name: "Ruby", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
   { name: "Dayoo", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
-  { name: "Ywaya Tajiri", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Ywaya Tajiri", is_tanzanian: 0, country_code: "KE", genres: ["Bongo Flava"] },
   { name: "Mr. Nobody Tz", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
   { name: "Click Master", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava", "Singeli"] },
   { name: "Fraver Official", is_tanzanian: 1, country_code: "TZ", genres: ["Singeli"] },
@@ -100,7 +100,7 @@ export const SEED_ARTISTS: SeedArtist[] = [
   { name: "Voce of hope VOH", is_tanzanian: 1, country_code: "TZ", genres: ["Tanzanian Gospel"] },
   { name: "Gradine Toto", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
   { name: "Pesa Day", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
-  { name: "Beekay Monalayzzar", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
+  { name: "Beekay Monalayzzar", is_tanzanian: 0, country_code: "ZA", genres: ["Amapiano"] },
   { name: "Lody Music", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
   { name: "Baddest 47", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },
   { name: "Malkia Karen", is_tanzanian: 1, country_code: "TZ", genres: ["Bongo Flava"] },

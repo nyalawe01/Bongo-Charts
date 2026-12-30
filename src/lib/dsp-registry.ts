@@ -72,7 +72,7 @@ export const INITIAL_DSP_REGISTRY: Omit<DspIntegrationRecord, "active_entry_coun
       "Apple Music does not publicly disclose raw per-track stream counts; Bongo Charts never fabricates stream totals.",
     historical_available: true,
     update_frequency: "Every 6 hours (Daily Storefront)",
-    platform_weight: 1.0,
+    platform_weight: 0.9,
     is_discovery_platform: false,
     include_in_aggregate: true,
     contribution_policy:
@@ -102,7 +102,7 @@ export const INITIAL_DSP_REGISTRY: Omit<DspIntegrationRecord, "active_entry_coun
       "YouTube does not publish a standalone Tanzania Albums/EPs chart; Albums/EPs is hidden for YouTube.",
     historical_available: true,
     update_frequency: "Trending: 3–6h · Weekly Chart: Weekly",
-    platform_weight: 0.85,
+    platform_weight: 1.0,
     is_discovery_platform: false,
     include_in_aggregate: true,
     contribution_policy:
@@ -130,7 +130,7 @@ export const INITIAL_DSP_REGISTRY: Omit<DspIntegrationRecord, "active_entry_coun
       "Shazam tracks song identification/discovery rather than full-track streams and does not publish an Albums/EPs chart.",
     historical_available: true,
     update_frequency: "Daily",
-    platform_weight: 0.55,
+    platform_weight: 0.45,
     is_discovery_platform: true,
     include_in_aggregate: true,
     contribution_policy:
@@ -206,7 +206,7 @@ export const INITIAL_DSP_REGISTRY: Omit<DspIntegrationRecord, "active_entry_coun
       "Audiomack Tanzania data uses live official chart rankings.",
     historical_available: true,
     update_frequency: "Daily",
-    platform_weight: 0.75,
+    platform_weight: 0.8,
     is_discovery_platform: false,
     include_in_aggregate: true,
     contribution_policy:

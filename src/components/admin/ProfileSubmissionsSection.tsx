@@ -140,9 +140,7 @@ function SubmissionDrawer({
     <div style={{ display: "flex", flexDirection: "column", gap: "16px", fontSize: "13px" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-          <span className="adm-badge adm-badge-cobalt">
-            {item.role === "artist" ? "Artist" : "Content Creator"}
-          </span>
+          <span className="adm-badge adm-badge-cobalt">Artist</span>
           <span
             className={`adm-badge ${
               item.status === "approved"
@@ -181,10 +179,10 @@ function SubmissionDrawer({
         ) : null}
       </div>
 
-      {/* Editable Stage / Creator Name */}
+      {/* Editable Stage Name */}
       <div>
         <label style={{ display: "block", fontSize: "11.5px", fontWeight: 600, color: "#374151", marginBottom: "4px" }}>
-          {item.role === "artist" ? "Artist / Stage Name" : "Creator Name"}
+          Artist / Stage Name
         </label>
         <input
           type="text"
@@ -408,7 +406,7 @@ export function ProfileSubmissionsSection() {
         <div>
           <h1 className="adm-page-title">Profile Submissions</h1>
           <p className="adm-page-sub">
-            Review artist and content creator tracking requests, fix flagged links, and approve profiles to connect them for the next automated sync.
+            Review artist tracking requests, fix flagged links, and approve profiles to connect them for the next automated sync.
           </p>
         </div>
       </div>
@@ -487,7 +485,7 @@ export function ProfileSubmissionsSection() {
             label: "Type",
             render: (r) => (
               <span className="adm-badge adm-badge-cobalt">
-                {r.role === "artist" ? "Artist" : "Creator"}
+                Artist
               </span>
             ),
           },

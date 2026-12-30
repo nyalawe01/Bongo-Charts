@@ -307,25 +307,25 @@ export default async function ChartsDirectoryPage() {
       heading: "Spotify Tanzania",
       cards: [
         {
-          title: "Spotify Daily Top 50 Songs",
+          title: "Spotify Top 50 Songs (Tanzania)",
           description:
-            "Top 50 Tanzanian songs on Spotify ranked by verified 24-hour daily stream counts.",
+            "Trending Tanzanian songs on Spotify in Tanzania, updated daily from Spotify's official Tanzania chart.",
           href: "/charts/dsp/spotify/songs?period=daily",
           topper: getDspTopper("individual-dsp", "songs", "daily", avatarMap, "spotify"),
           variant: "amber",
         },
         {
-          title: "Spotify Daily Top Albums",
+          title: "Spotify Top 50 Albums (Tanzania)",
           description:
-            "Tanzanian albums and EPs on Spotify ranked by verified 24-hour daily album streams.",
+            "Most popular Tanzanian albums and EPs on Spotify in Tanzania, updated daily.",
           href: "/charts/dsp/spotify/albums?period=daily",
           topper: getDspTopper("individual-dsp", "albums", "daily", avatarMap, "spotify"),
           variant: "dark",
         },
         {
-          title: "Spotify Top Artists — Monthly Listeners",
+          title: "Spotify Top Artists (TZ & Monthly Listeners)",
           description:
-            "Monthly listener chart for Tanzanian artists on Spotify.",
+            "Toggle between the most popular Tanzanian artists in Tanzania and exact live Spotify Monthly Listeners.",
           href: "/charts/dsp/spotify/artists",
           topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "spotify"),
           variant: "elevated",

@@ -7,9 +7,9 @@ import { getNavigationShellData } from "@/lib/queries";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Submit Your Profile — Artists & Creators | Bongo Charts",
+  title: "Submit Your Artist Profile | Bongo Charts",
   description:
-    "Are you a new or untracked Tanzanian artist or content creator? Submit your official social media and streaming profiles so Bongo Charts can verify and track your work.",
+    "Are you a new or untracked Tanzanian artist? Submit your official social media and streaming profiles so Bongo Charts can verify and track your music.",
 };
 
 export default function SubmitProfilePage() {
@@ -27,9 +27,9 @@ export default function SubmitProfilePage() {
           Submit Your Profile
         </h1>
         <p style={{ margin: "0 0 28px", color: "#b3b3b3", fontSize: "0.95rem", lineHeight: 1.6 }}>
-          New artist, emerging content creator, or not yet appearing on Bongo Charts? Share your
-          verified details and profile links below so our editorial team can review and add you to
-          our tracking roster.
+          New artist or not yet appearing on Bongo Charts? Share your verified details and
+          streaming profile links below so our editorial team can review and add you to our
+          tracking roster.
         </p>
 
         <ProfileSubmissionForm />

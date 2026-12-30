@@ -6,7 +6,6 @@ import { syncSpotifyFullCatalog } from "@/lib/spotify-sync";
 import { syncShazamTanzaniaCharts } from "@/lib/shazam-sync";
 import { syncBoomplayTanzaniaCharts } from "@/lib/boomplay-sync";
 import { syncAudiomackAllTimeAndSnapshots } from "@/lib/audiomack-streams-sync";
-import { syncInstagramCreators } from "@/lib/creators-sync";
 import { isRedisConfigured, saveSyncMetaToRedis } from "@/lib/redis";
 
 export const maxDuration = 60;
@@ -356,44 +355,6 @@ async function executeSync(request: Request, forceMonthlyListeners = false) {
       });
     }
 
-    // 4b. Instagram Creators Sync (Meta Business Discovery API)
-    const t4 = Date.now();
-    const igRes = await withRetries(() => syncInstagramCreators(), 1);
-    const igDuration = Date.now() - t4;
-    let instagramCreatorsSummary = null;
-    if (igRes.ok) {
-      instagramCreatorsSummary = igRes.value;
-      recordIngestionRun({
-        sourceKey: "instagram_business_discovery",
-        dsp: "instagram",
-        triggerType,
-        status: !igRes.value.configured
-          ? "unavailable"
-          : igRes.value.succeeded > 0
-          ? "success"
-          : "failed",
-        itemsCollected: igRes.value.succeeded,
-        anomaliesDetected: igRes.value.failed,
-        retryCount: igRes.retries,
-        errorMessage: igRes.value.reason,
-        durationMs: igDuration,
-        succeeded: igRes.value.succeeded > 0,
-      });
-    } else {
-      recordIngestionRun({
-        sourceKey: "instagram_business_discovery",
-        dsp: "instagram",
-        triggerType,
-        status: "failed",
-        itemsCollected: 0,
-        anomaliesDetected: 1,
-        retryCount: igRes.retries,
-        errorMessage: igRes.error,
-        durationMs: igDuration,
-        succeeded: false,
-      });
-    }
-
     // 4c. Audiomack All-Time Catalog + Daily/Weekly Stream Delta Snapshots (Direct $0)
     const t5 = Date.now();
     const amAtRes = await withRetries(() => syncAudiomackAllTimeAndSnapshots({ maxArtists: 25 }), 1);
@@ -451,7 +412,6 @@ async function executeSync(request: Request, forceMonthlyListeners = false) {
       shazamSummary,
       boomplaySummary,
       audiomackAllTimeSummary,
-      instagramCreatorsSummary,
     });
   } catch (err) {
     return NextResponse.json(

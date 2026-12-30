@@ -66,7 +66,6 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
       links: [
         { label: "Most Streamed Songs", href: "/charts/all-time/all-dsp/songs" },
         { label: "Most Streamed Artists", href: "/charts/all-time/all-dsp/artists" },
-        { label: "Creator Charts", href: "/creators" },
         { label: "Submit Profile", href: "/submit" },
         { label: "About Us", href: "/about" },
         { label: "Contact", href: "/contact" },

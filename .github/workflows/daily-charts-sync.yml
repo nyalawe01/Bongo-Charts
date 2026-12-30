@@ -25,6 +25,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Setup Python Playwright Chromium for Spotify TZ charts
+        run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install chromium
+          python3 -m playwright install-deps chromium || true
+
       - name: Run Tanzania 24-Hour DSP + YouTube Daily Sync & Checkpoint SQLite
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
@@ -36,17 +42,27 @@ jobs:
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
         run: |
           ./node_modules/.bin/tsx -e "
-            import { runFullTanzaniaSync } from './src/lib/pipeline';
+            import { runFullTanzaniaSync, recomputeChartsForWeek } from './src/lib/pipeline';
             import { runSerpApiIngestion } from './src/lib/youtube-ingestion';
             import { syncShazamTanzaniaCharts } from './src/lib/shazam-sync';
             import { syncBoomplayTanzaniaCharts } from './src/lib/boomplay-sync';
             import { syncAudiomackAllTimeAndSnapshots } from './src/lib/audiomack-streams-sync';
             import { syncYouTubeAlbums } from './src/lib/youtube-albums-sync';
             import { syncYouTubeArtistChannelViews } from './src/lib/youtube-artist-views-sync';
-            import { syncSpotifyFullCatalog, syncSpotifyMonthlyListenersDirect } from './src/lib/spotify-sync';
+            import {
+              syncSpotifyTanzaniaOfficialCharts,
+              syncSpotifyFullCatalog,
+              syncSpotifyMonthlyListenersDirect,
+            } from './src/lib/spotify-sync';
             import { syncYouTubeAllTimeSongs, rebuildAllDspAllTimeCharts } from './src/lib/all-time-streams';
             import { getDb } from './src/lib/db';
             (async () => {
+              try {
+                const spOfficial = await syncSpotifyTanzaniaOfficialCharts();
+                console.log('Spotify TZ Official Charts complete:', spOfficial);
+              } catch (e) {
+                console.warn('Spotify TZ Official Charts warning:', e);
+              }
               const res = await runFullTanzaniaSync();
               console.log('DSP Sync complete:', res.observedDate, res.sources);
               try {
@@ -76,6 +92,7 @@ jobs:
               } catch (e) {
                 console.warn('Boomplay TZ Sync warning:', e);
               }
+              recomputeChartsForWeek();
               try {
                 const spRes = await syncSpotifyFullCatalog({ refreshMonthlyListeners: false, maxRapidRequests: 0 });
                 console.log('Spotify Full Catalog complete:', spRes);

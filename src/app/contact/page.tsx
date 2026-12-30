@@ -43,7 +43,7 @@ export default function ContactPage() {
             lineHeight: 1.55,
           }}
         >
-          New artist or content creator not yet tracked on Bongo Charts?{" "}
+          New artist not yet tracked on Bongo Charts?{" "}
           <a href="/submit" style={{ color: "#f1920c", fontWeight: 700, textDecoration: "underline" }}>
             Submit your profile here
           </a>{" "}

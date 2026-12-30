@@ -149,19 +149,13 @@ const SWAHILI_HINT_WORDS = new Set([
   "kwako",
 ]);
 
-function inferSwahiliOrTzHint(artistName: string, title: string): boolean {
-  const combined = `${artistName} ${title}`.toLowerCase();
-  const tokens = combined.split(/[^a-z0-9]+/).filter(Boolean);
-  for (const t of tokens) {
-    if (SWAHILI_HINT_WORDS.has(t)) return true;
-  }
-  if (/\bkwaya\b|\bchoir\b.*\btz\b|\bgospel\b.*\btz\b/i.test(combined)) {
-    return true;
-  }
+function inferSwahiliOrTzHint(_artistName: string, _title: string): boolean {
+  // Disabled intentionally: Tanzanian status must come strictly from verified DB flags
+  // (seed-artists.ts, approved /submit requests, or admin review), never from title keywords.
   return false;
 }
 
-function findOrCreateArtist(
+export function findOrCreateArtist(
   db: DatabaseSync,
   rawName: string,
   opts: {
@@ -227,7 +221,7 @@ function findOrCreateArtist(
   return db.prepare("SELECT * FROM artists WHERE id = ?").get(id) as unknown as ArtistRow;
 }
 
-function resolveSongCandidate(
+export function resolveSongCandidate(
   db: DatabaseSync,
   rawArtist: string,
   rawTitle: string,
@@ -402,7 +396,7 @@ function resolveSongCandidate(
   };
 }
 
-function resolveAlbumCandidate(
+export function resolveAlbumCandidate(
   db: DatabaseSync,
   rawArtist: string,
   rawTitle: string,
@@ -524,7 +518,7 @@ function resolveAlbumCandidate(
   };
 }
 
-function upsertDspMapping(
+export function upsertDspMapping(
   db: DatabaseSync,
   params: {
     dsp: string;
@@ -1043,7 +1037,6 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
           `UPDATE dsp_integrations
            SET status = 'operational',
                supported_categories_json = '["songs","albums","artists"]',
-               platform_weight = 0.75,
                include_in_aggregate = 1,
                update_frequency = 'Daily',
                last_sync_at = ?,
@@ -1218,63 +1211,128 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
       console.error("[pipeline] Audiomack Top Artists TZ sync warning:", amArtErr);
     }
 
-    // D. Optional YouTube Data API v3 live TZ Most Popular Music Videos
-    if (hasYouTubeApiKey()) {
-      const ytVideos = await fetchYouTubeTanzaniaMostPopular();
-      const fetchedAt = new Date().toISOString();
-      for (const vid of ytVideos) {
-        const dashIdx = vid.title.indexOf(" - ");
-        const rawArtist =
-          dashIdx !== -1 ? vid.title.slice(0, dashIdx).trim() : vid.channelTitle;
-        const rawTitle =
-          dashIdx !== -1 ? vid.title.slice(dashIdx + 3).trim() : vid.title;
-        const externalKey = `youtube_api::songs::${vid.videoId}`;
+    // D. Official YouTube Music Top 100 Music Videos Daily (Tanzania) — replaces noisy general mostPopular feed
+    try {
+      const ytDailyChart = await fetchDirectYouTubeMusicTanzaniaChart("youtube_videos_daily_tz");
+      if (ytDailyChart.entries.length > 0) {
+        const fetchedAt = new Date().toISOString();
+        for (const item of ytDailyChart.entries) {
+          const baseLow = item.artist.toLowerCase();
+          const extraFeats = item.featuredArtists.filter(
+            (f) => f && !baseLow.includes(f.toLowerCase())
+          );
+          const artistCredit =
+            extraFeats.length > 0 ? `${item.artist} feat. ${extraFeats.join(", ")}` : item.artist;
+          const externalKey = `youtube_daily_tz::songs::${item.videoId || item.rank}`;
 
-        const { song, confidence, reason } = resolveSongCandidate(db, rawArtist, rawTitle, {
-          artworkUrl: vid.thumbnailUrl,
-        });
-        const mapRes = upsertDspMapping(db, {
-          dsp: "youtube_trending",
-          entityType: "song",
-          externalKey,
-          externalId: vid.videoId,
-          externalTitle: rawTitle,
-          externalArtist: rawArtist,
-          externalUrl: `https://www.youtube.com/watch?v=${vid.videoId}`,
-          artworkUrl: vid.thumbnailUrl,
-          canonicalId: song.id,
-          confidence,
-          reason,
-        });
-        if (mapRes.isNew) newMatchesQueued++;
+          const { song, confidence, reason } = resolveSongCandidate(db, artistCredit, item.title, {
+            artworkUrl: item.thumbnailUrl,
+          });
+          const mapRes = upsertDspMapping(db, {
+            dsp: "youtube_trending",
+            entityType: "song",
+            externalKey,
+            externalId: item.videoId || String(item.rank),
+            externalTitle: item.title,
+            externalArtist: artistCredit,
+            externalUrl: item.videoUrl,
+            artworkUrl: item.thumbnailUrl,
+            canonicalId: song.id,
+            confidence,
+            reason,
+          });
+          if (mapRes.isNew) newMatchesQueued++;
 
-        insertObs.run(
-          observedDate,
-          trackingWeek,
-          "youtube_trending",
-          "songs",
-          externalKey,
-          vid.rank ?? null,
-          "=",
-          vid.viewCount,
-          null,
-          null,
-          null,
-          rawArtist,
-          rawTitle,
-          vid.thumbnailUrl,
-          `https://www.youtube.com/watch?v=${vid.videoId}`,
-          "https://www.googleapis.com/youtube/v3/videos?regionCode=TZ",
-          "YouTube Data API v3 TZ Music",
-          fetchedAt
-        );
-        itemsIngested++;
+          insertObs.run(
+            observedDate,
+            trackingWeek,
+            "youtube_trending",
+            "songs",
+            externalKey,
+            item.rank,
+            "=",
+            item.views,
+            null,
+            null,
+            null,
+            artistCredit,
+            item.title,
+            item.thumbnailUrl,
+            item.videoUrl,
+            "https://charts.youtube.com/charts/TopVideos/tz/daily",
+            "YouTube Top 100 Music Videos Daily TZ (Live)",
+            fetchedAt
+          );
+          itemsIngested++;
+        }
+        db.prepare(
+          "UPDATE dsp_integrations SET status = 'operational', last_sync_at = ?, error_status = NULL WHERE dsp_slug = 'youtube'"
+        ).run(fetchedAt);
+        sources.push({
+          name: "YouTube Top 100 Music Videos Daily TZ (Live)",
+          count: ytDailyChart.entries.length,
+          note: "Fetched directly from YouTube Music Tanzania charts",
+          isStaleWarning: false,
+        });
       }
-      sources.push({
-        name: "YouTube Data API v3 (TZ Music)",
-        count: ytVideos.length,
-        note: "Live regionCode=TZ Most Popular Music",
-      });
+    } catch (ytDailyErr) {
+      console.error("[pipeline] YouTube Daily Videos TZ sync warning:", ytDailyErr);
+    }
+
+    // D1. Official YouTube Music Top Artists Weekly (Tanzania) -> feeds Flagship Artists official standing
+    try {
+      const ytArtistsChart = await fetchDirectYouTubeMusicTanzaniaChart("youtube_artists_weekly_tz");
+      if (ytArtistsChart.entries.length > 0) {
+        const fetchedAt = new Date().toISOString();
+        for (const item of ytArtistsChart.entries) {
+          const artistRow = findOrCreateArtist(db, item.artist || item.title, {
+            hintTanzanian: false,
+          });
+          const externalKey = `youtube_artists_tz::artists::${item.channelId || item.kgmid || slugify(item.artist || item.title)}`;
+          upsertDspMapping(db, {
+            dsp: "youtube",
+            entityType: "artist",
+            externalKey,
+            externalId: item.channelId || item.kgmid || slugify(item.artist || item.title),
+            externalTitle: item.artist || item.title,
+            externalArtist: item.artist || item.title,
+            externalUrl: item.videoUrl || "https://charts.youtube.com/charts/TopArtists/tz/weekly",
+            artworkUrl: item.thumbnailUrl || artistRow.image_url,
+            canonicalId: artistRow.id,
+            confidence: 0.96,
+            reason: "Official YouTube Music Top Artists Tanzania chart",
+          });
+          insertObs.run(
+            observedDate,
+            trackingWeek,
+            "youtube",
+            "artists",
+            externalKey,
+            item.rank,
+            "=",
+            item.views,
+            null,
+            null,
+            null,
+            item.artist || item.title,
+            item.artist || item.title,
+            item.thumbnailUrl || artistRow.image_url,
+            item.videoUrl || "https://charts.youtube.com/charts/TopArtists/tz/weekly",
+            "https://charts.youtube.com/charts/TopArtists/tz/weekly",
+            "Official YouTube Music Top Artists Tanzania",
+            fetchedAt
+          );
+          itemsIngested++;
+        }
+        sources.push({
+          name: "Official YouTube Music Top Artists Tanzania",
+          count: ytArtistsChart.entries.length,
+          note: "Fetched directly from YouTube Music Tanzania charts",
+          isStaleWarning: false,
+        });
+      }
+    } catch (ytArtErr) {
+      console.error("[pipeline] YouTube Top Artists TZ sync warning:", ytArtErr);
     }
 
     // D2. Direct YouTube Official "Trending 20 Tanzania" Playlist (live today's chart + views)
@@ -1505,13 +1563,13 @@ export async function runFullTanzaniaSync(): Promise<SyncSummary> {
 }
 
 /**
- * Official Bongo Charts Normalized Platform Ranking Formula:
+ * Official Bongo Charts Normalized Platform Ranking Formula (Power Decay Curve):
  * For a DSP chart containing N entries:
- *   Normalized Ranking Points = 100 * ((N + 1 - Rank) / N)
+ *   Normalized Ranking Points = 100 * (((N + 1 - Rank) / N) ^ 1.8)
  */
 export function normalizedRankingPoints(rank: number, totalEntriesN: number): number {
   if (!rank || rank < 1 || totalEntriesN < 1 || rank > totalEntriesN) return 0;
-  return Number((100 * ((totalEntriesN + 1 - rank) / totalEntriesN)).toFixed(2));
+  return Number((100 * Math.pow((totalEntriesN + 1 - rank) / totalEntriesN, 1.8)).toFixed(2));
 }
 
 export interface DspScoreDetail {
@@ -1556,7 +1614,8 @@ export interface DspScoreDetail {
   };
   spotify?: {
     rank?: number;
-    popularity: number;
+    chartSize?: number;
+    popularity?: number;
     normPoints: number;
     weight: number;
     points: number;
@@ -1630,19 +1689,19 @@ export function recomputeChartEdition(
     .all() as unknown as DspConfigRow[];
   const cfgMap = new Map(dspConfigs.map((c) => [c.dsp_slug, c]));
 
-  const wApple = cfgMap.get("apple_music")?.platform_weight ?? 1.0;
+  const wApple = cfgMap.get("apple_music")?.platform_weight ?? 0.9;
   const incApple = (cfgMap.get("apple_music")?.include_in_aggregate ?? 1) === 1;
 
-  const wYoutube = cfgMap.get("youtube")?.platform_weight ?? 0.85;
+  const wYoutube = cfgMap.get("youtube")?.platform_weight ?? 1.0;
   const incYoutube = (cfgMap.get("youtube")?.include_in_aggregate ?? 1) === 1;
 
-  const wShazam = cfgMap.get("shazam")?.platform_weight ?? 0.55;
+  const wShazam = cfgMap.get("shazam")?.platform_weight ?? 0.45;
   const incShazam = (cfgMap.get("shazam")?.include_in_aggregate ?? 1) === 1;
 
   const wSpotify = cfgMap.get("spotify")?.platform_weight ?? 0.9;
   const incSpotify = (cfgMap.get("spotify")?.include_in_aggregate ?? 1) === 1;
 
-  const wAudiomack = cfgMap.get("audiomack")?.platform_weight ?? 0.75;
+  const wAudiomack = cfgMap.get("audiomack")?.platform_weight ?? 0.8;
   const incAudiomack = (cfgMap.get("audiomack")?.include_in_aggregate ?? 1) === 1;
 
   const obsQuery =
@@ -1714,6 +1773,8 @@ export function recomputeChartEdition(
   const nShazamSongs = Math.max(100, maxRankBySource.get("shazam:songs") ?? 120);
   const nYtTrending = Math.max(30, maxRankBySource.get("youtube_trending:songs") ?? 30);
   const nYtWeekly = Math.max(100, maxRankBySource.get("youtube_weekly:songs") ?? 100);
+  const nSpotifySongs = Math.max(50, maxRankBySource.get("spotify:songs") ?? 50);
+  const nSpotifyAlbums = Math.max(50, maxRankBySource.get("spotify:albums") ?? 50);
 
   // 1. Aggregate per canonical SONG (deduplicating multiple entries on the same DSP)
   const songScores = new Map<
@@ -1843,10 +1904,29 @@ export function recomputeChartEdition(
           prev.points = weighted;
         }
       }
+    } else if (obs.dsp === "spotify" && obs.rank && obs.chart_kind === "songs") {
+      const normPts = normalizedRankingPoints(obs.rank, nSpotifySongs);
+      const weighted = Number((wSpotify * normPts).toFixed(2));
+      if (
+        !entry.breakdown.spotify ||
+        entry.breakdown.spotify.rank == null ||
+        obs.rank < entry.breakdown.spotify.rank
+      ) {
+        entry.breakdown.spotify = {
+          rank: obs.rank,
+          chartSize: nSpotifySongs,
+          normPoints: normPts,
+          weight: wSpotify,
+          points: weighted,
+        };
+      }
     } else if (obs.dsp === "spotify" && obs.metric_value != null) {
       const normPts = Math.min(100, Math.max(0, Number(obs.metric_value)));
       const weighted = Number((wSpotify * normPts).toFixed(2));
-      if (!entry.breakdown.spotify || weighted > entry.breakdown.spotify.points) {
+      if (
+        !entry.breakdown.spotify ||
+        (entry.breakdown.spotify.rank == null && weighted > entry.breakdown.spotify.points)
+      ) {
         entry.breakdown.spotify = {
           popularity: normPts,
           normPoints: normPts,
@@ -1916,6 +1996,22 @@ export function recomputeChartEdition(
           weight: wAudiomack,
           points: weighted,
           upstreamMove: obs.movement ?? undefined,
+        };
+      }
+    } else if (obs.dsp === "spotify" && obs.rank && obs.chart_kind === "albums" && incSpotify) {
+      const normPts = normalizedRankingPoints(obs.rank, nSpotifyAlbums);
+      const weighted = Number((wSpotify * normPts).toFixed(2));
+      if (
+        !entry.breakdown.spotify ||
+        entry.breakdown.spotify.rank == null ||
+        obs.rank < entry.breakdown.spotify.rank
+      ) {
+        entry.breakdown.spotify = {
+          rank: obs.rank,
+          chartSize: nSpotifyAlbums,
+          normPoints: normPts,
+          weight: wSpotify,
+          points: weighted,
         };
       }
     }
@@ -2250,11 +2346,15 @@ export function recomputeChartEdition(
 
     const spSongs = songCandidates
       .filter((c) => Boolean((c.breakdown as DspScoreDetail).spotify))
-      .sort(
-        (a, b) =>
-          ((b.breakdown as DspScoreDetail).spotify?.popularity ?? 0) -
-          ((a.breakdown as DspScoreDetail).spotify?.popularity ?? 0)
-      )
+      .sort((a, b) => {
+        const aSp = (a.breakdown as DspScoreDetail).spotify;
+        const bSp = (b.breakdown as DspScoreDetail).spotify;
+        const aHasRank = aSp?.rank != null;
+        const bHasRank = bSp?.rank != null;
+        if (aHasRank !== bHasRank) return aHasRank ? -1 : 1;
+        if (aHasRank && bHasRank) return (aSp!.rank ?? 999) - (bSp!.rank ?? 999);
+        return (bSp?.popularity ?? 0) - (aSp?.popularity ?? 0);
+      })
       .map((c) => ({
         ...c,
         dspCount: 1,
@@ -2291,9 +2391,12 @@ export function recomputeChartEdition(
       const appleNorm = score.breakdown.apple_music?.normPoints ?? 0;
       const audiomackScore = incAudiomack ? score.breakdown.audiomack?.points ?? 0 : 0;
       const audiomackNorm = score.breakdown.audiomack?.normPoints ?? 0;
+      const spotifyScore = incSpotify ? score.breakdown.spotify?.points ?? 0 : 0;
+      const spotifyNorm = score.breakdown.spotify?.normPoints ?? 0;
       const activeAlbumDsps =
         (score.breakdown.apple_music ? 1 : 0) +
-        (score.breakdown.audiomack ? 1 : 0);
+        (score.breakdown.audiomack ? 1 : 0) +
+        (score.breakdown.spotify ? 1 : 0);
       if (activeAlbumDsps === 0) continue;
 
       const leadArtist = artistById.get(album.primary_artist_id);
@@ -2313,11 +2416,13 @@ export function recomputeChartEdition(
         isTanzanian: album.is_tanzanian,
         verifiedMatch: score.allApproved ? 1 : 0,
         dspCount: activeAlbumDsps,
-        totalPoints: Number((appleScore + audiomackScore).toFixed(2)),
+        totalPoints: Number((appleScore + audiomackScore + spotifyScore).toFixed(2)),
         appleNormPoints: appleNorm,
         appleRank: score.breakdown.apple_music?.rank ?? 999,
         audiomackNormPoints: audiomackNorm,
         audiomackRank: score.breakdown.audiomack?.rank ?? 999,
+        spotifyNormPoints: spotifyNorm,
+        spotifyRank: score.breakdown.spotify?.rank ?? 999,
         breakdown: {
           ...score.breakdown,
           albumType: album.album_type || "Album",
@@ -2330,7 +2435,8 @@ export function recomputeChartEdition(
       (a, b) =>
         b.totalPoints - a.totalPoints ||
         b.dspCount - a.dspCount ||
-        Math.min(a.appleRank, a.audiomackRank) - Math.min(b.appleRank, b.audiomackRank)
+        Math.min(a.appleRank, a.audiomackRank, a.spotifyRank) -
+          Math.min(b.appleRank, b.audiomackRank, b.spotifyRank)
     );
     saveChart("all_dsp_albums", scope, "album", 50, flagshipAlbums);
     saveChart("overall_albums", scope, "album", 50, flagshipAlbums);
@@ -2349,6 +2455,14 @@ export function recomputeChartEdition(
       saveChart("audiomack_albums", scope, "album", 50, audiomackAlbums);
     }
 
+    const spotifyAlbums = albumCandidates
+      .filter((c) => Boolean((c.breakdown as DspScoreDetail).spotify))
+      .sort((a, b) => a.spotifyRank - b.spotifyRank)
+      .map((c) => ({ ...c, dspCount: 1, totalPoints: c.spotifyNormPoints }));
+    if (spotifyAlbums.length > 0) {
+      saveChart("spotify_albums", scope, "album", 50, spotifyAlbums);
+    }
+
     // --- C. ARTISTS (All-DSP Top 50 + Individual DSP Top 50) ---
     const buildArtistChart = (
       mode: "all_dsp" | "apple_music" | "audiomack" | "youtube" | "shazam" | "spotify"
@@ -2357,8 +2471,10 @@ export function recomputeChartEdition(
         string,
         {
           artist: ArtistRow;
-          songPoints: number;
-          albumPoints: number;
+          songScoreList: number[];
+          albumScoreList: number[];
+          standingPoints: number;
+          standingByDsp: Record<string, { rank: number; points: number }>;
           chartingSongs: number;
           chartingAlbums: number;
           dsps: Set<string>;
@@ -2368,6 +2484,28 @@ export function recomputeChartEdition(
           bestRankOnDsp: number;
         }
       >();
+
+      const ensureAgg = (art: ArtistRow, artwork: string | null) => {
+        let agg = artistAgg.get(art.id);
+        if (!agg) {
+          agg = {
+            artist: art,
+            songScoreList: [],
+            albumScoreList: [],
+            standingPoints: 0,
+            standingByDsp: {},
+            chartingSongs: 0,
+            chartingAlbums: 0,
+            dsps: new Set(),
+            fallbackArtwork: artwork,
+            allVerified: true,
+            youtubeViews: 0,
+            bestRankOnDsp: 999,
+          };
+          artistAgg.set(art.id, agg);
+        }
+        return agg;
+      };
 
       const credit = (
         art: ArtistRow,
@@ -2380,27 +2518,12 @@ export function recomputeChartEdition(
       ) => {
         if (pts <= 0) return;
         if (scope === "tanzanian" && art.is_tanzanian !== 1) return;
-        let agg = artistAgg.get(art.id);
-        if (!agg) {
-          agg = {
-            artist: art,
-            songPoints: 0,
-            albumPoints: 0,
-            chartingSongs: 0,
-            chartingAlbums: 0,
-            dsps: new Set(),
-            fallbackArtwork: artwork,
-            allVerified: true,
-            youtubeViews: 0,
-            bestRankOnDsp: 999,
-          };
-          artistAgg.set(art.id, agg);
-        }
+        const agg = ensureAgg(art, artwork);
         if (kind === "song") {
-          agg.songPoints += pts;
+          agg.songScoreList.push(pts);
           agg.chartingSongs += 1;
         } else {
-          agg.albumPoints += pts;
+          agg.albumScoreList.push(pts);
           agg.chartingAlbums += 1;
         }
         for (const d of dsps) agg.dsps.add(d);
@@ -2449,6 +2572,7 @@ export function recomputeChartEdition(
         } else if (mode === "spotify" && b.spotify) {
           pts = b.spotify.normPoints;
           dsps = ["spotify"];
+          dspRank = b.spotify.rank;
         }
 
         if (pts <= 0) continue;
@@ -2473,49 +2597,108 @@ export function recomputeChartEdition(
         }
       }
 
-      if (mode === "all_dsp" || mode === "apple_music") {
+      if (mode === "all_dsp" || mode === "apple_music" || mode === "spotify" || mode === "audiomack") {
         for (const [albumId, score] of albumScores.entries()) {
           const album = albumById.get(albumId);
-          if (!album || !score.breakdown.apple_music) continue;
-          const pts =
-            mode === "all_dsp"
-              ? (incApple ? score.breakdown.apple_music.points : 0) * 0.6
-              : score.breakdown.apple_music.normPoints * 0.6;
+          if (!album) continue;
+          const b = score.breakdown;
+          let pts = 0;
+          let dsps: string[] = [];
+          let dspRank: number | undefined;
+
+          if (mode === "all_dsp") {
+            pts =
+              ((incApple ? b.apple_music?.points ?? 0 : 0) +
+                (incAudiomack ? b.audiomack?.points ?? 0 : 0) +
+                (incSpotify ? b.spotify?.points ?? 0 : 0)) *
+              0.5;
+            dsps = Object.keys(b);
+          } else if (mode === "apple_music" && b.apple_music) {
+            pts = b.apple_music.normPoints * 0.5;
+            dsps = ["apple_music"];
+            dspRank = b.apple_music.rank;
+          } else if (mode === "spotify" && b.spotify) {
+            pts = b.spotify.normPoints * 0.5;
+            dsps = ["spotify"];
+            dspRank = b.spotify.rank;
+          } else if (mode === "audiomack" && b.audiomack) {
+            pts = b.audiomack.normPoints * 0.5;
+            dsps = ["audiomack"];
+            dspRank = b.audiomack.rank;
+          }
+
           if (pts <= 0) continue;
 
           const lead = artistById.get(album.primary_artist_id);
           if (lead) {
-            credit(
-              lead,
-              pts,
-              "album",
-              ["apple_music"],
-              album.artwork_url,
-              score.allApproved,
-              { dspRank: score.breakdown.apple_music.rank }
-            );
+            credit(lead, pts, "album", dsps, album.artwork_url, score.allApproved, { dspRank });
           }
 
           const featNames = parseJsonStringArray(album.featured_artist_names);
           for (const fn of featNames) {
             const fa = artistByNorm.get(normalizeArtistName(fn));
             if (fa && fa.id !== album.primary_artist_id) {
-              credit(
-                fa,
-                pts * 0.4,
-                "album",
-                ["apple_music"],
-                album.artwork_url,
-                score.allApproved
-              );
+              credit(fa, pts * 0.3, "album", dsps, album.artwork_url, score.allApproved);
             }
           }
         }
       }
 
+      // Official Platform Artist Chart Standing bonus (Flagship only: youtube, spotify, audiomack scaled x 2.5)
+      if (mode === "all_dsp") {
+        const standingWeights: Record<string, { enabled: boolean; weight: number; chartSize: number }> = {
+          youtube: {
+            enabled: incYoutube,
+            weight: wYoutube,
+            chartSize: Math.max(50, maxRankBySource.get("youtube:artists") ?? 50),
+          },
+          spotify: {
+            enabled: incSpotify,
+            weight: wSpotify,
+            chartSize: Math.max(50, maxRankBySource.get("spotify:artists") ?? 50),
+          },
+          audiomack: {
+            enabled: incAudiomack,
+            weight: wAudiomack,
+            chartSize: Math.max(50, maxRankBySource.get("audiomack:artists") ?? 50),
+          },
+        };
+
+        for (const obs of dedupedObs) {
+          if (obs.entity_type !== "artist" || obs.chart_kind !== "artists" || !obs.rank) continue;
+          const sw = standingWeights[obs.dsp];
+          if (!sw || !sw.enabled) continue;
+          const art = artistById.get(obs.canonical_id);
+          if (!art) continue;
+          if (scope === "tanzanian" && art.is_tanzanian !== 1) continue;
+          const normPts = normalizedRankingPoints(obs.rank, sw.chartSize);
+          const pts = Number((sw.weight * normPts * 2.5).toFixed(2));
+          const agg = ensureAgg(art, art.image_url);
+          const prevDsp = agg.standingByDsp[obs.dsp];
+          if (!prevDsp || obs.rank < prevDsp.rank) {
+            agg.standingByDsp[obs.dsp] = { rank: obs.rank, points: pts };
+          }
+          agg.dsps.add(obs.dsp);
+          if (obs.rank < agg.bestRankOnDsp) agg.bestRankOnDsp = obs.rank;
+        }
+        for (const agg of artistAgg.values()) {
+          agg.standingPoints = Object.values(agg.standingByDsp).reduce((s, d) => s + d.points, 0);
+        }
+      }
+
       return Array.from(artistAgg.values())
         .map((agg) => {
-          const total = agg.songPoints + agg.albumPoints;
+          const sortedSongs = [...agg.songScoreList].sort((a, b) => b - a);
+          const sortedAlbums = [...agg.albumScoreList].sort((a, b) => b - a);
+          const songPoints = (mode === "all_dsp" ? sortedSongs.slice(0, 8) : sortedSongs).reduce(
+            (s, v) => s + v,
+            0
+          );
+          const albumPoints = (mode === "all_dsp" ? sortedAlbums.slice(0, 2) : sortedAlbums).reduce(
+            (s, v) => s + v,
+            0
+          );
+          const total = Number((songPoints + albumPoints + agg.standingPoints).toFixed(2));
           return {
             canonicalId: agg.artist.id,
             primaryArtistId: agg.artist.id,
@@ -2531,8 +2714,10 @@ export function recomputeChartEdition(
             dspCount: Math.max(1, agg.dsps.size),
             totalPoints: total,
             breakdown: {
-              songPoints: Number(agg.songPoints.toFixed(1)),
-              albumPoints: Number(agg.albumPoints.toFixed(1)),
+              songPoints: Number(songPoints.toFixed(1)),
+              albumPoints: Number(albumPoints.toFixed(1)),
+              standingPoints: agg.standingPoints > 0 ? Number(agg.standingPoints.toFixed(1)) : undefined,
+              standingByDsp: Object.keys(agg.standingByDsp).length > 0 ? agg.standingByDsp : undefined,
               chartingSongs: agg.chartingSongs,
               chartingAlbums: agg.chartingAlbums,
               dsps: Array.from(agg.dsps),
@@ -2554,13 +2739,14 @@ export function recomputeChartEdition(
 
     saveChart("apple_music_artists", scope, "artist", 25, buildArtistChart("apple_music"));
 
-    const officialAmArtistObs = dedupedObs
-      .filter((o) => o.dsp === "audiomack" && o.chart_kind === "artists" && o.entity_type === "artist" && o.rank)
-      .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999));
-    if (officialAmArtistObs.length > 0) {
-      const nAmArt = Math.max(50, maxRankBySource.get("audiomack:artists") ?? 50);
-      const seenAmArt = new Set<string>();
-      const officialAmArtists: Array<{
+    const buildOfficialArtistChart = (dsp: "audiomack" | "spotify" | "youtube", weight: number, cap: number) => {
+      const obsList = dedupedObs
+        .filter((o) => o.dsp === dsp && o.chart_kind === "artists" && o.entity_type === "artist" && o.rank)
+        .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999));
+      if (obsList.length === 0) return [];
+      const nArt = Math.max(50, maxRankBySource.get(`${dsp}:artists`) ?? 50);
+      const seen = new Set<string>();
+      const out: Array<{
         canonicalId: string;
         primaryArtistId: string | null;
         displayTitle: string;
@@ -2574,13 +2760,13 @@ export function recomputeChartEdition(
         totalPoints: number;
         breakdown: Record<string, unknown>;
       }> = [];
-      for (const obs of officialAmArtistObs) {
+      for (const obs of obsList) {
         const art = artistById.get(obs.canonical_id);
-        if (!art || seenAmArt.has(art.id)) continue;
+        if (!art || seen.has(art.id)) continue;
         if (scope === "tanzanian" && art.is_tanzanian !== 1) continue;
-        seenAmArt.add(art.id);
-        const normPts = normalizedRankingPoints(obs.rank!, nAmArt);
-        officialAmArtists.push({
+        seen.add(art.id);
+        const normPts = normalizedRankingPoints(obs.rank!, nArt);
+        out.push({
           canonicalId: art.id,
           primaryArtistId: art.id,
           displayTitle: art.name,
@@ -2593,31 +2779,48 @@ export function recomputeChartEdition(
           dspCount: 1,
           totalPoints: normPts,
           breakdown: {
-            audiomack: {
+            [dsp]: {
               rank: obs.rank!,
-              chartSize: nAmArt,
+              chartSize: nArt,
               normPoints: normPts,
-              weight: wAudiomack,
-              points: Number((wAudiomack * normPts).toFixed(2)),
+              weight,
+              points: Number((weight * normPts).toFixed(2)),
               upstreamMove: obs.movement ?? undefined,
             },
           },
         });
+        if (out.length >= cap) break;
       }
+      return out;
+    };
+
+    const officialAmArtists = buildOfficialArtistChart("audiomack", wAudiomack, 25);
+    if (officialAmArtists.length > 0) {
       saveChart("audiomack_artists", scope, "artist", 25, officialAmArtists);
     } else {
       saveChart("audiomack_artists", scope, "artist", 25, buildArtistChart("audiomack"));
     }
 
-    saveChart("youtube_artists", scope, "artist", 25, buildArtistChart("youtube"));
+    const officialYtArtists = buildOfficialArtistChart("youtube", wYoutube, 25);
+    if (officialYtArtists.length > 0) {
+      saveChart("youtube_artists", scope, "artist", 25, officialYtArtists);
+    } else {
+      saveChart("youtube_artists", scope, "artist", 25, buildArtistChart("youtube"));
+    }
+
     const shazamArtists = buildArtistChart("shazam");
     if (shazamArtists.length > 0) {
       saveChart("shazam_artists", scope, "artist", 25, shazamArtists);
     }
 
-    const spArtists = buildArtistChart("spotify");
-    if (spArtists.length > 0) {
-      saveChart("spotify_artists", scope, "artist", 25, spArtists);
+    const officialSpArtists = buildOfficialArtistChart("spotify", wSpotify, 25);
+    if (officialSpArtists.length > 0) {
+      saveChart("spotify_artists", scope, "artist", 25, officialSpArtists);
+    } else {
+      const spArtists = buildArtistChart("spotify");
+      if (spArtists.length > 0) {
+        saveChart("spotify_artists", scope, "artist", 25, spArtists);
+      }
     }
   }
 }

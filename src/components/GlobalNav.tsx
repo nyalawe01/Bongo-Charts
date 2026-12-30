@@ -77,12 +77,6 @@ export function GlobalNav(_props: GlobalNavProps) {
           >
             CHARTS
           </Link>
-          <Link
-            href="/creators"
-            className={`nav-item ${pathname.startsWith("/creators") ? "active" : ""}`}
-          >
-            CREATORS
-          </Link>
         </nav>
 
         {/* Mobile Curved Hamburger Menu */}

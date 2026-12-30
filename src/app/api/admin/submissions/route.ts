@@ -369,49 +369,10 @@ export async function PATCH(request: NextRequest) {
           ).run(audiomackSlug, stageName, `https://audiomack.com/${audiomackSlug}`, nowIso);
         }
       } else {
-        // Content Creator (social links ONLY)
-        const igUser = socialLinks.instagram && validation.results.instagram?.status !== "invalid"
-          ? extractSocialHandle(socialLinks.instagram)
-          : null;
-        const tiktokHandle = socialLinks.tiktok && validation.results.tiktok?.status !== "invalid"
-          ? extractSocialHandle(socialLinks.tiktok)
-          : null;
-        const fbUrl = socialLinks.facebook && validation.results.facebook?.status !== "invalid"
-          ? validation.results.facebook?.normalizedUrl || socialLinks.facebook
-          : null;
-        const yt = socialLinks.youtube && validation.results.youtube?.status !== "invalid"
-          ? extractYoutubeInfo(socialLinks.youtube)
-          : { channelId: null, handle: null };
-
-        const existing = (
-          igUser
-            ? db.prepare("SELECT id FROM creators WHERE LOWER(ig_username) = LOWER(?) LIMIT 1").get(igUser)
-            : db.prepare("SELECT id FROM creators WHERE LOWER(name) = LOWER(?) LIMIT 1").get(stageName)
-        ) as { id: string } | undefined;
-
-        if (existing) {
-          connectedId = existing.id;
-          db.prepare(
-            `UPDATE creators
-             SET name = ?,
-                 ig_username = COALESCE(?, ig_username),
-                 tiktok_handle = COALESCE(?, tiktok_handle),
-                 fb_page_url = COALESCE(?, fb_page_url),
-                 youtube_channel_id = COALESCE(?, youtube_channel_id),
-                 is_tanzanian = 1,
-                 active = 1,
-                 updated_at = ?
-             WHERE id = ?`
-          ).run(stageName, igUser, tiktokHandle, fbUrl, yt.channelId, nowIso, existing.id);
-        } else {
-          connectedId = makeSlugId("crt", igUser || stageName);
-          db.prepare(
-            `INSERT INTO creators (
-              id, name, category, ig_username, tiktok_handle, fb_page_url, youtube_channel_id,
-              is_tanzanian, active, created_at, updated_at
-            ) VALUES (?, ?, 'Creator', ?, ?, ?, ?, 1, 1, ?, ?)`
-          ).run(connectedId, stageName, igUser, tiktokHandle, fbUrl, yt.channelId, nowIso, nowIso);
-        }
+        return NextResponse.json(
+          { error: "Creator submissions are disabled; only artist submissions are supported." },
+          { status: 400 }
+        );
       }
 
       db.prepare(
@@ -445,7 +406,7 @@ export async function PATCH(request: NextRequest) {
       await logAdminAction({
         actor: auth.actor,
         action: "approve_connect_submission",
-        resourceType: row.role === "artist" ? "artist" : "creator",
+        resourceType: "artist",
         resourceId: connectedId,
         payload: { submissionId: id, stageName },
       });

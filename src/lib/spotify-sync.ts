@@ -1,5 +1,13 @@
+import { execFileSync } from "node:child_process";
+import path from "node:path";
 import { getDb } from "./db";
 import { getTrackingWeekEndingThursday, normalizeArtistName, slugify } from "./normalize";
+import {
+  findOrCreateArtist,
+  resolveAlbumCandidate,
+  resolveSongCandidate,
+  upsertDspMapping,
+} from "./pipeline";
 import { SEED_ARTISTS } from "./seed-artists";
 import {
   fetchSpotifyRapidAlbumTracks,
@@ -1154,187 +1162,11 @@ export async function syncSpotifyFullCatalog(options?: {
     }))
   );
 
-  const loadHistory = (
-    chartSlug: string,
-    periodType: "daily" | "weekly",
-    periodKey: string,
-    scope: "tanzanian" | "all_tz"
-  ) => {
-    const priorRows = db
-      .prepare(
-        `SELECT canonical_id, tracking_week, rank, peak_rank
-         FROM chart_entries
-         WHERE period_type = ? AND chart_slug = ? AND scope = ? AND tracking_week < ?
-         ORDER BY tracking_week DESC`
-      )
-      .all(periodType, chartSlug, scope, periodKey) as Array<{
-      canonical_id: string;
-      tracking_week: string;
-      rank: number;
-      peak_rank: number;
-    }>;
-    const hasPrior = priorRows.length > 0;
-    const latestPriorKey = priorRows[0]?.tracking_week ?? null;
-    const byId = new Map<
-      string,
-      { lastRank: number | null; bestPeak: number; totalPeriods: number }
-    >();
-    for (const r of priorRows) {
-      let h = byId.get(r.canonical_id);
-      if (!h) {
-        h = {
-          lastRank: r.tracking_week === latestPriorKey ? r.rank : null,
-          bestPeak: r.peak_rank,
-          totalPeriods: 0,
-        };
-        byId.set(r.canonical_id, h);
-      }
-      h.bestPeak = Math.min(h.bestPeak, r.rank, r.peak_rank);
-      h.totalPeriods += 1;
-    }
-    return { hasPrior, byId };
-  };
+  // Kworb now strictly updates `all_time_entries` (`platform='spotify'`).
+  // Official daily/weekly `spotify_songs`, `spotify_albums`, and `spotify_artists` come from
+  // `syncSpotifyTanzaniaOfficialCharts()` via Playwright + Pathfinder GraphQL.
 
-  const computeMove = (
-    rank: number,
-    hasPrior: boolean,
-    hist: { lastRank: number | null; bestPeak: number; totalPeriods: number } | undefined
-  ) => {
-    const lastRank = hasPrior ? hist?.lastRank ?? null : null;
-    const peakRank = hist ? Math.min(hist.bestPeak, rank) : rank;
-    const periodsOnChart = (hist?.totalPeriods ?? 0) + 1;
-    let movementType = hasPrior ? "new" : "inaugural";
-    let movementDelta: number | null = null;
-    if (hasPrior) {
-      if (lastRank !== null) {
-        const diff = lastRank - rank;
-        movementDelta = diff;
-        if (diff > 0) movementType = "up";
-        else if (diff < 0) movementType = "down";
-        else movementType = "same";
-      } else if (hist && hist.totalPeriods > 0) {
-        movementType = "re-entry";
-      }
-    }
-    return { lastRank, peakRank, periodsOnChart, movementType, movementDelta };
-  };
-
-  // 6. Write Daily & Weekly Spotify Songs & Albums (`chart_entries`) with real history
-  const writePeriodChart = (
-    periodType: "daily" | "weekly",
-    periodKey: string,
-    scope: "tanzanian" | "all_tz"
-  ) => {
-    const songHist = loadHistory("spotify_songs", periodType, periodKey, scope);
-    const albumHist = loadHistory("spotify_albums", periodType, periodKey, scope);
-
-    if (topDailyTracks.length > 0) {
-      db.prepare(
-        "DELETE FROM chart_entries WHERE period_type = ? AND tracking_week = ? AND chart_slug = 'spotify_songs' AND scope = ?"
-      ).run(periodType, periodKey, scope);
-    }
-    if (verifiedDailyAlbums.length > 0) {
-      db.prepare(
-        "DELETE FROM chart_entries WHERE period_type = ? AND tracking_week = ? AND chart_slug = 'spotify_albums' AND scope = ?"
-      ).run(periodType, periodKey, scope);
-    }
-
-    const ins = db.prepare(`
-      INSERT INTO chart_entries (
-        period_type, tracking_week, chart_slug, scope, rank,
-        last_week_rank, peak_rank, weeks_on_chart, movement_type, movement_delta,
-        has_history, entity_type, canonical_id, primary_artist_id,
-        display_title, display_artist, main_artist, featured_artists_json,
-        artwork_url, is_tanzanian, verified_match, dsp_count, total_points,
-        dsp_breakdown_json, computed_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, 1, 1, 1, ?, ?, ?)
-    `);
-
-    topDailyTracks.slice(0, 50).forEach((t, idx) => {
-      const rank = idx + 1;
-      const canonicalId = `spotify_song::${t.trackId}`;
-      const mv = computeMove(rank, songHist.hasPrior, songHist.byId.get(canonicalId));
-      const meta = trackMetaMap.get(t.trackId);
-      const displayTitle = meta?.title ?? t.title;
-      const displayArtist = meta?.artist ?? t.sourceArtistName;
-      const mainArtist = meta?.mainArtist ?? t.sourceArtistName;
-      const featured = meta?.featured ?? [];
-      ins.run(
-        periodType,
-        periodKey,
-        "spotify_songs",
-        scope,
-        rank,
-        mv.lastRank,
-        mv.peakRank,
-        mv.periodsOnChart,
-        mv.movementType,
-        mv.movementDelta,
-        songHist.hasPrior ? 1 : 0,
-        "song",
-        canonicalId,
-        displayTitle,
-        displayArtist,
-        mainArtist,
-        JSON.stringify(featured),
-        meta?.artworkUrl ?? null,
-        t.dailyStreams,
-        JSON.stringify({
-          spotify: {
-            rank,
-            dailyStreams: t.dailyStreams,
-            playcount: t.totalStreams,
-          },
-        }),
-        now
-      );
-    });
-
-    verifiedDailyAlbums.slice(0, 50).forEach((a, idx) => {
-      const rank = idx + 1;
-      const canonicalId = `spotify_album::${a.albumId}`;
-      const mv = computeMove(rank, albumHist.hasPrior, albumHist.byId.get(canonicalId));
-      const meta = albumMetaMap.get(a.albumId);
-      const displayTitle = meta?.title ?? a.title;
-      const displayArtist = meta?.primaryArtistName ?? a.sourceArtistName;
-      ins.run(
-        periodType,
-        periodKey,
-        "spotify_albums",
-        scope,
-        rank,
-        mv.lastRank,
-        mv.peakRank,
-        mv.periodsOnChart,
-        mv.movementType,
-        mv.movementDelta,
-        albumHist.hasPrior ? 1 : 0,
-        "album",
-        canonicalId,
-        displayTitle,
-        displayArtist,
-        displayArtist,
-        "[]",
-        meta?.artworkUrl ?? null,
-        a.dailyStreams,
-        JSON.stringify({
-          spotify: {
-            rank,
-            dailyStreams: a.dailyStreams,
-            totalStreams: a.totalStreams,
-          },
-        }),
-        now
-      );
-    });
-  };
-
-  for (const scope of ["tanzanian", "all_tz"] as const) {
-    writePeriodChart("daily", today, scope);
-    writePeriodChart("weekly", trackingWeek, scope);
-  }
-
-  if (topDailyTracks.length > 0 || verifiedDailyAlbums.length > 0 || topAllTimeTracks.length > 0) {
+  if (topAllTimeTracks.length > 0 || verifiedAllTimeAlbums.length > 0) {
     db.prepare(
       "UPDATE dsp_integrations SET status = 'operational', last_sync_at = ?, error_status = NULL WHERE dsp_slug = 'spotify'"
     ).run(now);
@@ -1350,11 +1182,230 @@ export async function syncSpotifyFullCatalog(options?: {
     allTimeSongs: Math.min(topAllTimeTracks.length, 50),
     allTimeAlbums: verifiedAllTimeAlbums.length,
     allTimeArtists: rankedAllTimeArtists.length,
-    dailySongs: Math.min(topDailyTracks.length, 50),
-    dailyAlbums: verifiedDailyAlbums.length,
+    dailySongs: 0,
+    dailyAlbums: 0,
     rapidFallbackArtists,
     rapidFallbackAlbums,
     rapidRequestsUsed,
+  };
+}
+
+interface SpotifyTzChartPayload {
+  fetchedAt?: string;
+  songs?: Array<{
+    rank: number;
+    id: string;
+    title: string;
+    artists: Array<{ id: string; name: string }>;
+    artworkUrl: string | null;
+  }>;
+  albums?: Array<{
+    rank: number;
+    id: string;
+    title: string;
+    artists: Array<{ id: string; name: string }>;
+    artworkUrl: string | null;
+  }>;
+  artists?: Array<{
+    rank: number;
+    id: string;
+    name: string;
+    artworkUrl: string | null;
+  }>;
+}
+
+/**
+ * Fetches official public Spotify Tanzania charts via `scripts/fetch-spotify-tz-charts.py`:
+ *   - trending-songs/tz  (Top 50 Songs)
+ *   - popular-albums/tz  (Top 50 Albums)
+ *   - popular-artists/tz (Top 50 Artists)
+ * Inserts canonical mappings and observations into `dsp_mappings` and `dsp_observations`
+ * (`dsp='spotify'`, `chart_kind='songs'|'albums'|'artists'`, `rank=1..50`).
+ */
+export async function syncSpotifyTanzaniaOfficialCharts(): Promise<{
+  observedDate: string;
+  trackingWeek: string;
+  songsCount: number;
+  albumsCount: number;
+  artistsCount: number;
+}> {
+  const scriptPath = path.join(process.cwd(), "scripts", "fetch-spotify-tz-charts.py");
+  const raw = execFileSync("python3", [scriptPath], {
+    encoding: "utf8",
+    timeout: 90000,
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  const payload = JSON.parse(raw) as SpotifyTzChartPayload;
+
+  const songs = Array.isArray(payload.songs) ? payload.songs : [];
+  const albums = Array.isArray(payload.albums) ? payload.albums : [];
+  const artists = Array.isArray(payload.artists) ? payload.artists : [];
+
+  const db = getDb();
+  const fetchedAt = payload.fetchedAt || new Date().toISOString();
+  const observedDate = new Date().toISOString().slice(0, 10);
+  const trackingWeek = getTrackingWeekEndingThursday(new Date());
+
+  // Remove any stale Spotify observations for today before writing the fresh official pull
+  db.prepare(
+    "DELETE FROM dsp_observations WHERE dsp = 'spotify' AND observed_date = ?"
+  ).run(observedDate);
+
+  const insertObs = db.prepare(`
+    INSERT OR REPLACE INTO dsp_observations (
+      observed_date, tracking_week, dsp, chart_kind, external_key,
+      rank, movement, metric_value, upstream_peak, upstream_weeks,
+      raw_artist, raw_title, artwork_url, external_url, source_url,
+      source_updated_note, fetched_at
+    ) VALUES (?, ?, 'spotify', ?, ?, ?, NULL, NULL, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const updateArtistSp = db.prepare(
+    "UPDATE artists SET spotify_id = COALESCE(spotify_id, ?), image_url = COALESCE(image_url, ?) WHERE id = ?"
+  );
+
+  for (const item of songs) {
+    if (!item.id || !item.title || !item.artists?.length) continue;
+    const primary = item.artists[0];
+    const featured = item.artists.slice(1).map((a) => a.name).filter(Boolean);
+    const artistCredit =
+      featured.length > 0 ? `${primary.name} feat. ${featured.join(", ")}` : primary.name;
+    const externalKey = `spotify::songs::${item.id}`;
+    const externalUrl = `https://open.spotify.com/track/${item.id}`;
+    const { song, confidence, reason } = resolveSongCandidate(db, artistCredit, item.title, {
+      artworkUrl: item.artworkUrl,
+    });
+    upsertDspMapping(db, {
+      dsp: "spotify",
+      entityType: "song",
+      externalKey,
+      externalId: item.id,
+      externalTitle: item.title,
+      externalArtist: artistCredit,
+      externalUrl,
+      artworkUrl: item.artworkUrl,
+      canonicalId: song.id,
+      confidence,
+      reason: `Official Spotify TZ Trending Songs (${reason})`,
+    });
+    insertObs.run(
+      observedDate,
+      trackingWeek,
+      "songs",
+      externalKey,
+      item.rank,
+      artistCredit,
+      item.title,
+      item.artworkUrl,
+      externalUrl,
+      "https://open.spotify.com/popular-all/trending-songs/tz",
+      "Official Spotify Tanzania Trending Songs",
+      fetchedAt
+    );
+  }
+
+  for (const item of albums) {
+    if (!item.id || !item.title || !item.artists?.length) continue;
+    const primary = item.artists[0];
+    const featured = item.artists.slice(1).map((a) => a.name).filter(Boolean);
+    const artistCredit =
+      featured.length > 0 ? `${primary.name} feat. ${featured.join(", ")}` : primary.name;
+    const externalKey = `spotify::albums::${item.id}`;
+    const externalUrl = `https://open.spotify.com/album/${item.id}`;
+    const { album, confidence, reason } = resolveAlbumCandidate(db, artistCredit, item.title, {
+      artworkUrl: item.artworkUrl,
+    });
+    upsertDspMapping(db, {
+      dsp: "spotify",
+      entityType: "album",
+      externalKey,
+      externalId: item.id,
+      externalTitle: item.title,
+      externalArtist: artistCredit,
+      externalUrl,
+      artworkUrl: item.artworkUrl,
+      canonicalId: album.id,
+      confidence,
+      reason: `Official Spotify TZ Popular Albums (${reason})`,
+    });
+    insertObs.run(
+      observedDate,
+      trackingWeek,
+      "albums",
+      externalKey,
+      item.rank,
+      artistCredit,
+      item.title,
+      item.artworkUrl,
+      externalUrl,
+      "https://open.spotify.com/popular-all/popular-albums/tz",
+      "Official Spotify Tanzania Popular Albums",
+      fetchedAt
+    );
+  }
+
+  for (const item of artists) {
+    if (!item.id || !item.name) continue;
+    const externalKey = `spotify::artists::${item.id}`;
+    const externalUrl = `https://open.spotify.com/artist/${item.id}`;
+    // Match by spotify_id first so exact Spotify IDs always resolve cleanly
+    const bySpId = db
+      .prepare("SELECT * FROM artists WHERE spotify_id = ? LIMIT 1")
+      .get(item.id) as { id: string; name: string; image_url: string | null } | undefined;
+    const artist =
+      bySpId ??
+      findOrCreateArtist(db, item.name, {
+        artistPhotoUrl: item.artworkUrl,
+      });
+    updateArtistSp.run(item.id, item.artworkUrl, artist.id);
+    upsertDspMapping(db, {
+      dsp: "spotify",
+      entityType: "artist",
+      externalKey,
+      externalId: item.id,
+      externalTitle: item.name,
+      externalArtist: item.name,
+      externalUrl,
+      artworkUrl: item.artworkUrl,
+      canonicalId: artist.id,
+      confidence: bySpId ? 0.99 : 0.92,
+      reason: bySpId ? "Exact Spotify artist ID match" : "Official Spotify TZ Popular Artists match",
+    });
+    insertObs.run(
+      observedDate,
+      trackingWeek,
+      "artists",
+      externalKey,
+      item.rank,
+      item.name,
+      item.name,
+      item.artworkUrl,
+      externalUrl,
+      "https://open.spotify.com/popular-all/popular-artists/tz",
+      "Official Spotify Tanzania Popular Artists",
+      fetchedAt
+    );
+  }
+
+  if (songs.length > 0 || albums.length > 0 || artists.length > 0) {
+    db.prepare(
+      `UPDATE dsp_integrations
+       SET status = 'operational',
+           supported_categories_json = '["songs","albums","artists"]',
+           include_in_aggregate = 1,
+           update_frequency = 'Daily',
+           last_sync_at = ?,
+           error_status = NULL
+       WHERE dsp_slug = 'spotify'`
+    ).run(fetchedAt);
+  }
+
+  return {
+    observedDate,
+    trackingWeek,
+    songsCount: songs.length,
+    albumsCount: albums.length,
+    artistsCount: artists.length,
   };
 }
 
@@ -1473,11 +1524,11 @@ export async function syncSpotifyMonthlyListenersDirect(): Promise<{
     periodKey: string,
     scope: "tanzanian" | "all_tz"
   ) => {
-    const priorRows = db
+    let priorRows = db
       .prepare(
         `SELECT canonical_id, tracking_week, rank, peak_rank
          FROM chart_entries
-         WHERE period_type = ? AND chart_slug = 'spotify_artists' AND scope = ? AND tracking_week < ?
+         WHERE period_type = ? AND chart_slug = 'spotify_artists_listeners' AND scope = ? AND tracking_week < ?
          ORDER BY tracking_week DESC`
       )
       .all(periodType, scope, periodKey) as Array<{
@@ -1486,6 +1537,22 @@ export async function syncSpotifyMonthlyListenersDirect(): Promise<{
       rank: number;
       peak_rank: number;
     }>;
+    if (priorRows.length === 0) {
+      priorRows = db
+        .prepare(
+          `SELECT canonical_id, tracking_week, rank, peak_rank
+           FROM chart_entries
+           WHERE period_type = ? AND chart_slug = 'spotify_artists' AND canonical_id LIKE 'spotify_artist::%'
+             AND scope = ? AND tracking_week < ?
+           ORDER BY tracking_week DESC`
+        )
+        .all(periodType, scope, periodKey) as Array<{
+        canonical_id: string;
+        tracking_week: string;
+        rank: number;
+        peak_rank: number;
+      }>;
+    }
     const hasPrior = priorRows.length > 0;
     const latestPriorKey = priorRows[0]?.tracking_week ?? null;
     const histMap = new Map<
@@ -1507,7 +1574,7 @@ export async function syncSpotifyMonthlyListenersDirect(): Promise<{
     }
 
     db.prepare(
-      "DELETE FROM chart_entries WHERE period_type = ? AND tracking_week = ? AND chart_slug = 'spotify_artists' AND scope = ?"
+      "DELETE FROM chart_entries WHERE period_type = ? AND tracking_week = ? AND chart_slug = 'spotify_artists_listeners' AND scope = ?"
     ).run(periodType, periodKey, scope);
 
     const ins = db.prepare(`
@@ -1518,7 +1585,7 @@ export async function syncSpotifyMonthlyListenersDirect(): Promise<{
         display_title, display_artist, main_artist, featured_artists_json,
         artwork_url, is_tanzanian, verified_match, dsp_count, total_points,
         dsp_breakdown_json, computed_at
-      ) VALUES (?, ?, 'spotify_artists', ?, ?, ?, ?, ?, ?, ?, ?, 'artist', ?, ?, ?, ?, ?, '[]', ?, 1, 1, 1, ?, ?, ?)
+      ) VALUES (?, ?, 'spotify_artists_listeners', ?, ?, ?, ?, ?, ?, ?, ?, 'artist', ?, ?, ?, ?, ?, '[]', ?, 1, 1, 1, ?, ?, ?)
     `);
 
     ranked.forEach((a, idx) => {

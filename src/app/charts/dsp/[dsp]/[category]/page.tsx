@@ -12,6 +12,7 @@ import {
 import { getPublicYouTubeArtistViewsMap } from "@/lib/youtube-artist-views-queries";
 import {
   ChartScope,
+  getChartPageData,
   getDspChartPageData,
   getNavigationShellData,
   PeriodType,
@@ -36,13 +37,13 @@ export async function generateMetadata({
   }
   const data = getDspChartPageData({ dspRouteSlug: dsp, category });
   if (!data) return { title: "DSP Not Enabled — Bongo Charts" };
-  const isSpotifyListeners = data.dsp.dsp_slug === "spotify" && category === "artists";
+  const isSpotifyArtists = data.dsp.dsp_slug === "spotify" && category === "artists";
   return {
-    title: isSpotifyListeners
-      ? "Spotify Monthly Listeners — Tanzania | Bongo Charts"
+    title: isSpotifyArtists
+      ? "Spotify Top 25 Artists — Tanzania | Bongo Charts"
       : `${data.dsp.name} Tanzania ${CAT_HEADINGS[category]} | Bongo Charts`,
-    description: isSpotifyListeners
-      ? "Monthly listener chart for Tanzanian artists on Spotify."
+    description: isSpotifyArtists
+      ? "Popular Tanzanian artists on Spotify in Tanzania and Spotify Monthly Listeners rankings."
       : `Official ${data.dsp.name} Tanzania ${CAT_HEADINGS[category]} ranked using platform-native ${data.dsp.name} metrics.`,
   };
 }
@@ -52,7 +53,7 @@ export default async function IndividualDspChartRoute({
   searchParams,
 }: {
   params: Promise<{ dsp: string; category: string }>;
-  searchParams: Promise<{ period?: string; edition?: string; scope?: string }>;
+  searchParams: Promise<{ period?: string; edition?: string; scope?: string; view?: string }>;
 }) {
   const { dsp, category } = await params;
   if (category !== "songs" && category !== "albums" && category !== "artists") {
@@ -63,6 +64,12 @@ export default async function IndividualDspChartRoute({
   const periodType: PeriodType =
     sp.period === "daily" ? "daily" : sp.period === "monthly" ? "monthly" : "weekly";
   const scope: ChartScope = sp.scope === "all_tz" ? "all_tz" : "tanzanian";
+  const spotifyArtistView: "popular" | "listeners" | undefined =
+    dsp === "spotify" && category === "artists"
+      ? sp.view === "listeners"
+        ? "listeners"
+        : "popular"
+      : undefined;
 
   const result = getDspChartPageData({
     dspRouteSlug: dsp,
@@ -117,7 +124,19 @@ export default async function IndividualDspChartRoute({
   }
 
   const isSpotifyMonthlyListeners =
-    result.dsp.dsp_slug === "spotify" && category === "artists";
+    result.dsp.dsp_slug === "spotify" &&
+    category === "artists" &&
+    spotifyArtistView === "listeners";
+
+  const chartData = isSpotifyMonthlyListeners
+    ? getChartPageData({
+        chartSlug: "spotify_artists_listeners",
+        periodType,
+        periodKey: sp.edition,
+        scope,
+      })
+    : result.chart;
+
   const title = isSpotifyMonthlyListeners
     ? "Spotify Monthly Listeners"
     : `${result.dsp.name} ${CAT_HEADINGS[category]}`;
@@ -125,16 +144,18 @@ export default async function IndividualDspChartRoute({
     periodType === "daily" ? "daily" : periodType === "monthly" ? "monthly" : "weekly";
   const subtitle = isSpotifyMonthlyListeners
     ? "Monthly listener chart for Tanzanian artists on Spotify."
+    : result.dsp.dsp_slug === "spotify" && category === "artists"
+    ? "Most popular Tanzanian artists on Spotify in Tanzania."
     : `The ${cadenceLabel} ranking of Tanzania's top-performing ${category} on ${result.dsp.name}.`;
 
   const avatarMap = category === "artists" ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
   const entries =
     category === "artists"
-      ? result.chart.entries.map((e) => ({
+      ? chartData.entries.map((e) => ({
           ...e,
           artwork_url: resolveArtistAvatar(e.display_title, e.artwork_url, avatarMap),
         }))
-      : result.chart.entries;
+      : chartData.entries;
 
   let artistChannelViews: Record<string, { totalViews: number; dailyViews: number | null }> | undefined;
   if (result.dsp.dsp_slug === "youtube" && category === "artists") {
@@ -155,10 +176,11 @@ export default async function IndividualDspChartRoute({
       basePath={`/charts/dsp/${result.dsp.route_slug}/${category}`}
       periodType={periodType}
       scope={scope}
-      edition={result.chart.edition}
-      availableEditions={result.chart.availableEditions}
+      edition={chartData.edition}
+      availableEditions={chartData.availableEditions}
       entries={entries}
       artistChannelViews={artistChannelViews}
+      spotifyArtistView={spotifyArtistView}
       nav={{
         enabledDsps: nav.enabledDsps,
         pendingMatches: nav.pendingMatches,

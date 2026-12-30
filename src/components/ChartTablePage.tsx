@@ -31,6 +31,7 @@ interface ChartTablePageProps {
   availableEditions: ChartEditionInfo[];
   entries: HydratedChartEntry[];
   artistChannelViews?: Record<string, { totalViews: number; dailyViews: number | null }>;
+  spotifyArtistView?: "popular" | "listeners";
   nav: {
     enabledDsps: DspIntegrationRecord[];
     pendingMatches: number;
@@ -73,6 +74,7 @@ export function ChartTablePage({
   availableEditions,
   entries,
   artistChannelViews,
+  spotifyArtistView,
   nav,
 }: ChartTablePageProps) {
   const router = useRouter();
@@ -94,11 +96,16 @@ export function ChartTablePage({
     period?: PeriodType;
     edition?: string;
     scope?: ChartScope;
+    view?: "popular" | "listeners";
   }) => {
     const params = new URLSearchParams();
     params.set("period", next.period ?? periodType);
     if (next.edition) params.set("edition", next.edition);
     params.set("scope", next.scope ?? scope);
+    const nextView = next.view ?? spotifyArtistView;
+    if (nextView && dsp?.dsp_slug === "spotify" && category === "artists") {
+      params.set("view", nextView);
+    }
     return `${basePath}?${params.toString()}`;
   };
 
@@ -140,16 +147,18 @@ export function ChartTablePage({
     category === "artists" &&
     Boolean(artistChannelViews);
 
+  const isSpotifyMonthlyListeners =
+    mode === "individual-dsp" &&
+    dsp?.dsp_slug === "spotify" &&
+    category === "artists" &&
+    spotifyArtistView === "listeners";
+
   const singleMetricColHeader: string | null = showYtArtistViewsCols
     ? null
     : mode === "individual-dsp" && dsp?.dsp_slug === "youtube" && category === "songs"
     ? "Views"
-    : mode === "individual-dsp" && dsp?.dsp_slug === "spotify" && category === "artists"
+    : isSpotifyMonthlyListeners
     ? "Listeners"
-    : mode === "individual-dsp" &&
-      dsp?.dsp_slug === "spotify" &&
-      (category === "songs" || category === "albums")
-    ? "Streams"
     : null;
 
   const getNativeMetricValue = (entry: HydratedChartEntry): string | null => {
@@ -159,11 +168,11 @@ export function ChartTablePage({
       if (yt?.streams && yt.streams > 0) return formatNumber(yt.streams);
       return null;
     }
-    if (dsp?.dsp_slug === "spotify") {
+    if (isSpotifyMonthlyListeners) {
       const sp = entry.dsp_breakdown.spotify as
-        | { streams?: number; popularity?: number }
+        | { monthlyListeners?: number; streams?: number }
         | undefined;
-      const val = sp?.streams ?? entry.total_points;
+      const val = sp?.monthlyListeners ?? sp?.streams ?? entry.total_points;
       if (val && val > 0) return formatNumber(val);
       return null;
     }
@@ -180,9 +189,6 @@ export function ChartTablePage({
       timeZone: "UTC",
     });
   };
-
-  const isSpotifyMonthlyListeners =
-    mode === "individual-dsp" && dsp?.dsp_slug === "spotify" && category === "artists";
 
   const dateLabel = isSpotifyMonthlyListeners
     ? `Monthly Listeners · ${formatChartDate(edition.publication_date)}`
@@ -309,6 +315,61 @@ export function ChartTablePage({
                   {subtitle ||
                     `The ${title} reflects Tanzania's biggest ${category} based on verified audio and video streams across official digital streaming platforms, compiled by Bongo Charts.`}
                 </p>
+
+                {mode === "individual-dsp" && dsp?.dsp_slug === "spotify" && category === "artists" && (
+                  <div
+                    role="tablist"
+                    aria-label="Spotify artists ranking mode"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      marginTop: 14,
+                      padding: 4,
+                      background: "#141414",
+                      border: "1px solid rgba(255,255,255,0.14)",
+                    }}
+                  >
+                    <Link
+                      href={buildUrl({ view: "popular" })}
+                      role="tab"
+                      aria-selected={spotifyArtistView !== "listeners"}
+                      className="btn-primary"
+                      style={{
+                        padding: "7px 14px",
+                        fontSize: "0.78rem",
+                        fontWeight: 700,
+                        letterSpacing: "0.04em",
+                        textTransform: "uppercase",
+                        textDecoration: "none",
+                        background: spotifyArtistView !== "listeners" ? "#f1920c" : "transparent",
+                        color: spotifyArtistView !== "listeners" ? "#000000" : "#b3b3b3",
+                        border: "none",
+                      }}
+                    >
+                      Popular in Tanzania
+                    </Link>
+                    <Link
+                      href={buildUrl({ view: "listeners" })}
+                      role="tab"
+                      aria-selected={spotifyArtistView === "listeners"}
+                      className="btn-primary"
+                      style={{
+                        padding: "7px 14px",
+                        fontSize: "0.78rem",
+                        fontWeight: 700,
+                        letterSpacing: "0.04em",
+                        textTransform: "uppercase",
+                        textDecoration: "none",
+                        background: spotifyArtistView === "listeners" ? "#f1920c" : "transparent",
+                        color: spotifyArtistView === "listeners" ? "#000000" : "#b3b3b3",
+                        border: "none",
+                      }}
+                    >
+                      Monthly Listeners
+                    </Link>
+                  </div>
+                )}
               </div>
 
           {filteredEntries.length === 0 ? (
