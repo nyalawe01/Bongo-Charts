@@ -2182,20 +2182,37 @@ export function recomputeChartEdition(
     saveChart("apple_music_songs", scope, "song", 50, appleSongs);
 
     const ytRaw = songCandidates.filter((c) => Boolean((c.breakdown as DspScoreDetail).youtube));
-    const ytWithViews = ytRaw.filter(
-      (c) => ((c.breakdown as DspScoreDetail).youtube?.streams ?? 0) > 0
-    );
-    const ytPool = ytWithViews.length >= 15 ? ytWithViews : ytRaw;
     const ytSeenKeys = new Set<string>();
-    const ytSongs = ytPool
+    const ytSongs = ytRaw
       .sort((a, b) => {
         const aYt = (a.breakdown as DspScoreDetail).youtube;
         const bYt = (b.breakdown as DspScoreDetail).youtube;
-        const aIsLive = aYt?.trendingRank != null ? 1 : 0;
-        const bIsLive = bYt?.trendingRank != null ? 1 : 0;
-        if (bIsLive !== aIsLive) return bIsLive - aIsLive;
-        if (aIsLive && bIsLive) {
-          return (aYt?.trendingRank ?? 999) - (bYt?.trendingRank ?? 999);
+        if (periodType === "daily") {
+          const aHasTrend = aYt?.trendingRank != null ? 1 : 0;
+          const bHasTrend = bYt?.trendingRank != null ? 1 : 0;
+          if (bHasTrend !== aHasTrend) return bHasTrend - aHasTrend;
+          if (aHasTrend && bHasTrend) {
+            return (aYt?.trendingRank ?? 999) - (bYt?.trendingRank ?? 999);
+          }
+          const aHasWk = aYt?.weeklyRank != null ? 1 : 0;
+          const bHasWk = bYt?.weeklyRank != null ? 1 : 0;
+          if (bHasWk !== aHasWk) return bHasWk - aHasWk;
+          if (aHasWk && bHasWk && (aYt?.weeklyRank ?? 999) !== (bYt?.weeklyRank ?? 999)) {
+            return (aYt?.weeklyRank ?? 999) - (bYt?.weeklyRank ?? 999);
+          }
+        } else {
+          const aHasWk = aYt?.weeklyRank != null ? 1 : 0;
+          const bHasWk = bYt?.weeklyRank != null ? 1 : 0;
+          if (bHasWk !== aHasWk) return bHasWk - aHasWk;
+          if (aHasWk && bHasWk && (aYt?.weeklyRank ?? 999) !== (bYt?.weeklyRank ?? 999)) {
+            return (aYt?.weeklyRank ?? 999) - (bYt?.weeklyRank ?? 999);
+          }
+          const aHasTrend = aYt?.trendingRank != null ? 1 : 0;
+          const bHasTrend = bYt?.trendingRank != null ? 1 : 0;
+          if (bHasTrend !== aHasTrend) return bHasTrend - aHasTrend;
+          if (aHasTrend && bHasTrend) {
+            return (aYt?.trendingRank ?? 999) - (bYt?.trendingRank ?? 999);
+          }
         }
         const aViews = aYt?.streams ?? 0;
         const bViews = bYt?.streams ?? 0;

@@ -9,7 +9,7 @@ import {
   fetchSpotifyArtistAllTimeCatalog,
   hasApifyToken,
 } from "./connectors/apify-spotify";
-import { normalizeArtistName, normalizeTitle } from "./normalize";
+import { normalizeAlbumTitle, normalizeArtistName, normalizeTitle } from "./normalize";
 
 export type AllTimePlatform = "all_dsp" | "spotify" | "audiomack" | "youtube";
 export type AllTimeCategory = "songs" | "albums" | "artists";
@@ -642,95 +642,321 @@ export async function syncAllTimeCharts(): Promise<{
     counts["spotify_artists"] = Math.min(25, spArtists.length);
   }
 
-  // 4. ALL-DSP ALL-TIME (combine verified Spotify + YouTube + Audiomack totals)
-  const combinedSongs = new Map<
+  // 4. ALL-DSP ALL-TIME (combine latest verified Spotify + YouTube + Audiomack snapshots)
+  const rebuilt = await rebuildAllDspAllTimeCharts(snapshotDate);
+  Object.assign(counts, rebuilt.counts);
+
+  return { snapshotDate, counts };
+}
+
+/**
+ * Updates YouTube All-Time Most Viewed Songs (`all_time_entries` platform='youtube', category='songs')
+ * WITHOUT overwriting `youtube | artists` (which is maintained by syncYouTubeArtistChannelViews).
+ * Targets mega channels + top TZ channels from `youtube_artist_channel_snapshots`, and merges with
+ * verified `dsp_observations` and `youtube_album_videos` so quota limits never wipe existing rankings.
+ */
+export async function syncYouTubeAllTimeSongs(opts?: {
+  maxChannels?: number;
+}): Promise<{
+  snapshotDate: string;
+  channelsScanned: number;
+  songsCount: number;
+  usedFallbackOnly: boolean;
+}> {
+  const db = ensureAllTimeTable();
+  const snapshotDate = new Date().toISOString().slice(0, 10);
+  const maxChannels = opts?.maxChannels ?? 50;
+
+  const ytSongMap = new Map<
     string,
-    {
-      title: string;
-      artist: string;
-      artworkUrl: string | null;
-      totalStreams: number;
-      breakdown: Record<string, number>;
-    }
+    { title: string; artist: string; artworkUrl: string | null; totalStreams: number }
   >();
 
-  for (const s of [...ytSongs, ...amSongs, ...spSongs]) {
-    const prev = combinedSongs.get(s.entityKey);
-    if (prev) {
-      prev.totalStreams += s.totalStreams;
-      prev.breakdown = { ...prev.breakdown, ...s.breakdown };
-      if (!prev.artworkUrl && s.artworkUrl) prev.artworkUrl = s.artworkUrl;
-    } else {
-      combinedSongs.set(s.entityKey, { ...s, breakdown: { ...s.breakdown } });
+  const mergeSong = (
+    title: string,
+    artist: string,
+    artworkUrl: string | null,
+    views: number
+  ) => {
+    if (!title || !artist || !Number.isFinite(views) || views <= 0) return;
+    const key = `song::${normalizeArtistName(artist)}::${normalizeTitle(title)}`;
+    const prev = ytSongMap.get(key);
+    if (!prev || views > prev.totalStreams) {
+      ytSongMap.set(key, {
+        title,
+        artist,
+        artworkUrl: artworkUrl ?? prev?.artworkUrl ?? null,
+        totalStreams: views,
+      });
+    }
+  };
+
+  // Seed from latest existing YouTube all-time songs snapshot so history is never wiped
+  const latestYtRow = db
+    .prepare(
+      `SELECT MAX(snapshot_date) AS d FROM all_time_entries
+       WHERE platform = 'youtube' AND category = 'songs'`
+    )
+    .get() as { d: string | null } | undefined;
+  if (latestYtRow?.d) {
+    const existing = db
+      .prepare(
+        `SELECT title, artist, artwork_url, total_streams
+         FROM all_time_entries
+         WHERE platform = 'youtube' AND category = 'songs' AND snapshot_date = ?`
+      )
+      .all(latestYtRow.d) as Array<{
+      title: string;
+      artist: string;
+      artwork_url: string | null;
+      total_streams: number;
+    }>;
+    for (const r of existing) {
+      mergeSong(r.title, r.artist, r.artwork_url, Number(r.total_streams) || 0);
     }
   }
 
-  const combinedAlbums = new Map<
-    string,
-    {
+  // Merge verified TZ YouTube observations
+  const obsRows = db
+    .prepare(
+      `SELECT s.title, s.artist_credit, s.artwork_url, MAX(o.metric_value) AS max_views
+       FROM dsp_observations o
+       JOIN dsp_mappings m ON m.dsp = o.dsp AND m.external_key = o.external_key
+       JOIN songs s ON s.id = m.canonical_id
+       WHERE o.dsp IN ('youtube_trending', 'youtube_weekly', 'youtube')
+         AND o.metric_value IS NOT NULL AND o.metric_value > 0
+         AND s.is_tanzanian = 1
+       GROUP BY s.id`
+    )
+    .all() as Array<{
+    title: string;
+    artist_credit: string;
+    artwork_url: string | null;
+    max_views: number;
+  }>;
+  for (const r of obsRows) {
+    mergeSong(r.title, r.artist_credit, r.artwork_url, Number(r.max_views) || 0);
+  }
+
+  // Merge matched YouTube album videos (official audio, lyric, visualizer, music video)
+  try {
+    const albVids = db
+      .prepare(
+        `SELECT yv.title, al.artist_credit, yv.thumbnail_url, yv.view_count
+         FROM youtube_album_videos yv
+         INNER JOIN albums al ON al.id = yv.album_id
+         WHERE al.is_tanzanian = 1 AND yv.view_count > 0
+         ORDER BY yv.view_count DESC
+         LIMIT 250`
+      )
+      .all() as Array<{
       title: string;
-      artist: string;
-      artworkUrl: string | null;
-      totalStreams: number;
-      breakdown: Record<string, number>;
+      artist_credit: string;
+      thumbnail_url: string | null;
+      view_count: number;
+    }>;
+    for (const v of albVids) {
+      const clean = v.title.replace(/\s*[\(\[](?:official\s+)?(?:music\s+video|video|audio|lyric\s+video|lyrics?|visualizer)[\)\]]/gi, "").trim();
+      mergeSong(clean || v.title, v.artist_credit, v.thumbnail_url, Number(v.view_count) || 0);
     }
-  >();
-  for (const al of [...amAlbums, ...spAlbums]) {
-    const prev = combinedAlbums.get(al.entityKey);
-    if (prev) {
-      prev.totalStreams += al.totalStreams;
-      prev.breakdown = { ...prev.breakdown, ...al.breakdown };
-      if (!prev.artworkUrl && al.artworkUrl) prev.artworkUrl = al.artworkUrl;
-    } else {
-      combinedAlbums.set(al.entityKey, { ...al, breakdown: { ...al.breakdown } });
+  } catch {
+    // Non-fatal if table not present
+  }
+
+  let channelsScanned = 0;
+  let usedFallbackOnly = true;
+
+  if (hasYouTubeApiKey()) {
+    const channelTargets = new Map<string, string>();
+    for (const def of DEFAULT_TZ_YOUTUBE_CHANNELS) {
+      channelTargets.set(def.handle.trim(), def.name);
+    }
+    try {
+      const topSnapChannels = db
+        .prepare(
+          `SELECT a.youtube_channel_id, a.name, MAX(s.total_views) AS mv
+           FROM youtube_artist_channel_snapshots s
+           INNER JOIN artists a ON a.id = s.artist_id
+           WHERE a.is_tanzanian = 1 AND a.youtube_channel_id IS NOT NULL AND TRIM(a.youtube_channel_id) != ''
+           GROUP BY a.id
+           ORDER BY mv DESC
+           LIMIT ?`
+        )
+        .all(maxChannels) as Array<{ youtube_channel_id: string; name: string }>;
+      for (const r of topSnapChannels) {
+        channelTargets.set(r.youtube_channel_id.trim(), r.name);
+      }
+    } catch {
+      // ignore
+    }
+
+    const MEGA_CHANNEL_IDS = new Set([
+      "UCev-b-xy-p5fHK8x3zJyn1Q",
+      "UCo7hxTE3HeKVuu4K7N0dMYQ",
+      "UCwIKyl0V5Cb5WRTazrhg-2A",
+      "UCOn8zDM533kqzhIA8c3NFbQ",
+      "UCuqG1YHwV5wLltChmEvsQPw",
+      "UCSlyAXLzVNfsh3geYD9Cc4A",
+      "UCgZGpR80Z-x5fnUsKuKM2kg",
+      "UCFVUvRFGEA-m6tb_I8fZgXA",
+      "UCKzR_v8dQlyrZ_zRMcFsQBA",
+      "UCJDZyIgX6-eA80GWNiajXBw",
+    ]);
+
+    for (const [channelInput, artistName] of Array.from(channelTargets.entries()).slice(0, maxChannels)) {
+      try {
+        const depth = MEGA_CHANNEL_IDS.has(channelInput) ? 1200 : 150;
+        const catalog = await fetchYouTubeArtistAllTimeCatalog(channelInput, artistName, depth);
+        if (!catalog) continue;
+        channelsScanned += 1;
+        usedFallbackOnly = false;
+        for (const v of catalog.videos) {
+          mergeSong(v.cleanTitle, catalog.artistName, v.thumbnailUrl ?? null, v.viewCount);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/quotaExceeded|403/i.test(msg)) {
+          console.warn("[syncYouTubeAllTimeSongs] YouTube API quota/403 encountered; keeping merged fallback data.");
+          break;
+        }
+      }
     }
   }
 
-  const combinedArtists = new Map<
-    string,
-    {
-      title: string;
-      artist: string;
-      artworkUrl: string | null;
-      totalStreams: number;
-      breakdown: Record<string, number>;
-    }
-  >();
-  for (const a of [...ytArtists, ...amArtists, ...spArtists]) {
-    const prev = combinedArtists.get(a.entityKey);
-    if (prev) {
-      prev.totalStreams += a.totalStreams;
-      prev.breakdown = { ...prev.breakdown, ...a.breakdown };
-      if (!prev.artworkUrl && a.artworkUrl) prev.artworkUrl = a.artworkUrl;
-    } else {
-      combinedArtists.set(a.entityKey, { ...a, breakdown: { ...a.breakdown } });
-    }
+  const ytSongs = Array.from(ytSongMap.entries()).map(([entityKey, v]) => ({
+    entityKey,
+    title: v.title,
+    artist: v.artist,
+    artworkUrl: v.artworkUrl,
+    totalStreams: v.totalStreams,
+    breakdown: { youtube: v.totalStreams },
+  }));
+
+  if (ytSongs.length > 0) {
+    saveAllTimeSnapshot("youtube", "songs", snapshotDate, ytSongs, 50);
   }
 
-  saveAllTimeSnapshot(
-    "all_dsp",
+  return {
+    snapshotDate,
+    channelsScanned,
+    songsCount: Math.min(50, ytSongs.length),
+    usedFallbackOnly,
+  };
+}
+
+/**
+ * Rebuilds the combined All-DSP All-Time charts (Songs Top 50, Albums Top 50, Artists Top 25)
+ * by reading the latest snapshot for each individual platform (`youtube`, `spotify`, `audiomack`)
+ * from `all_time_entries` and merging entities by normalized key.
+ */
+export async function rebuildAllDspAllTimeCharts(
+  snapshotDate = new Date().toISOString().slice(0, 10)
+): Promise<{
+  snapshotDate: string;
+  counts: Record<string, number>;
+}> {
+  const db = ensureAllTimeTable();
+  const counts: Record<string, number> = {};
+
+  const loadLatest = (platform: "youtube" | "spotify" | "audiomack", category: AllTimeCategory) => {
+    const latest = db
+      .prepare(
+        `SELECT MAX(snapshot_date) AS d FROM all_time_entries
+         WHERE platform = ? AND category = ?`
+      )
+      .get(platform, category) as { d: string | null } | undefined;
+    if (!latest?.d) return [];
+    return db
+      .prepare(
+        `SELECT title, artist, artwork_url, total_streams
+         FROM all_time_entries
+         WHERE platform = ? AND category = ? AND snapshot_date = ? AND total_streams > 0`
+      )
+      .all(platform, category, latest.d) as Array<{
+      title: string;
+      artist: string;
+      artwork_url: string | null;
+      total_streams: number;
+    }>;
+  };
+
+  const mergeCategory = (
+    category: AllTimeCategory,
+    keyFn: (title: string, artist: string) => string,
+    defaultArtist?: string
+  ) => {
+    const map = new Map<
+      string,
+      {
+        title: string;
+        artist: string;
+        artworkUrl: string | null;
+        totalStreams: number;
+        breakdown: Record<string, number>;
+      }
+    >();
+
+    for (const platform of ["youtube", "spotify", "audiomack"] as const) {
+      const rows = loadLatest(platform, category);
+      // Guard against duplicate rows for the same normalized entity within one platform snapshot
+      const perPlatformBest = new Map<string, (typeof rows)[number]>();
+      for (const r of rows) {
+        const k = keyFn(r.title, r.artist);
+        const existing = perPlatformBest.get(k);
+        if (!existing || r.total_streams > existing.total_streams) {
+          perPlatformBest.set(k, r);
+        }
+      }
+      for (const [key, r] of perPlatformBest.entries()) {
+        const streams = Number(r.total_streams) || 0;
+        if (streams <= 0) continue;
+        const prev = map.get(key);
+        if (prev) {
+          prev.totalStreams += streams;
+          prev.breakdown[platform] = streams;
+          if (!prev.artworkUrl && r.artwork_url) prev.artworkUrl = r.artwork_url;
+        } else {
+          map.set(key, {
+            title: r.title,
+            artist: defaultArtist ?? r.artist,
+            artworkUrl: r.artwork_url,
+            totalStreams: streams,
+            breakdown: { [platform]: streams },
+          });
+        }
+      }
+    }
+
+    return Array.from(map.entries()).map(([entityKey, v]) => ({ entityKey, ...v }));
+  };
+
+  const songs = mergeCategory(
     "songs",
-    snapshotDate,
-    Array.from(combinedSongs.entries()).map(([entityKey, v]) => ({ entityKey, ...v })),
-    50
+    (title, artist) => `song::${normalizeArtistName(artist)}::${normalizeTitle(title)}`
   );
-  saveAllTimeSnapshot(
-    "all_dsp",
+  const albums = mergeCategory(
     "albums",
-    snapshotDate,
-    Array.from(combinedAlbums.entries()).map(([entityKey, v]) => ({ entityKey, ...v })),
-    50
+    (title, artist) => `album::${normalizeArtistName(artist)}::${normalizeAlbumTitle(title)}`
   );
-  saveAllTimeSnapshot(
-    "all_dsp",
+  const artists = mergeCategory(
     "artists",
-    snapshotDate,
-    Array.from(combinedArtists.entries()).map(([entityKey, v]) => ({ entityKey, ...v })),
-    25
+    (title) => `artist::${normalizeArtistName(title)}`,
+    "Tanzania"
   );
-  counts["all_dsp_songs"] = Math.min(50, combinedSongs.size);
-  counts["all_dsp_albums"] = Math.min(50, combinedAlbums.size);
-  counts["all_dsp_artists"] = Math.min(25, combinedArtists.size);
+
+  if (songs.length > 0) {
+    saveAllTimeSnapshot("all_dsp", "songs", snapshotDate, songs, 50);
+  }
+  if (albums.length > 0) {
+    saveAllTimeSnapshot("all_dsp", "albums", snapshotDate, albums, 50);
+  }
+  if (artists.length > 0) {
+    saveAllTimeSnapshot("all_dsp", "artists", snapshotDate, artists, 25);
+  }
+
+  counts["all_dsp_songs"] = Math.min(50, songs.length);
+  counts["all_dsp_albums"] = Math.min(50, albums.length);
+  counts["all_dsp_artists"] = Math.min(25, artists.length);
 
   await persistAllTimeSnapshotsToSupabase(snapshotDate);
 

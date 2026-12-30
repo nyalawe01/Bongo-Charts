@@ -43,6 +43,8 @@ jobs:
             import { syncAudiomackAllTimeAndSnapshots } from './src/lib/audiomack-streams-sync';
             import { syncYouTubeAlbums } from './src/lib/youtube-albums-sync';
             import { syncYouTubeArtistChannelViews } from './src/lib/youtube-artist-views-sync';
+            import { syncSpotifyFullCatalog, syncSpotifyMonthlyListenersDirect } from './src/lib/spotify-sync';
+            import { syncYouTubeAllTimeSongs, rebuildAllDspAllTimeCharts } from './src/lib/all-time-streams';
             import { getDb } from './src/lib/db';
             (async () => {
               const res = await runFullTanzaniaSync();
@@ -75,7 +77,19 @@ jobs:
                 console.warn('Boomplay TZ Sync warning:', e);
               }
               try {
-                const amAt = await syncAudiomackAllTimeAndSnapshots({ maxArtists: 40 });
+                const spRes = await syncSpotifyFullCatalog({ refreshMonthlyListeners: false, maxRapidRequests: 0 });
+                console.log('Spotify Full Catalog complete:', spRes);
+              } catch (e) {
+                console.warn('Spotify Full Catalog warning:', e);
+              }
+              try {
+                const spMl = await syncSpotifyMonthlyListenersDirect();
+                console.log('Spotify Monthly Listeners complete:', spMl);
+              } catch (e) {
+                console.warn('Spotify Monthly Listeners warning:', e);
+              }
+              try {
+                const amAt = await syncAudiomackAllTimeAndSnapshots({ maxArtists: 150 });
                 console.log('Audiomack All-Time & Snapshots complete:', amAt);
               } catch (e) {
                 console.warn('Audiomack All-Time warning:', e);
@@ -97,6 +111,18 @@ jobs:
                 console.log('YouTube Artist Views Sync complete:', ytArtViews);
               } catch (e) {
                 console.warn('YouTube Artist Views Sync warning:', e);
+              }
+              try {
+                const ytAtSongs = await syncYouTubeAllTimeSongs();
+                console.log('YouTube All-Time Songs complete:', ytAtSongs);
+              } catch (e) {
+                console.warn('YouTube All-Time Songs warning:', e);
+              }
+              try {
+                const allDspAt = await rebuildAllDspAllTimeCharts();
+                console.log('All-DSP All-Time Rebuild complete:', allDspAt);
+              } catch (e) {
+                console.warn('All-DSP All-Time Rebuild warning:', e);
               }
               const db = getDb();
               db.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE; VACUUM;');
