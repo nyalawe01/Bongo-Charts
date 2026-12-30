@@ -6089,6 +6089,41 @@ html.nav-hidden .bc-sticky-chart-head {
 }
 
 /* =========================================================
+   ALL-TIME CHARTS 3-COLUMN LAYOUT (RANK | ENTRY | TOTAL COUNT)
+   Omits LW, WoC, and Peak for clean lifetime leaderboards
+========================================================= */
+.tt-single-chart-page.tt-all-time-cols .tt-col-single-metric {
+  color: #f1920c;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 769px) {
+  .tt-single-chart-page.tt-all-time-cols .tt-table-head {
+    grid-template-columns: 74px minmax(0, 1fr) 120px !important;
+  }
+
+  .tt-single-chart-page.tt-all-time-cols.oc-list-mode .oc-item-content {
+    grid-template-columns: auto minmax(0, 1fr) 120px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .tt-single-chart-page.tt-all-time-cols .tt-table-head {
+    grid-template-columns: 42px minmax(0, 1fr) 92px !important;
+  }
+
+  .tt-single-chart-page.tt-all-time-cols.oc-list-mode .oc-item-content {
+    grid-template-columns: auto minmax(0, 1fr) 92px !important;
+  }
+
+  .tt-single-chart-page.tt-all-time-cols .tt-col-single-metric {
+    font-size: 0.84rem !important;
+  }
+}
+
+/* =========================================================
    PROFILE SUBMISSION FORM (/submit)
 ========================================================= */
 .bc-submit-role-grid {

@@ -69,30 +69,40 @@ export default async function AllTimeChartPage({
   const ytArtistViewsMap = isYtArtists ? getPublicYouTubeArtistViewsMap() : null;
   const meta = PLATFORM_META[platform];
   const title = `${meta.label} · ${CATEGORY_LABELS[category]}`;
+  const metricColHeader =
+    platform === "youtube"
+      ? "Total Views"
+      : platform === "audiomack"
+      ? "Total Plays"
+      : "Total Streams";
 
   const rows: OfficialChartRowItem[] = chart.entries.map((entry) => {
-    let movementType: OfficialChartRowItem["movementType"] = "same";
+    let movementType: OfficialChartRowItem["movementType"] = "inaugural";
     let movementDelta: number | null = null;
-    if (chart.hasPriorSnapshot) {
-      if (entry.previousRank == null) {
-        movementType = "new";
-      } else if (entry.rank < entry.previousRank) {
+    if (!chart.hasPriorSnapshot) {
+      movementType = "inaugural";
+    } else if (entry.previousRank != null) {
+      if (entry.rank < entry.previousRank) {
         movementType = "up";
         movementDelta = entry.previousRank - entry.rank;
       } else if (entry.rank > entry.previousRank) {
         movementType = "down";
         movementDelta = entry.rank - entry.previousRank;
+      } else {
+        movementType = "same";
       }
+    } else if (entry.firstEntryDate && entry.firstEntryDate < chart.snapshotDate) {
+      movementType = "re-entry";
+    } else {
+      movementType = "new";
     }
 
     const viewMetric = ytArtistViewsMap
       ? ytArtistViewsMap.get(normalizeArtistName(entry.title))
       : undefined;
-    const totalViewsLabel = isYouTube
-      ? isYtArtists
-        ? formatCompactViews(viewMetric?.totalViews ?? entry.totalStreams)
-        : formatCompactViews(entry.totalStreams)
-      : null;
+    const totalViewsLabel = isYtArtists
+      ? formatCompactViews(viewMetric?.totalViews ?? entry.totalStreams)
+      : formatCompactViews(entry.totalStreams);
 
     return {
       id: String(entry.id),
@@ -105,8 +115,8 @@ export default async function AllTimeChartPage({
           : entry.artworkUrl,
       movementType,
       movementDelta,
-      lastWeekRank: entry.previousRank,
-      peakRank: entry.peakRank,
+      lastWeekRank: null,
+      peakRank: null,
       metricBadge: null,
       metricSubLabel: null,
       totalViewsLabel,
@@ -129,7 +139,8 @@ export default async function AllTimeChartPage({
               adPrefix={`all-time-${platform}-${category}`}
               entries={rows}
               showArtistViewsColumns={false}
-              singleMetricColHeader={isYouTube ? "Total Views" : null}
+              singleMetricColHeader={metricColHeader}
+              hideHistoryColumns={true}
               artistSlugMap={getVerifiedArtistSlugMap()}
               emptyMessage={`No verified all-time stream entries available yet for ${title}. Run a sync in Curator Studio or wait for the next scheduled update.`}
             />

@@ -38,6 +38,7 @@ interface OfficialChartListProps {
   emptyMessage?: string;
   showArtistViewsColumns?: boolean;
   singleMetricColHeader?: string | null;
+  hideHistoryColumns?: boolean;
   artistSlugMap?: Record<string, string>;
 }
 
@@ -60,10 +61,12 @@ export function OfficialChartList({
   emptyMessage = "No chart entries available yet.",
   showArtistViewsColumns = false,
   singleMetricColHeader = null,
+  hideHistoryColumns = false,
   artistSlugMap,
 }: OfficialChartListProps) {
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const isAllTimeLayout = hideHistoryColumns && Boolean(singleMetricColHeader);
 
   const renderMovement = (entry: OfficialChartRowItem) => {
     if (entry.movementType === "inaugural") {
@@ -112,7 +115,7 @@ export function OfficialChartList({
 
   return (
     <section
-      className={`oc-chart-section tt-single-chart-page ${viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"}${showArtistViewsColumns ? " tt-with-view-cols" : singleMetricColHeader ? " tt-with-single-metric-col" : ""}`}
+      className={`oc-chart-section tt-single-chart-page ${viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"}${showArtistViewsColumns ? " tt-with-view-cols" : isAllTimeLayout ? " tt-all-time-cols" : singleMetricColHeader ? " tt-with-single-metric-col" : ""}`}
     >
       {/* TurnTable-Style Centered Two-Line Header + Date Bar */}
       <div className="tt-page-header">
@@ -198,9 +201,13 @@ export function OfficialChartList({
             ) : singleMetricColHeader ? (
               <span className="tt-col-num">{singleMetricColHeader}</span>
             ) : null}
-            <span className={`tt-col-num${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>Last Wk</span>
-            <span className={`tt-col-num${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>WoC</span>
-            <span className={`tt-col-num${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>Peak</span>
+            {!isAllTimeLayout && (
+              <>
+                <span className={`tt-col-num${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>Last Wk</span>
+                <span className={`tt-col-num${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>WoC</span>
+                <span className={`tt-col-num${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>Peak</span>
+              </>
+            )}
           </div>
           {entries.map((entry, idx) => {
             const isExpanded = expandedId === entry.id;
@@ -292,29 +299,30 @@ export function OfficialChartList({
                         </div>
                       )}
 
-                      <div className="oc-stats-row">
-                        <ol className="oc-stats-list">
-                          <li className="oc-stat-chip">
-                            <span>LW:</span>
-                            <span className="oc-stat-val">
-                              {entry.lastWeekRank != null ? entry.lastWeekRank : "—"}
-                            </span>
-                          </li>
-                          {entry.peakRank != null && (
+                      {!isAllTimeLayout && (
+                        <div className="oc-stats-row">
+                          <ol className="oc-stats-list">
                             <li className="oc-stat-chip">
-                              <span>Peak:</span>
-                              <span className="oc-stat-val">{entry.peakRank}</span>
+                              <span>LW:</span>
+                              <span className="oc-stat-val">
+                                {entry.lastWeekRank != null ? entry.lastWeekRank : "—"}
+                              </span>
                             </li>
-                          )}
-                          {entry.periodsOnChart != null && (
-                            <li className="oc-stat-chip">
-                              <span>{entry.periodUnit || "Weeks"}:</span>
-                              <span className="oc-stat-val">{entry.periodsOnChart}</span>
-                            </li>
-                          )}
-                        </ol>
-
-                      </div>
+                            {entry.peakRank != null && (
+                              <li className="oc-stat-chip">
+                                <span>Peak:</span>
+                                <span className="oc-stat-val">{entry.peakRank}</span>
+                              </li>
+                            )}
+                            {entry.periodsOnChart != null && (
+                              <li className="oc-stat-chip">
+                                <span>{entry.periodUnit || "Weeks"}:</span>
+                                <span className="oc-stat-val">{entry.periodsOnChart}</span>
+                              </li>
+                            )}
+                          </ol>
+                        </div>
+                      )}
                     </div>
 
                     {/* Optional Total Views (& Daily Views) column(s) */}
@@ -338,21 +346,25 @@ export function OfficialChartList({
                     ) : null}
 
                     {/* Dedicated Desktop Columns: Last Wk, WoC, Peak */}
-                    <div className={`tt-metric-col tt-col-lw${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
-                      {entry.movementType === "new" ? (
-                        <span className="tt-new-star" title="New entry" aria-label="New entry">★</span>
-                      ) : entry.lastWeekRank != null ? (
-                        entry.lastWeekRank
-                      ) : (
-                        "—"
-                      )}
-                    </div>
-                    <div className={`tt-metric-col tt-col-woc${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
-                      {entry.periodsOnChart != null ? entry.periodsOnChart : "—"}
-                    </div>
-                    <div className={`tt-metric-col tt-col-peak${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>
-                      {entry.peakRank != null ? entry.peakRank : "—"}
-                    </div>
+                    {!isAllTimeLayout && (
+                      <>
+                        <div className={`tt-metric-col tt-col-lw${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
+                          {entry.movementType === "new" ? (
+                            <span className="tt-new-star" title="New entry" aria-label="New entry">★</span>
+                          ) : entry.lastWeekRank != null ? (
+                            entry.lastWeekRank
+                          ) : (
+                            "—"
+                          )}
+                        </div>
+                        <div className={`tt-metric-col tt-col-woc${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
+                          {entry.periodsOnChart != null ? entry.periodsOnChart : "—"}
+                        </div>
+                        <div className={`tt-metric-col tt-col-peak${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>
+                          {entry.peakRank != null ? entry.peakRank : "—"}
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {isExpanded && (

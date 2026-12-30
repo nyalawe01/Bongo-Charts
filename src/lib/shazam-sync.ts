@@ -190,28 +190,77 @@ export async function syncShazamTanzaniaCharts(): Promise<{
     if (!artByTitle.has(s.lt)) artByTitle.set(s.lt, s.artwork_url);
   }
 
-  // Load previous Shazam weekly snapshot for peak & weeks tracking
-  const prevRows = db
-    .prepare(
-      `SELECT canonical_id, rank, peak_rank, weeks_on_chart
-       FROM chart_entries
-       WHERE chart_slug = 'shazam_songs' AND period_type = 'weekly' AND scope = 'tanzanian' AND tracking_week < ?
-       ORDER BY tracking_week DESC`
-    )
-    .all(trackingWeek) as Array<{
-    canonical_id: string;
-    rank: number;
-    peak_rank: number;
-    weeks_on_chart: number;
-  }>;
-  const prevMap = new Map<string, { rank: number; peak: number; weeks: number }>();
-  for (const p of prevRows) {
-    if (!prevMap.has(p.canonical_id)) {
-      prevMap.set(p.canonical_id, { rank: p.rank, peak: p.peak_rank, weeks: p.weeks_on_chart });
+  // Load previous snapshot history per (chart_slug, periodType, scope) for accurate re-entry tracking
+  const loadShazamHistory = (
+    chartSlug: "shazam_songs" | "shazam_artists",
+    periodType: "daily" | "weekly",
+    periodKey: string,
+    scope: "tanzanian" | "all_tz"
+  ) => {
+    const priorRows = db
+      .prepare(
+        `SELECT canonical_id, tracking_week, rank, peak_rank
+         FROM chart_entries
+         WHERE chart_slug = ? AND period_type = ? AND scope = ? AND tracking_week < ?
+         ORDER BY tracking_week DESC`
+      )
+      .all(chartSlug, periodType, scope, periodKey) as Array<{
+      canonical_id: string;
+      tracking_week: string;
+      rank: number;
+      peak_rank: number;
+    }>;
+    const hasPrior = priorRows.length > 0;
+    const latestPriorKey = priorRows[0]?.tracking_week ?? null;
+    const byId = new Map<
+      string,
+      { lastRank: number | null; bestPeak: number; totalPeriods: number }
+    >();
+    for (const r of priorRows) {
+      let h = byId.get(r.canonical_id);
+      if (!h) {
+        h = {
+          lastRank: r.tracking_week === latestPriorKey ? r.rank : null,
+          bestPeak: r.peak_rank,
+          totalPeriods: 0,
+        };
+        byId.set(r.canonical_id, h);
+      }
+      h.bestPeak = Math.min(h.bestPeak, r.rank, r.peak_rank);
+      h.totalPeriods += 1;
     }
-  }
+    return { hasPrior, byId };
+  };
+
+  const resolveShazamMove = (
+    rank: number,
+    hasPrior: boolean,
+    hist: { lastRank: number | null; bestPeak: number; totalPeriods: number } | undefined
+  ) => {
+    const lastRank = hasPrior ? hist?.lastRank ?? null : null;
+    const peakRank = hist ? Math.min(hist.bestPeak, rank) : rank;
+    const weeks = (hist?.totalPeriods ?? 0) + 1;
+    let movementType: "inaugural" | "new" | "re-entry" | "up" | "down" | "same" = hasPrior
+      ? "new"
+      : "inaugural";
+    let movementDelta: number | null = null;
+    if (hasPrior) {
+      if (lastRank !== null) {
+        const diff = lastRank - rank;
+        movementDelta = Math.abs(diff);
+        if (diff > 0) movementType = "up";
+        else if (diff < 0) movementType = "down";
+        else movementType = "same";
+      } else if (hist && hist.totalPeriods > 0) {
+        movementType = "re-entry";
+      }
+    }
+    return { lastRank, peakRank, weeks, movementType, movementDelta };
+  };
 
   const writePeriod = (periodType: "daily" | "weekly", periodKey: string, scope: "tanzanian" | "all_tz") => {
+    const history = loadShazamHistory("shazam_songs", periodType, periodKey, scope);
+
     db.prepare(
       "DELETE FROM chart_entries WHERE chart_slug = 'shazam_songs' AND period_type = ? AND tracking_week = ? AND scope = ?"
     ).run(periodType, periodKey, scope);
@@ -229,18 +278,9 @@ export async function syncShazamTanzaniaCharts(): Promise<{
 
     for (const t of filteredTracks) {
       const canonicalId = `shazam_song::${t.title.toLowerCase().trim()}::${t.artist.toLowerCase().trim()}`;
-      const prev = prevMap.get(canonicalId);
-      const lastWeekRank = prev?.rank ?? null;
-      const movementType = prev
-        ? t.rank < prev.rank
-          ? "up"
-          : t.rank > prev.rank
-          ? "down"
-          : "same"
-        : t.movementType;
-      const movementDelta = prev ? Math.abs(t.rank - prev.rank) : t.movementDelta;
-      const peakRank = prev ? Math.min(prev.peak, t.rank) : t.rank;
-      const weeks = prev ? prev.weeks + 1 : 1;
+      const mv = resolveShazamMove(t.rank, history.hasPrior, history.byId.get(canonicalId));
+      const movementType = history.hasPrior ? mv.movementType : t.movementType || "inaugural";
+      const movementDelta = history.hasPrior ? mv.movementDelta : t.movementDelta;
       const artworkUrl =
         artByTitle.get(t.title.toLowerCase().trim()) ||
         artByTitle.get(t.title.toLowerCase().replace(/\s*\(.*?\)\s*/g, "").trim()) ||
@@ -252,12 +292,12 @@ export async function syncShazamTanzaniaCharts(): Promise<{
         periodKey,
         scope,
         t.rank,
-        lastWeekRank,
-        peakRank,
-        weeks,
+        mv.lastRank,
+        mv.peakRank,
+        mv.weeks,
         movementType,
         movementDelta,
-        prev ? 1 : 0,
+        history.hasPrior ? 1 : 0,
         canonicalId,
         t.title,
         t.artist,
@@ -306,6 +346,8 @@ export async function syncShazamTanzaniaCharts(): Promise<{
     .slice(0, 25);
 
   const writeArtists = (periodType: "daily" | "weekly", periodKey: string, scope: "tanzanian" | "all_tz") => {
+    const history = loadShazamHistory("shazam_artists", periodType, periodKey, scope);
+
     db.prepare(
       "DELETE FROM chart_entries WHERE chart_slug = 'shazam_artists' AND period_type = ? AND tracking_week = ? AND scope = ?"
     ).run(periodType, periodKey, scope);
@@ -318,18 +360,25 @@ export async function syncShazamTanzaniaCharts(): Promise<{
         display_title, display_artist, main_artist, featured_artists_json,
         artwork_url, is_tanzanian, verified_match, dsp_count, total_points,
         dsp_breakdown_json, computed_at
-      ) VALUES (?, ?, 'shazam_artists', ?, ?, NULL, ?, 1, 'new', NULL, 0, 'artist', ?, NULL, ?, ?, ?, '[]', ?, 1, 1, 1, ?, ?, ?)
+      ) VALUES (?, ?, 'shazam_artists', ?, ?, ?, ?, ?, ?, ?, ?, 'artist', ?, NULL, ?, ?, ?, '[]', ?, 1, 1, 1, ?, ?, ?)
     `);
 
     rankedArtists.forEach((a, idx) => {
       const rank = idx + 1;
+      const canonicalId = `shazam_artist::${normalizeArtistName(a.name)}`;
+      const mv = resolveShazamMove(rank, history.hasPrior, history.byId.get(canonicalId));
       ins.run(
         periodType,
         periodKey,
         scope,
         rank,
-        rank,
-        `shazam_artist::${normalizeArtistName(a.name)}`,
+        mv.lastRank,
+        mv.peakRank,
+        mv.weeks,
+        mv.movementType,
+        mv.movementDelta,
+        history.hasPrior ? 1 : 0,
+        canonicalId,
         a.name,
         a.name,
         a.name,

@@ -1133,11 +1133,17 @@ export async function persistAllTimeSnapshotsToSupabase(snapshotDate: string): P
         await sb.from("lifetime_chart_entries").delete().eq("snapshot_id", snapshotId);
 
         const payload = chart.entries.map((e) => {
-          let movementStatus: "new" | "up" | "down" | "same" = "new";
-          if (e.previousRank != null) {
+          let movementStatus: "new" | "re-entry" | "up" | "down" | "same" = "same";
+          if (!chart.hasPriorSnapshot) {
+            movementStatus = "same";
+          } else if (e.previousRank != null) {
             if (e.rank < e.previousRank) movementStatus = "up";
             else if (e.rank > e.previousRank) movementStatus = "down";
             else movementStatus = "same";
+          } else if (e.firstEntryDate && e.firstEntryDate < snapshotDate) {
+            movementStatus = "re-entry";
+          } else {
+            movementStatus = "new";
           }
           return {
             snapshot_id: snapshotId,
