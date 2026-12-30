@@ -32,6 +32,8 @@ jobs:
           SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           BOOMPLAY_RAPIDAPI_HOST: ${{ secrets.BOOMPLAY_RAPIDAPI_HOST }}
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
         run: |
           ./node_modules/.bin/tsx -e "
             import { runFullTanzaniaSync } from './src/lib/pipeline';
