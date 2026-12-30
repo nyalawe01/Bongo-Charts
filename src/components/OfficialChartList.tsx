@@ -196,7 +196,7 @@ export function OfficialChartList({
           </div>
           {entries.map((entry, idx) => {
             const isExpanded = expandedId === entry.id;
-            const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < entries.length;
+            const showAdAfter = (idx + 1) % 10 === 0 && idx + 1 < entries.length;
 
             return (
               <React.Fragment key={entry.id}>

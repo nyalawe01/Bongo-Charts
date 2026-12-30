@@ -361,7 +361,7 @@ export function ChartTablePage({
                     entry.dsp_breakdown.youtube ||
                     entry.dsp_breakdown.shazam ||
                     entry.dsp_breakdown.spotify);
-                const showAdAfter = (idx + 1) % 5 === 0 && idx + 1 < filteredEntries.length;
+                const showAdAfter = (idx + 1) % 10 === 0 && idx + 1 < filteredEntries.length;
 
                 return (
                   <React.Fragment key={entry.id}>

@@ -39,7 +39,8 @@ export function AdSlot({
   }, [clientId, slotId]);
 
   const isInFeed = variant === "in-feed";
-  const minHeight = isInFeed ? 100 : format === "horizontal" ? 90 : 250;
+  const insVariantClass = isInFeed ? "ad-slot-ins-infeed" : `ad-slot-ins-${format}`;
+  const adFormat = isInFeed || format === "horizontal" ? "horizontal" : "auto";
 
   return (
     <aside
@@ -48,11 +49,11 @@ export function AdSlot({
     >
       <div className="ad-slot-inner">
         <ins
-          className="adsbygoogle"
-          style={{ display: "block", minHeight }}
+          className={`adsbygoogle ad-slot-ins ${insVariantClass}`}
+          style={{ display: "block" }}
           data-ad-client={clientId}
           data-ad-slot={resolvedSlot}
-          data-ad-format="auto"
+          data-ad-format={adFormat}
           data-full-width-responsive="true"
         />
       </div>
