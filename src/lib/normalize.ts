@@ -11,6 +11,9 @@ export function slugify(input: string): string {
 const ARTIST_ALIASES: Record<string, string> = {
   "barnaba classic": "barnaba",
   mwanafa: "mwana fa",
+  "platform tz": "platform",
+  "mczo morfan big": "mczo morfan",
+  "chege chigunda": "chege",
 };
 
 export function normalizeArtistName(name: string): string {
