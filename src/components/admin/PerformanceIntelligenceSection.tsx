@@ -512,17 +512,20 @@ export function PerformanceIntelligenceSection({
                 },
                 {
                   key: "weeklyViews",
-                  label: "Weekly Views",
+                  label: "Weekly Increase",
                   align: "right",
                   sortValue: (r) => r.weeklyViews ?? -1,
                   render: (r) =>
                     r.weeklyViews !== null ? (
                       <div style={{ textAlign: "right" }}>
-                        <div className="adm-mono" style={{ fontWeight: 600 }}>
+                        <div className="adm-mono" style={{ fontWeight: 700, color: "#15803D" }}>
                           +{fmt(r.weeklyViews)}
                         </div>
                         <div style={{ fontSize: "10.5px", color: "#6B7280" }}>
                           {r.weeklyWindowDays === 7 ? "7d rolling" : `${r.weeklyWindowDays}d window`}
+                          {r.wowChangePct !== null
+                            ? ` · ${r.wowChangePct >= 0 ? "+" : ""}${r.wowChangePct}% WoW`
+                            : ""}
                         </div>
                       </div>
                     ) : (
@@ -538,7 +541,7 @@ export function PerformanceIntelligenceSection({
                   render: (r) =>
                     r.dailyViews !== null ? (
                       <div style={{ textAlign: "right" }}>
-                        <div className="adm-mono" style={{ fontWeight: 600, color: "#15803D" }}>
+                        <div className="adm-mono" style={{ fontWeight: 600, color: "#374151" }}>
                           +{fmt(r.dailyViews)}
                         </div>
                         <div style={{ fontSize: "10.5px", color: "#6B7280" }}>

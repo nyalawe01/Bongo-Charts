@@ -64,7 +64,8 @@ export default async function AllTimeChartPage({
   const nav = getNavigationShellData();
   const chart = await getAllTimeChartAsync(platform, category);
   const avatarMap = category === "artists" ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
-  const isYtArtists = platform === "youtube" && category === "artists";
+  const isYouTube = platform === "youtube";
+  const isYtArtists = isYouTube && category === "artists";
   const ytArtistViewsMap = isYtArtists ? getPublicYouTubeArtistViewsMap() : null;
   const meta = PLATFORM_META[platform];
   const title = `${meta.label} · ${CATEGORY_LABELS[category]}`;
@@ -87,13 +88,10 @@ export default async function AllTimeChartPage({
     const viewMetric = ytArtistViewsMap
       ? ytArtistViewsMap.get(normalizeArtistName(entry.title))
       : undefined;
-    const totalViewsLabel = isYtArtists
-      ? formatCompactViews(viewMetric?.totalViews ?? entry.totalStreams)
-      : null;
-    const dailyViewsLabel = isYtArtists
-      ? viewMetric?.dailyViews != null
-        ? `+${formatCompactViews(viewMetric.dailyViews)}`
-        : "—"
+    const totalViewsLabel = isYouTube
+      ? isYtArtists
+        ? formatCompactViews(viewMetric?.totalViews ?? entry.totalStreams)
+        : formatCompactViews(entry.totalStreams)
       : null;
 
     return {
@@ -112,7 +110,7 @@ export default async function AllTimeChartPage({
       metricBadge: null,
       metricSubLabel: null,
       totalViewsLabel,
-      dailyViewsLabel,
+      dailyViewsLabel: null,
       isArtistChart: category === "artists",
     };
   });
@@ -130,7 +128,8 @@ export default async function AllTimeChartPage({
               description={`The all-time ranking of Tanzania's biggest ${category} by cumulative lifetime performance.`}
               adPrefix={`all-time-${platform}-${category}`}
               entries={rows}
-              showArtistViewsColumns={isYtArtists}
+              showArtistViewsColumns={false}
+              singleMetricColHeader={isYouTube ? "Total Views" : null}
               artistSlugMap={getVerifiedArtistSlugMap()}
               emptyMessage={`No verified all-time stream entries available yet for ${title}. Run a sync in Curator Studio or wait for the next scheduled update.`}
             />
