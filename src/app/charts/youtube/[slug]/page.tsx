@@ -16,6 +16,7 @@ import {
   getVerifiedArtistAvatarMap,
   resolveArtistAvatar,
 } from "@/lib/artist-avatars";
+import { getVerifiedArtistSlugMap } from "@/lib/artist-profiles";
 import type { YouTubeSourceKey } from "@/lib/connectors/serpapi-youtube";
 
 export const revalidate = 300;
@@ -57,6 +58,7 @@ export default async function YouTubeOfficialChartPage({
   const isArtists = chart.source.chartType === "artists";
   const periodUnit = chart.source.period === "daily" ? "Days" : "Weeks";
   const avatarMap = isArtists ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
+  const artistSlugMap = getVerifiedArtistSlugMap();
   const artistViewsMap = isArtists ? getPublicYouTubeArtistViewsMap() : null;
 
   const rows: OfficialChartRowItem[] = chart.entries.map((entry) => {
@@ -109,6 +111,7 @@ export default async function YouTubeOfficialChartPage({
               adPrefix={`yt-${slug}`}
               entries={rows}
               showArtistViewsColumns={isArtists}
+              artistSlugMap={artistSlugMap}
             />
           </div>
           <ChartSidebar

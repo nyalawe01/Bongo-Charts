@@ -1162,7 +1162,119 @@ export async function syncSpotifyFullCatalog(options?: {
     }))
   );
 
-  // Kworb now strictly updates `all_time_entries` (`platform='spotify'`).
+  // Persist per-artist Spotify lifetime metrics (artist total, top 10 tracks/artist, top 10 albums/artist)
+  // into performance_snapshots so Artist Profile Pages display accurate Spotify numbers for every Kworb artist.
+  const getPriorSpStream = db.prepare(
+    `SELECT metric_value FROM performance_snapshots
+     WHERE dsp = 'spotify' AND entity_type = ? AND entity_key = ?
+       AND metric_type = 'spotify_streams' AND period_type = 'lifetime' AND measurement_date < ?
+     ORDER BY measurement_date DESC LIMIT 1`
+  );
+  const upsertSpSnap = db.prepare(`
+    INSERT INTO performance_snapshots (
+      dsp, entity_type, entity_key, title, artist, metric_type, metric_unit,
+      metric_value, previous_value, metric_delta, period_type, measurement_date,
+      verification_status, source_url, ingested_at
+    ) VALUES ('spotify', ?, ?, ?, ?, 'spotify_streams', 'streams', ?, ?, ?, 'lifetime', ?, 'verified', ?, ?)
+    ON CONFLICT(dsp, entity_type, entity_key, metric_type, period_type, measurement_date) DO UPDATE SET
+      title = excluded.title,
+      artist = excluded.artist,
+      metric_value = excluded.metric_value,
+      previous_value = excluded.previous_value,
+      metric_delta = excluded.metric_delta,
+      source_url = excluded.source_url,
+      ingested_at = excluded.ingested_at
+  `);
+
+  for (const a of artistStatsMap.values()) {
+    const entityKey = `spotify::artist::${a.spotifyId}`;
+    const prior = getPriorSpStream.get("artist", entityKey, today) as { metric_value: number | null } | undefined;
+    const prevVal = prior?.metric_value ?? null;
+    const delta = prevVal != null ? Math.max(0, Math.round(a.totalStreams - prevVal)) : null;
+    upsertSpSnap.run(
+      "artist",
+      entityKey,
+      a.name,
+      a.name,
+      Math.round(a.totalStreams),
+      prevVal,
+      delta,
+      today,
+      `https://open.spotify.com/artist/${a.spotifyId}`,
+      now
+    );
+  }
+
+  const tracksByArtist = new Map<string, KworbTrackRow[]>();
+  for (const t of trackMap.values()) {
+    const key = normalizeArtistName(t.sourceArtistName);
+    const list = tracksByArtist.get(key) ?? [];
+    list.push(t);
+    tracksByArtist.set(key, list);
+  }
+  const persistedTrackIds = new Set<string>();
+  for (const list of tracksByArtist.values()) {
+    list.sort((a, b) => b.totalStreams - a.totalStreams);
+    for (const t of list.slice(0, 10)) {
+      if (persistedTrackIds.has(t.trackId)) continue;
+      persistedTrackIds.add(t.trackId);
+      const meta = trackMetaMap.get(t.trackId);
+      const entityKey = `spotify::track::${t.trackId}`;
+      const prior = getPriorSpStream.get("song", entityKey, today) as { metric_value: number | null } | undefined;
+      const prevVal = prior?.metric_value ?? null;
+      const delta = prevVal != null ? Math.max(0, Math.round(t.totalStreams - prevVal)) : null;
+      upsertSpSnap.run(
+        "song",
+        entityKey,
+        meta?.title ?? t.title,
+        meta?.artist ?? t.sourceArtistName,
+        Math.round(t.totalStreams),
+        prevVal,
+        delta,
+        today,
+        `https://open.spotify.com/track/${t.trackId}`,
+        now
+      );
+    }
+  }
+
+  const albumsByArtist = new Map<string, KworbAlbumRow[]>();
+  for (const alb of albumMap.values()) {
+    const meta = albumMetaMap.get(alb.albumId);
+    if (meta && !isTanzanianAlbumOwner(alb.albumId)) continue;
+    const ownerName = meta?.primaryArtistName ?? alb.sourceArtistName;
+    const key = normalizeArtistName(ownerName);
+    const list = albumsByArtist.get(key) ?? [];
+    list.push(alb);
+    albumsByArtist.set(key, list);
+  }
+  const persistedAlbumIds = new Set<string>();
+  for (const list of albumsByArtist.values()) {
+    list.sort((a, b) => b.totalStreams - a.totalStreams);
+    for (const alb of list.slice(0, 10)) {
+      if (persistedAlbumIds.has(alb.albumId)) continue;
+      persistedAlbumIds.add(alb.albumId);
+      const meta = albumMetaMap.get(alb.albumId);
+      const entityKey = `spotify::album::${alb.albumId}`;
+      const prior = getPriorSpStream.get("album", entityKey, today) as { metric_value: number | null } | undefined;
+      const prevVal = prior?.metric_value ?? null;
+      const delta = prevVal != null ? Math.max(0, Math.round(alb.totalStreams - prevVal)) : null;
+      upsertSpSnap.run(
+        "album",
+        entityKey,
+        meta?.title ?? alb.title,
+        meta?.primaryArtistName ?? alb.sourceArtistName,
+        Math.round(alb.totalStreams),
+        prevVal,
+        delta,
+        today,
+        `https://open.spotify.com/album/${alb.albumId}`,
+        now
+      );
+    }
+  }
+
+  // Kworb now strictly updates `all_time_entries` (`platform='spotify'`) and `performance_snapshots`.
   // Official daily/weekly `spotify_songs`, `spotify_albums`, and `spotify_artists` come from
   // `syncSpotifyTanzaniaOfficialCharts()` via Playwright + Pathfinder GraphQL.
 
@@ -1509,6 +1621,46 @@ export async function syncSpotifyMonthlyListenersDirect(): Promise<{
       if (item) results.push(item);
     }
     if (i + 6 < tzArtists.length) await sleep(150);
+  }
+
+  // Persist ALL resolved TZ artists (~146/148) into performance_snapshots for Artist Profile Pages
+  const getPriorListener = db.prepare(
+    `SELECT metric_value FROM performance_snapshots
+     WHERE dsp = 'spotify' AND entity_type = 'artist' AND entity_key = ?
+       AND metric_type = 'monthly_listeners' AND period_type = 'daily' AND measurement_date < ?
+     ORDER BY measurement_date DESC LIMIT 1`
+  );
+  const upsertPerfSnap = db.prepare(`
+    INSERT INTO performance_snapshots (
+      dsp, entity_type, entity_key, title, artist, metric_type, metric_unit,
+      metric_value, previous_value, metric_delta, period_type, measurement_date,
+      verification_status, source_url, ingested_at
+    ) VALUES ('spotify', 'artist', ?, ?, ?, 'monthly_listeners', 'listeners', ?, ?, ?, 'daily', ?, 'verified', ?, ?)
+    ON CONFLICT(dsp, entity_type, entity_key, metric_type, period_type, measurement_date) DO UPDATE SET
+      title = excluded.title,
+      artist = excluded.artist,
+      metric_value = excluded.metric_value,
+      previous_value = excluded.previous_value,
+      metric_delta = excluded.metric_delta,
+      source_url = excluded.source_url,
+      ingested_at = excluded.ingested_at
+  `);
+  for (const a of results) {
+    const entityKey = `spotify_artist::${a.spotifyArtistId}`;
+    const prior = getPriorListener.get(entityKey, today) as { metric_value: number | null } | undefined;
+    const prevVal = prior?.metric_value ?? null;
+    const delta = prevVal != null ? Math.round(a.monthlyListeners - prevVal) : null;
+    upsertPerfSnap.run(
+      entityKey,
+      a.name,
+      a.name,
+      Math.round(a.monthlyListeners),
+      prevVal,
+      delta,
+      today,
+      `https://open.spotify.com/artist/${a.spotifyArtistId}`,
+      now
+    );
   }
 
   const ranked = results

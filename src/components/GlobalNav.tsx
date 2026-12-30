@@ -16,6 +16,7 @@ export interface GlobalNavProps {
 export function GlobalNav(_props: GlobalNavProps) {
   const pathname = usePathname() || "/";
   const isChartsActive = pathname.startsWith("/charts");
+  const isArtistsActive = pathname.startsWith("/artists");
   const lastScrollY = useRef(0);
 
   useEffect(() => {
@@ -76,6 +77,12 @@ export function GlobalNav(_props: GlobalNavProps) {
             className={`nav-item ${isChartsActive ? "active" : ""}`}
           >
             CHARTS
+          </Link>
+          <Link
+            href="/artists"
+            className={`nav-item ${isArtistsActive ? "active" : ""}`}
+          >
+            ARTISTS
           </Link>
         </nav>
 

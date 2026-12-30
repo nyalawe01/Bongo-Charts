@@ -9,6 +9,7 @@ import {
   getVerifiedArtistAvatarMap,
   resolveArtistAvatar,
 } from "@/lib/artist-avatars";
+import { getVerifiedArtistSlugMap } from "@/lib/artist-profiles";
 import { getPublicYouTubeArtistViewsMap } from "@/lib/youtube-artist-views-queries";
 import {
   ChartScope,
@@ -166,6 +167,8 @@ export default async function IndividualDspChartRoute({
     }
   }
 
+  const artistSlugMap = getVerifiedArtistSlugMap();
+
   return (
     <ChartTablePage
       mode="individual-dsp"
@@ -181,6 +184,7 @@ export default async function IndividualDspChartRoute({
       entries={entries}
       artistChannelViews={artistChannelViews}
       spotifyArtistView={spotifyArtistView}
+      artistSlugMap={artistSlugMap}
       nav={{
         enabledDsps: nav.enabledDsps,
         pendingMatches: nav.pendingMatches,

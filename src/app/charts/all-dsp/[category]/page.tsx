@@ -6,6 +6,7 @@ import {
   getVerifiedArtistAvatarMap,
   resolveArtistAvatar,
 } from "@/lib/artist-avatars";
+import { getVerifiedArtistSlugMap } from "@/lib/artist-profiles";
 import {
   ChartScope,
   getChartPageData,
@@ -155,6 +156,8 @@ export default async function AllDspChartRoute({
         }))
       : chartData.entries;
 
+  const artistSlugMap = getVerifiedArtistSlugMap();
+
   return (
     <ChartTablePage
       mode="all-dsp"
@@ -167,6 +170,7 @@ export default async function AllDspChartRoute({
       edition={chartData.edition}
       availableEditions={chartData.availableEditions}
       entries={entries}
+      artistSlugMap={artistSlugMap}
       nav={{
         enabledDsps: nav.enabledDsps,
         pendingMatches: nav.pendingMatches,

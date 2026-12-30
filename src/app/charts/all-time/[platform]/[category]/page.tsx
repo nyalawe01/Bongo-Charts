@@ -20,6 +20,7 @@ import {
   getVerifiedArtistAvatarMap,
   resolveArtistAvatar,
 } from "@/lib/artist-avatars";
+import { getVerifiedArtistSlugMap } from "@/lib/artist-profiles";
 
 export const revalidate = 300;
 
@@ -130,6 +131,7 @@ export default async function AllTimeChartPage({
               adPrefix={`all-time-${platform}-${category}`}
               entries={rows}
               showArtistViewsColumns={isYtArtists}
+              artistSlugMap={getVerifiedArtistSlugMap()}
               emptyMessage={`No verified all-time stream entries available yet for ${title}. Run a sync in Curator Studio or wait for the next scheduled update.`}
             />
           </div>

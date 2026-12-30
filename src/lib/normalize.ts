@@ -8,6 +8,16 @@ export function slugify(input: string): string {
     .slice(0, 80);
 }
 
+export function artistProfileSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
 const ARTIST_ALIASES: Record<string, string> = {
   "barnaba classic": "barnaba",
   mwanafa: "mwana fa",

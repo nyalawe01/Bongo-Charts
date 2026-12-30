@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
+import { normalizeArtistName } from "@/lib/normalize";
 import { AdSlot } from "./AdSlot";
 import { BackButton } from "./BackButton";
 
@@ -35,6 +37,7 @@ interface OfficialChartListProps {
   entries: OfficialChartRowItem[];
   emptyMessage?: string;
   showArtistViewsColumns?: boolean;
+  artistSlugMap?: Record<string, string>;
 }
 
 function getInitials(text: string): string {
@@ -55,6 +58,7 @@ export function OfficialChartList({
   entries,
   emptyMessage = "No chart entries available yet.",
   showArtistViewsColumns = false,
+  artistSlugMap,
 }: OfficialChartListProps) {
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -242,7 +246,14 @@ export function OfficialChartList({
                     {/* Description + Stats */}
                     <div className="oc-description">
                       <div className="oc-title-row">
-                        {entry.href ? (
+                        {entry.isArtistChart && artistSlugMap?.[normalizeArtistName(entry.title)] ? (
+                          <Link
+                            href={`/artists/${artistSlugMap[normalizeArtistName(entry.title)]}`}
+                            className="oc-name oc-profile-link"
+                          >
+                            {entry.title}
+                          </Link>
+                        ) : entry.href ? (
                           <a
                             href={entry.href}
                             target="_blank"
@@ -257,7 +268,24 @@ export function OfficialChartList({
                       </div>
 
                       {!entry.isArtistChart && entry.artist && (
-                        <div className="oc-artist">{entry.artist}</div>
+                        <div className="oc-artist">
+                          {(() => {
+                            const lead = entry.artist.split(/\s*(?:feat\.?|ft\.?|featuring|,|&|\bx\b)\s*/i)[0]?.trim() || "";
+                            const slug = lead ? artistSlugMap?.[normalizeArtistName(lead)] : undefined;
+                            if (slug && entry.artist.startsWith(lead)) {
+                              const rest = entry.artist.slice(lead.length);
+                              return (
+                                <>
+                                  <Link href={`/artists/${slug}`} className="oc-profile-link">
+                                    {lead}
+                                  </Link>
+                                  {rest}
+                                </>
+                              );
+                            }
+                            return entry.artist;
+                          })()}
+                        </div>
                       )}
 
                       <div className="oc-stats-row">

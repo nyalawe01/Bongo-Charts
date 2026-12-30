@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getAllVerifiedArtistSlugs } from "@/lib/artist-profiles";
 
 const BASE_URL = "https://www.bongo-chart.com";
 
@@ -12,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }> = [
     { path: "/", changeFrequency: "daily", priority: 1.0 },
     { path: "/charts", changeFrequency: "daily", priority: 0.95 },
+    { path: "/artists", changeFrequency: "daily", priority: 0.92 },
     { path: "/charts/all-dsp/songs?period=weekly", changeFrequency: "weekly", priority: 0.95 },
     { path: "/charts/all-dsp/songs?period=daily", changeFrequency: "daily", priority: 0.9 },
     { path: "/charts/all-dsp/albums?period=weekly", changeFrequency: "weekly", priority: 0.9 },
@@ -36,10 +38,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/privacy-policy", changeFrequency: "monthly", priority: 0.5 },
   ];
 
-  return routes.map((r) => ({
+  const staticEntries: MetadataRoute.Sitemap = routes.map((r) => ({
     url: `${BASE_URL}${r.path}`,
     lastModified: now,
     changeFrequency: r.changeFrequency,
     priority: r.priority,
   }));
+
+  let artistEntries: MetadataRoute.Sitemap = [];
+  try {
+    artistEntries = getAllVerifiedArtistSlugs().map((a) => ({
+      url: `${BASE_URL}/artists/${a.slug}`,
+      lastModified: a.updatedAt ? new Date(a.updatedAt) : now,
+      changeFrequency: "daily",
+      priority: 0.8,
+    }));
+  } catch {
+    // Non-fatal if DB unavailable during build step
+  }
+
+  return [...staticEntries, ...artistEntries];
 }

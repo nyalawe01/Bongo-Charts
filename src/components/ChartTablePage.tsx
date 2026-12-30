@@ -32,6 +32,7 @@ interface ChartTablePageProps {
   entries: HydratedChartEntry[];
   artistChannelViews?: Record<string, { totalViews: number; dailyViews: number | null }>;
   spotifyArtistView?: "popular" | "listeners";
+  artistSlugMap?: Record<string, string>;
   nav: {
     enabledDsps: DspIntegrationRecord[];
     pendingMatches: number;
@@ -75,6 +76,7 @@ export function ChartTablePage({
   entries,
   artistChannelViews,
   spotifyArtistView,
+  artistSlugMap,
   nav,
 }: ChartTablePageProps) {
   const router = useRouter();
@@ -470,11 +472,37 @@ export function ChartTablePage({
                         {/* Title, Artist & Inline Stats (No stream/view counts inside Entry column) */}
                         <div className="oc-description">
                           <div className="oc-title-row">
-                            <span className="oc-name">{entry.display_title}</span>
+                            {category === "artists" && artistSlugMap?.[normalizeArtistName(entry.display_title)] ? (
+                              <Link
+                                href={`/artists/${artistSlugMap[normalizeArtistName(entry.display_title)]}`}
+                                className="oc-name oc-profile-link"
+                              >
+                                {entry.display_title}
+                              </Link>
+                            ) : (
+                              <span className="oc-name">{entry.display_title}</span>
+                            )}
                           </div>
 
                           {category !== "artists" && (
-                            <div className="oc-artist">{entry.display_artist}</div>
+                            <div className="oc-artist">
+                              {(() => {
+                                const mainNorm = normalizeArtistName(entry.main_artist || "");
+                                const slug = mainNorm ? artistSlugMap?.[mainNorm] : undefined;
+                                if (slug && entry.main_artist && entry.display_artist.startsWith(entry.main_artist)) {
+                                  const rest = entry.display_artist.slice(entry.main_artist.length);
+                                  return (
+                                    <>
+                                      <Link href={`/artists/${slug}`} className="oc-profile-link">
+                                        {entry.main_artist}
+                                      </Link>
+                                      {rest}
+                                    </>
+                                  );
+                                }
+                                return entry.display_artist;
+                              })()}
+                            </div>
                           )}
 
                           <div className="oc-stats-row">
