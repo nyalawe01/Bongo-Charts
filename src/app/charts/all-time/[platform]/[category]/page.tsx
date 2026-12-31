@@ -142,6 +142,7 @@ export default async function AllTimeChartPage({
               singleMetricColHeader={metricColHeader}
               hideHistoryColumns={true}
               artistSlugMap={getVerifiedArtistSlugMap()}
+              backHref="/charts?tab=all-time"
               emptyMessage={`No verified all-time stream entries available yet for ${title}. Run a sync in Curator Studio or wait for the next scheduled update.`}
             />
           </div>

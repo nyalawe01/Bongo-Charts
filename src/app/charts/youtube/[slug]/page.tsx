@@ -112,6 +112,7 @@ export default async function YouTubeOfficialChartPage({
               entries={rows}
               showArtistViewsColumns={isArtists}
               artistSlugMap={artistSlugMap}
+              backHref="/charts?tab=youtube"
             />
           </div>
           <ChartSidebar

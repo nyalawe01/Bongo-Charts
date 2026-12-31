@@ -255,7 +255,15 @@ export function ChartTablePage({
             >
               {/* TurnTable-Style Centered Two-Line Header + Date Navigation */}
               <div className="tt-page-header">
-                <BackButton />
+                <BackButton
+                  fallbackHref={
+                    mode === "all-dsp"
+                      ? "/charts?tab=flagship"
+                      : dsp?.route_slug
+                      ? `/charts?tab=${dsp.route_slug}`
+                      : "/charts"
+                  }
+                />
                 <h1 className="tt-page-heading">
                   <span className="tt-heading-white">{titleLine1}</span>
                   {titleLine2 && (

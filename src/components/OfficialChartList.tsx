@@ -42,6 +42,7 @@ interface OfficialChartListProps {
   singleMetricColHeader?: string | null;
   hideHistoryColumns?: boolean;
   artistSlugMap?: Record<string, string>;
+  backHref?: string;
 }
 
 function getInitials(text: string): string {
@@ -65,6 +66,7 @@ export function OfficialChartList({
   singleMetricColHeader = null,
   hideHistoryColumns = false,
   artistSlugMap,
+  backHref = "/charts",
 }: OfficialChartListProps) {
   const chartSectionRef = useRef<HTMLElement>(null);
   const [viewMode] = useState<"list" | "cards">("list");
@@ -125,7 +127,7 @@ export function OfficialChartList({
     >
       {/* TurnTable-Style Centered Two-Line Header + Date Bar */}
       <div className="tt-page-header">
-        <BackButton />
+        <BackButton fallbackHref={backHref} />
         <h1 className="tt-page-heading">
           <span className="tt-heading-white">{titleLine1}</span>
           {titleLine2 && (
