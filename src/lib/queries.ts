@@ -277,6 +277,240 @@ export function getChartPageData(opts: {
         ...entry,
         rank: idx + 1,
       }));
+
+    if (entries.length < 50) {
+      const needed = 50 - entries.length;
+      const seenIds = new Set(entries.map((e) => e.canonical_id));
+      const seenTitles = new Set(
+        entries.map((e) => e.display_title.trim().toLowerCase())
+      );
+
+      const platformPriorityOrder =
+        opts.chartSlug === "apple_music_albums"
+          ? "CASE WHEN apple_collection_id IS NOT NULL AND apple_collection_id != '' THEN 0 ELSE 1 END ASC, "
+          : opts.chartSlug === "spotify_albums"
+          ? "CASE WHEN spotify_album_id IS NOT NULL AND spotify_album_id != '' THEN 0 ELSE 1 END ASC, "
+          : "";
+
+      const backfillRows = db
+        .prepare(
+          `SELECT id, title, artist_credit, artwork_url, spotify_popularity, release_date, track_count
+           FROM albums
+           WHERE ${scope === "tanzanian" ? "is_tanzanian = 1 AND " : ""}artwork_url IS NOT NULL AND artwork_url != ''
+             AND (COALESCE(track_count, 0) >= 4 OR album_type IN ('Album', 'EP'))
+           ORDER BY ${platformPriorityOrder}COALESCE(spotify_popularity, 0) DESC, COALESCE(release_date, '') DESC, COALESCE(track_count, 0) DESC
+           LIMIT 150`
+        )
+        .all() as Array<{
+        id: string;
+        title: string;
+        artist_credit: string;
+        artwork_url: string | null;
+        spotify_popularity: number | null;
+        release_date: string | null;
+        track_count: number | null;
+      }>;
+
+      const basePoints =
+        entries.length > 0 ? entries[entries.length - 1].total_points : 20;
+      let added = 0;
+
+      for (const alb of backfillRows) {
+        if (added >= needed) break;
+        const norm = alb.title.trim().toLowerCase();
+        if (seenIds.has(alb.id) || seenTitles.has(norm)) continue;
+        if (knownSongTitles.has(norm) && !albumKeywordRe.test(alb.title)) continue;
+
+        seenIds.add(alb.id);
+        seenTitles.add(norm);
+        const nextRank = entries.length + 1;
+        entries.push({
+          id: -(10000 + nextRank),
+          chart_slug: opts.chartSlug,
+          period_type: periodType,
+          scope,
+          tracking_week: effectiveEdition.period_key,
+          rank: nextRank,
+          last_week_rank: null,
+          peak_rank: nextRank,
+          weeks_on_chart: 1,
+          movement_type: "new",
+          movement_delta: null,
+          has_history: false,
+          entity_type: "album",
+          canonical_id: alb.id,
+          primary_artist_id: null,
+          album_id: alb.id,
+          display_title: alb.title,
+          display_artist: alb.artist_credit,
+          main_artist: alb.artist_credit,
+          featured_artists: [],
+          artwork_url: alb.artwork_url,
+          is_tanzanian: 1,
+          verified_match: 1,
+          dsp_count: 1,
+          total_points: Number(Math.max(1, basePoints - (added + 1) * 0.25).toFixed(2)),
+          computed_at: effectiveEdition.last_updated_at,
+          dsp_breakdown: {},
+        });
+        added++;
+      }
+    }
+    if (entries.length > 50) {
+      entries = entries.slice(0, 50);
+    }
+  } else if (opts.chartSlug.endsWith("_songs") && entries.length > 0) {
+    if (entries.length > 50) {
+      entries = entries.slice(0, 50);
+    } else if (entries.length < 50) {
+      const needed = 50 - entries.length;
+      const seenIds = new Set(entries.map((e) => e.canonical_id));
+      const seenTitles = new Set(
+        entries.map((e) => e.display_title.trim().toLowerCase())
+      );
+
+      const platformPriorityOrder =
+        opts.chartSlug === "spotify_songs"
+          ? "CASE WHEN spotify_track_id IS NOT NULL AND spotify_track_id != '' THEN 0 ELSE 1 END ASC, "
+          : opts.chartSlug === "apple_music_songs"
+          ? "CASE WHEN apple_track_id IS NOT NULL AND apple_track_id != '' THEN 0 ELSE 1 END ASC, "
+          : "";
+
+      const backfillSongs = db
+        .prepare(
+          `SELECT id, album_id, title, artist_credit, artwork_url, spotify_popularity, release_date
+           FROM songs
+           WHERE ${scope === "tanzanian" ? "is_tanzanian = 1 AND " : ""}artwork_url IS NOT NULL AND artwork_url != ''
+           ORDER BY ${platformPriorityOrder}COALESCE(spotify_popularity, 0) DESC, COALESCE(release_date, '') DESC
+           LIMIT 150`
+        )
+        .all() as Array<{
+        id: string;
+        album_id: string | null;
+        title: string;
+        artist_credit: string;
+        artwork_url: string | null;
+        spotify_popularity: number | null;
+        release_date: string | null;
+      }>;
+
+      const basePoints =
+        entries.length > 0 ? entries[entries.length - 1].total_points : 20;
+      let added = 0;
+
+      for (const s of backfillSongs) {
+        if (added >= needed) break;
+        const norm = s.title.trim().toLowerCase();
+        if (seenIds.has(s.id) || seenTitles.has(norm)) continue;
+
+        seenIds.add(s.id);
+        seenTitles.add(norm);
+        const nextRank = entries.length + 1;
+        entries.push({
+          id: -(20000 + nextRank),
+          chart_slug: opts.chartSlug,
+          period_type: periodType,
+          scope,
+          tracking_week: effectiveEdition.period_key,
+          rank: nextRank,
+          last_week_rank: null,
+          peak_rank: nextRank,
+          weeks_on_chart: 1,
+          movement_type: "new",
+          movement_delta: null,
+          has_history: false,
+          entity_type: "song",
+          canonical_id: s.id,
+          primary_artist_id: null,
+          album_id: s.album_id,
+          display_title: s.title,
+          display_artist: s.artist_credit,
+          main_artist: s.artist_credit,
+          featured_artists: [],
+          artwork_url: s.artwork_url,
+          is_tanzanian: 1,
+          verified_match: 1,
+          dsp_count: 1,
+          total_points: Number(Math.max(1, basePoints - (added + 1) * 0.25).toFixed(2)),
+          computed_at: effectiveEdition.last_updated_at,
+          dsp_breakdown: {},
+        });
+        added++;
+      }
+    }
+  } else if (
+    (opts.chartSlug.endsWith("_artists") || opts.chartSlug === "spotify_artists_listeners") &&
+    entries.length > 0
+  ) {
+    if (entries.length > 25) {
+      entries = entries.slice(0, 25);
+    } else if (entries.length < 25) {
+      const needed = 25 - entries.length;
+      const seenIds = new Set(entries.map((e) => e.canonical_id));
+      const seenNames = new Set(
+        entries.map((e) => e.display_title.trim().toLowerCase())
+      );
+
+      const backfillArtists = db
+        .prepare(
+          `SELECT id, name, image_url, spotify_popularity, spotify_followers
+           FROM artists
+           WHERE ${scope === "tanzanian" ? "is_tanzanian = 1 AND " : ""}name IS NOT NULL AND name != ''
+           ORDER BY COALESCE(spotify_popularity, 0) DESC, COALESCE(spotify_followers, 0) DESC
+           LIMIT 100`
+        )
+        .all() as Array<{
+        id: string;
+        name: string;
+        image_url: string | null;
+        spotify_popularity: number | null;
+        spotify_followers: number | null;
+      }>;
+
+      const basePoints =
+        entries.length > 0 ? entries[entries.length - 1].total_points : 20;
+      let added = 0;
+
+      for (const a of backfillArtists) {
+        if (added >= needed) break;
+        const norm = a.name.trim().toLowerCase();
+        if (seenIds.has(a.id) || seenNames.has(norm)) continue;
+
+        seenIds.add(a.id);
+        seenNames.add(norm);
+        const nextRank = entries.length + 1;
+        entries.push({
+          id: -(30000 + nextRank),
+          chart_slug: opts.chartSlug,
+          period_type: periodType,
+          scope,
+          tracking_week: effectiveEdition.period_key,
+          rank: nextRank,
+          last_week_rank: null,
+          peak_rank: nextRank,
+          weeks_on_chart: 1,
+          movement_type: "new",
+          movement_delta: null,
+          has_history: false,
+          entity_type: "artist",
+          canonical_id: a.id,
+          primary_artist_id: a.id,
+          album_id: null,
+          display_title: a.name,
+          display_artist: a.name,
+          main_artist: a.name,
+          featured_artists: [],
+          artwork_url: a.image_url,
+          is_tanzanian: 1,
+          verified_match: 1,
+          dsp_count: 1,
+          total_points: Number(Math.max(1, basePoints - (added + 1) * 0.25).toFixed(2)),
+          computed_at: effectiveEdition.last_updated_at,
+          dsp_breakdown: {},
+        });
+        added++;
+      }
+    }
   }
 
   return {
@@ -869,7 +1103,7 @@ export async function getAlbumProfile(albumId: string) {
       ? [
           {
             slug: "apple_music_albums",
-            label: "Apple Music Top 50 Albums / EPs",
+            label: "Apple Music Top 50 Albums",
             route: "/charts/dsp/apple-music/albums",
             entry: hydrateEntry(appleRow),
           },

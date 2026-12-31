@@ -28,7 +28,7 @@ const ALL_DSP_META: Record<
   },
   albums: {
     chartSlug: "all_dsp_albums",
-    title: "Bongo Top 50 Albums / EPs",
+    title: "Bongo Top 50 Albums",
     subtitle:
       "Tanzania's flagship weekly ranking of the top-performing full-length albums and EPs.",
   },

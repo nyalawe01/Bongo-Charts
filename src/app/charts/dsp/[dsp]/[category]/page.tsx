@@ -23,7 +23,7 @@ export const revalidate = 300;
 
 const CAT_HEADINGS: Record<ChartCategorySlug, string> = {
   songs: "Top 50 Songs",
-  albums: "Top 50 Albums / EPs",
+  albums: "Top 50 Albums",
   artists: "Top 25 Artists",
 };
 
@@ -122,7 +122,7 @@ export default async function IndividualDspChartRoute({
                 </Link>
               ))}
               <Link href="/charts/all-dsp/albums" className="btn btn-outline">
-                View All-DSP Top 50 Albums / EPs
+                View All-DSP Top 50 Albums
               </Link>
             </div>
           </div>

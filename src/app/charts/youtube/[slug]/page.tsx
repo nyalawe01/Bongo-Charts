@@ -59,16 +59,8 @@ export default async function YouTubeOfficialChartPage({
   const periodUnit = chart.source.period === "daily" ? "Days" : "Weeks";
   const avatarMap = isArtists ? await getVerifiedArtistAvatarMap() : new Map<string, string>();
   const artistSlugMap = getVerifiedArtistSlugMap();
-  const artistViewsMap = isArtists ? getPublicYouTubeArtistViewsMap() : null;
 
   const rows: OfficialChartRowItem[] = chart.entries.map((entry) => {
-    const viewMetric = artistViewsMap
-      ? artistViewsMap.get(normalizeArtistName(entry.title))
-      : undefined;
-    const totalViewsLabel = viewMetric ? formatCompactViews(viewMetric.totalViews) : null;
-    const dailyViewsLabel =
-      viewMetric?.dailyViews != null ? `+${formatCompactViews(viewMetric.dailyViews)}` : "—";
-
     return {
       id: `${chart.snapshot.id}-${entry.rank}`,
       rank: entry.rank,
@@ -90,8 +82,8 @@ export default async function YouTubeOfficialChartPage({
       periodUnit,
       metricBadge: null,
       metricSubLabel: null,
-      totalViewsLabel: isArtists ? totalViewsLabel : null,
-      dailyViewsLabel: isArtists ? dailyViewsLabel : null,
+      totalViewsLabel: null,
+      dailyViewsLabel: null,
       firstEntryDate: chart.snapshot.reportingDate,
       isArtistChart: isArtists,
     };
@@ -110,7 +102,7 @@ export default async function YouTubeOfficialChartPage({
               description={`The ${chart.source.period} ranking of Tanzania's most-watched ${chart.source.chartType === "artists" ? "artists" : chart.source.chartType === "songs" ? "songs" : "music videos"} on YouTube.`}
               adPrefix={`yt-${slug}`}
               entries={rows}
-              showArtistViewsColumns={isArtists}
+              showArtistViewsColumns={false}
               artistSlugMap={artistSlugMap}
               backHref="/charts?tab=youtube"
             />

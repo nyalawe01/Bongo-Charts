@@ -8511,20 +8511,14 @@ html.nav-scrolled .site-header {
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   padding: 4px 2px 14px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .bc-home-carousel::-webkit-scrollbar {
-  height: 5px;
-}
-
-.bc-home-carousel::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.bc-home-carousel::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .bc-home-chart-card {

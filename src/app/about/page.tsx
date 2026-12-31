@@ -47,7 +47,7 @@ export default function AboutPage() {
               every Friday at 00:00 East Africa Time (EAT).
             </p>
             <p data-editorial-item>
-              Our flagship <strong>Bongo Top 50 Songs</strong>, <strong>Bongo Top 50 Albums / EPs</strong>,
+              Our flagship <strong>Bongo Top 50 Songs</strong>, <strong>Bongo Top 50 Albums</strong>,
               and <strong>Bongo Top 25 Artists</strong> focus specifically on Tanzanian recording
               artists, combining normalized multi-platform performance with transparent historical
               tracking (Last Week, Peak Position, and Weeks on Chart).

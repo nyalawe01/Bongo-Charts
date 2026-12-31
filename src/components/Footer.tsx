@@ -47,7 +47,7 @@ export function Footer({ enabledDsps }: { enabledDsps: DspIntegrationRecord[] })
         { label: "All Charts Directory", href: "/charts" },
         { label: "Tanzanian Artists", href: "/artists" },
         { label: "Bongo Top 50 Songs", href: "/charts/all-dsp/songs?period=weekly" },
-        { label: "Bongo Top 50 Albums / EPs", href: "/charts/all-dsp/albums?period=weekly" },
+        { label: "Bongo Top 50 Albums", href: "/charts/all-dsp/albums?period=weekly" },
         { label: "Bongo Top 25 Artists", href: "/charts/all-dsp/artists?period=weekly" },
       ],
     },

@@ -45,7 +45,7 @@ interface ChartTablePageProps {
 
 const CATEGORY_TITLES: Record<ChartCategorySlug, string> = {
   songs: "Top 100 Songs",
-  albums: "Top 50 Albums / EPs",
+  albums: "Top 50 Albums",
   artists: "Top 50 Artists",
 };
 

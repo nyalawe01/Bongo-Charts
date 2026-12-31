@@ -33,7 +33,7 @@ const PLATFORM_META: Record<AllTimePlatform, { label: string; metricLabel: strin
 
 const CATEGORY_LABELS: Record<AllTimeCategory, string> = {
   songs: "Most Streamed Songs",
-  albums: "Most Streamed Albums / EPs",
+  albums: "Most Streamed Albums",
   artists: "Most Streamed Artists",
 };
 
