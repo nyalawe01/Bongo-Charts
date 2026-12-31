@@ -59,13 +59,13 @@ const CustomFooter: React.FC = () => {
         fontSize: "0.875rem",
         justifyContent: "space-between",
         alignItems: "center",
-        color: "#E3EF4F",
-        backgroundColor: "#1F06AC",
+        color: "#f1920c",
+        backgroundColor: "#000000",
         padding: "20px 36px",
-        borderTop: "2px solid #5882E8",
+        borderTop: "1px solid rgba(255, 255, 255, 0.14)",
       }}
     >
-      <Link href="/" aria-label="Bongo Charts Home" style={{ color: "#E3EF4F" }}>
+      <Link href="/" aria-label="Bongo Charts Home" style={{ color: "#f1920c" }}>
         <Globe size={22} />
       </Link>
       <Link href="/charts/youtube/songs" aria-label="YouTube Charts" style={{ color: "#ffffff" }}>
@@ -77,7 +77,7 @@ const CustomFooter: React.FC = () => {
       <a
         href="mailto:info@bongo-chart.com"
         aria-label="Email"
-        style={{ color: "#E3EF4F" }}
+        style={{ color: "#f1920c" }}
       >
         <Mail size={22} />
       </a>
@@ -220,7 +220,7 @@ const Curve: React.FC = () => {
         width: 100,
         height: "100%",
         stroke: "none",
-        fill: "#0F42C0",
+        fill: "#0d0d0d",
         pointerEvents: "none",
       }}
     >
@@ -256,9 +256,9 @@ const CurvedNavbar: React.FC<CurvedNavbarProps> = ({
         right: 0,
         top: 0,
         zIndex: 90,
-        backgroundColor: "#0F42C0",
-        borderLeft: "4px solid #E3EF4F",
-        boxShadow: "-14px 0 42px rgba(15, 66, 192, 0.35)",
+        backgroundColor: "#0d0d0d",
+        borderLeft: "2px solid #f1920c",
+        boxShadow: "-14px 0 42px rgba(0, 0, 0, 0.72)",
       }}
     >
       <div
@@ -281,8 +281,8 @@ const CurvedNavbar: React.FC<CurvedNavbarProps> = ({
         >
           <div
             style={{
-              color: "#E3EF4F",
-              borderBottom: "2px solid #5882E8",
+              color: "#f1920c",
+              borderBottom: "1px solid rgba(255, 255, 255, 0.14)",
               textTransform: "uppercase",
               fontSize: "0.78rem",
               fontWeight: 800,
@@ -340,14 +340,14 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
           width: 46,
           height: 46,
           borderRadius: 0,
-          border: isActive ? "2px solid #1F06AC" : "2px solid #1F06AC",
+          border: isActive ? "1px solid #f1920c" : "1px solid rgba(255, 255, 255, 0.22)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           cursor: "pointer",
-          backgroundColor: isActive ? "#E3EF4F" : "#0F42C0",
+          backgroundColor: isActive ? "#f1920c" : "#000000",
           padding: 0,
-          transition: "background-color 0.25s ease",
+          transition: "background-color 0.25s ease, border-color 0.25s ease",
         }}
       >
         <div
@@ -364,9 +364,9 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
           <span
             style={{
               display: "block",
-              height: 3,
-              width: 24,
-              backgroundColor: isActive ? "#1F06AC" : "#ffffff",
+              height: 2.5,
+              width: 22,
+              backgroundColor: isActive ? "#000000" : "#ffffff",
               transition: "transform 0.3s ease, background-color 0.25s ease",
               transform: isActive ? "translateY(7.5px) rotate(45deg)" : "none",
             }}
@@ -374,9 +374,9 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
           <span
             style={{
               display: "block",
-              height: 3,
-              width: 24,
-              backgroundColor: isActive ? "#1F06AC" : "#ffffff",
+              height: 2.5,
+              width: 22,
+              backgroundColor: isActive ? "#000000" : "#ffffff",
               transition: "opacity 0.3s ease",
               opacity: isActive ? 0 : 1,
             }}
@@ -384,9 +384,9 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
           <span
             style={{
               display: "block",
-              height: 3,
-              width: 24,
-              backgroundColor: isActive ? "#1F06AC" : "#ffffff",
+              height: 2.5,
+              width: 22,
+              backgroundColor: isActive ? "#000000" : "#ffffff",
               transition: "transform 0.3s ease, background-color 0.25s ease",
               transform: isActive ? "translateY(-7.5px) rotate(-45deg)" : "none",
             }}

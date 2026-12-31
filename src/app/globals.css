@@ -2043,14 +2043,14 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
   font-size: 0.85rem;
 }
 
-/* Curved Mobile Menu visibility (mobile/tablet only) */
+/* Curved Mobile Menu visibility (mobile only, matches .desktop-nav 768px cutoff) */
 .curved-mobile-menu-only {
   display: block;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 769px) {
   .curved-mobile-menu-only {
-    display: none;
+    display: none !important;
   }
 }
 
