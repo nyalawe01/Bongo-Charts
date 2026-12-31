@@ -97,18 +97,18 @@ const CHART_META: Record<
     group: "combined",
   },
   apple_music_songs: {
-    title: "Apple Music Tanzania — Top 100 Songs",
+    title: "Apple Music Tanzania — Top 50 Songs",
     subtitle:
       "Daily-tracked Apple Music Tanzania song chart enriched with official Apple TZ storefront metadata.",
     group: "dsp",
   },
   apple_music_albums: {
-    title: "Apple Music Tanzania — Top 100 Albums",
+    title: "Apple Music Tanzania — Top 50 Albums",
     subtitle: "Top albums streaming on Apple Music in Tanzania.",
     group: "dsp",
   },
   shazam_songs: {
-    title: "Shazam Tanzania — Top 100 Songs",
+    title: "Shazam Tanzania — Top 50 Songs",
     subtitle:
       "Most-discovered tracks across radio, clubs, street play, and social media in Tanzania.",
     group: "dsp",

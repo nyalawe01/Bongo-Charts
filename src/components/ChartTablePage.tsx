@@ -44,9 +44,9 @@ interface ChartTablePageProps {
 }
 
 const CATEGORY_TITLES: Record<ChartCategorySlug, string> = {
-  songs: "Top 100 Songs",
+  songs: "Top 50 Songs",
   albums: "Top 50 Albums",
-  artists: "Top 50 Artists",
+  artists: "Top 25 Artists",
 };
 
 function getInitials(text: string): string {
