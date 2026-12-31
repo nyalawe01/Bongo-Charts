@@ -409,44 +409,6 @@ export default async function ChartsDirectoryPage() {
       ],
     },
     {
-      id: "boomplay",
-      heading: "Boomplay Tanzania",
-      cards: [
-        {
-          title: "Boomplay Top Songs (Daily)",
-          description:
-            "Daily ranking of the top-performing Tanzanian songs on Boomplay Tanzania.",
-          href: "/charts/dsp/boomplay/songs?period=daily",
-          topper: getDspTopper("individual-dsp", "songs", "daily", avatarMap, "boomplay"),
-          variant: "elevated",
-        },
-        {
-          title: "Boomplay Top Songs (Weekly)",
-          description:
-            "Weekly ranking of the most-played Tanzanian songs on Boomplay Tanzania.",
-          href: "/charts/dsp/boomplay/songs?period=weekly",
-          topper: getDspTopper("individual-dsp", "songs", "weekly", avatarMap, "boomplay"),
-          variant: "dark",
-        },
-        {
-          title: "Boomplay Top Albums",
-          description:
-            "Weekly ranking of the leading Tanzanian albums and EPs on Boomplay Tanzania.",
-          href: "/charts/dsp/boomplay/albums?period=weekly",
-          topper: getDspTopper("individual-dsp", "albums", "weekly", avatarMap, "boomplay"),
-          variant: "amber",
-        },
-        {
-          title: "Boomplay Top Artists",
-          description:
-            "Weekly ranking of Tanzania's top-performing artists on Boomplay.",
-          href: "/charts/dsp/boomplay/artists?period=weekly",
-          topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "boomplay"),
-          variant: "dark",
-        },
-      ],
-    },
-    {
       id: "all-time",
       heading: "All-Time Most Streamed",
       cards: [
@@ -526,26 +488,26 @@ export default async function ChartsDirectoryPage() {
     },
   ];
 
-  const tabs: ChartDirectoryTab[] = sections.map((s) => ({
-    id: s.id,
-    label:
-      s.id === "official-bongo-charts"
-        ? "Flagship"
-        : s.id === "youtube"
-        ? "YouTube"
-        : s.id === "apple-music"
-        ? "Apple Music"
-        : s.id === "spotify"
-        ? "Spotify"
-        : s.id === "audiomack"
-        ? "Audiomack"
-        : s.id === "shazam"
-        ? "Shazam"
-        : s.id === "boomplay"
-        ? "Boomplay"
-        : "All-Time",
-    cards: s.cards,
-  }));
+  const tabs: ChartDirectoryTab[] = sections
+    .map((s) => ({
+      id: s.id,
+      label:
+        s.id === "official-bongo-charts"
+          ? "Flagship"
+          : s.id === "youtube"
+          ? "YouTube"
+          : s.id === "apple-music"
+          ? "Apple Music"
+          : s.id === "spotify"
+          ? "Spotify"
+          : s.id === "audiomack"
+          ? "Audiomack"
+          : s.id === "shazam"
+          ? "Shazam"
+          : "All-Time",
+      cards: s.cards.filter((c) => c.topper !== null),
+    }))
+    .filter((t) => t.cards.length > 0);
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>

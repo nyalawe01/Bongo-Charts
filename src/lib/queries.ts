@@ -246,7 +246,38 @@ export function getChartPageData(opts: {
     }
   }
 
-  const entries = rows.map((r) => hydrateEntry(r, songAlbumLookup));
+  let entries = rows.map((r) => hydrateEntry(r, songAlbumLookup));
+
+  if (opts.chartSlug.endsWith("_albums") && entries.length > 0) {
+    const songRows = db
+      .prepare(
+        "SELECT DISTINCT LOWER(TRIM(display_title)) AS title FROM chart_entries WHERE entity_type = 'song'"
+      )
+      .all() as Array<{ title: string | null }>;
+    const knownSongTitles = new Set(
+      songRows.map((s) => s.title).filter((t): t is string => Boolean(t))
+    );
+    const albumKeywordRe = /\b(ep|album|deluxe|mixtape|vol\.?|volume|side\s+[ab]|edition)\b/i;
+    const featCollabRe = /\b(?:feat\.?|ft\.?|featuring)\b/i;
+
+    entries = entries
+      .filter((entry) => {
+        const hasStrictAlbumDsp = Boolean(
+          entry.dsp_breakdown.apple_music || entry.dsp_breakdown.audiomack
+        );
+        if (hasStrictAlbumDsp || albumKeywordRe.test(entry.display_title)) {
+          return true;
+        }
+        const normTitle = entry.display_title.trim().toLowerCase();
+        if (knownSongTitles.has(normTitle)) return false;
+        if (featCollabRe.test(entry.display_artist)) return false;
+        return true;
+      })
+      .map((entry, idx) => ({
+        ...entry,
+        rank: idx + 1,
+      }));
+  }
 
   return {
     chartSlug: opts.chartSlug,
