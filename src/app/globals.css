@@ -7507,3 +7507,152 @@ a.ap-cat-title:hover {
   }
 }
 
+/* =========================================================
+   ANIMATED DROPDOWN MENU (@chetanverma16 Dropdowm Menu style)
+========================================================= */
+.bc-spotify-view-switcher {
+  margin-top: 6px;
+  position: relative;
+  z-index: 48;
+  display: inline-flex;
+  justify-content: center;
+}
+
+.bc-dd-root {
+  position: relative;
+  display: inline-block;
+  text-align: left;
+  z-index: 48;
+}
+
+.bc-dd-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 16px;
+  min-width: 236px;
+  background: rgba(20, 20, 20, 0.88);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px !important;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.bc-dd-trigger:hover,
+.bc-dd-trigger[aria-expanded="true"] {
+  background: rgba(28, 28, 28, 0.96);
+  border-color: rgba(241, 146, 12, 0.45);
+}
+
+.bc-dd-trigger-label {
+  display: inline-flex;
+  align-items: center;
+}
+
+.bc-dd-trigger-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bc-dd-trigger-icon {
+  color: #f1920c;
+  flex-shrink: 0;
+}
+
+.bc-dd-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #b3b3b3;
+  flex-shrink: 0;
+}
+
+.bc-dd-trigger:hover .bc-dd-chevron,
+.bc-dd-trigger[aria-expanded="true"] .bc-dd-chevron {
+  color: #f1920c;
+}
+
+.bc-dd-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  transform-origin: top center;
+  z-index: 60;
+  width: max-content;
+  min-width: 100%;
+  padding: 6px;
+  background: rgba(17, 17, 17, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bc-dd-option {
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 8px !important;
+  color: #d9d9d9;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  outline: none;
+}
+
+.bc-dd-option.is-active {
+  background: rgba(241, 146, 12, 0.14);
+  color: #ffffff;
+}
+
+.bc-dd-option-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.bc-dd-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #b3b3b3;
+  flex-shrink: 0;
+}
+
+.bc-dd-option.is-active .bc-dd-option-icon,
+.bc-dd-option:hover .bc-dd-option-icon {
+  color: #f1920c;
+}
+
+.bc-dd-option-check {
+  color: #f1920c;
+  flex-shrink: 0;
+}
+
+.bc-dd-empty {
+  padding: 8px 14px;
+  color: #8a8a8a;
+  font-size: 0.78rem;
+}

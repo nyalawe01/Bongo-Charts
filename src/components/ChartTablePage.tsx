@@ -3,12 +3,14 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Flame, Users } from "lucide-react";
 import { GlobalNav } from "./GlobalNav";
 import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
 import { AdSlot } from "./AdSlot";
 import { ChartSidebar } from "./ChartSidebar";
 import { BackButton } from "./BackButton";
+import { DropdownMenu } from "./ui/dropdown-menu";
 import { normalizeArtistName } from "@/lib/normalize";
 import type { ChartCategorySlug, DspIntegrationRecord } from "@/lib/dsp-registry";
 import type {
@@ -319,57 +321,45 @@ export function ChartTablePage({
                 </p>
 
                 {mode === "individual-dsp" && dsp?.dsp_slug === "spotify" && category === "artists" && (
-                  <div
-                    role="tablist"
-                    aria-label="Spotify artists ranking mode"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      marginTop: 14,
-                      padding: 4,
-                      background: "#141414",
-                      border: "1px solid rgba(255,255,255,0.14)",
-                    }}
-                  >
-                    <Link
-                      href={buildUrl({ view: "popular" })}
-                      role="tab"
-                      aria-selected={spotifyArtistView !== "listeners"}
-                      className="btn-primary"
-                      style={{
-                        padding: "7px 14px",
-                        fontSize: "0.78rem",
-                        fontWeight: 700,
-                        letterSpacing: "0.04em",
-                        textTransform: "uppercase",
-                        textDecoration: "none",
-                        background: spotifyArtistView !== "listeners" ? "#f1920c" : "transparent",
-                        color: spotifyArtistView !== "listeners" ? "#000000" : "#b3b3b3",
-                        border: "none",
-                      }}
+                  <div className="bc-spotify-view-switcher">
+                    <DropdownMenu
+                      ariaLabel="Spotify artists ranking mode"
+                      options={[
+                        {
+                          label: "Popular in Tanzania",
+                          Icon: <Flame size={15} />,
+                          active: spotifyArtistView !== "listeners",
+                          onClick: () => {
+                            if (spotifyArtistView === "listeners") {
+                              router.push(buildUrl({ view: "popular" }));
+                            }
+                          },
+                        },
+                        {
+                          label: "Monthly Listeners",
+                          Icon: <Users size={15} />,
+                          active: spotifyArtistView === "listeners",
+                          onClick: () => {
+                            if (spotifyArtistView !== "listeners") {
+                              router.push(buildUrl({ view: "listeners" }));
+                            }
+                          },
+                        },
+                      ]}
                     >
-                      Popular in Tanzania
-                    </Link>
-                    <Link
-                      href={buildUrl({ view: "listeners" })}
-                      role="tab"
-                      aria-selected={spotifyArtistView === "listeners"}
-                      className="btn-primary"
-                      style={{
-                        padding: "7px 14px",
-                        fontSize: "0.78rem",
-                        fontWeight: 700,
-                        letterSpacing: "0.04em",
-                        textTransform: "uppercase",
-                        textDecoration: "none",
-                        background: spotifyArtistView === "listeners" ? "#f1920c" : "transparent",
-                        color: spotifyArtistView === "listeners" ? "#000000" : "#b3b3b3",
-                        border: "none",
-                      }}
-                    >
-                      Monthly Listeners
-                    </Link>
+                      <span className="bc-dd-trigger-inner">
+                        {spotifyArtistView === "listeners" ? (
+                          <Users size={15} className="bc-dd-trigger-icon" aria-hidden="true" />
+                        ) : (
+                          <Flame size={15} className="bc-dd-trigger-icon" aria-hidden="true" />
+                        )}
+                        <span>
+                          {spotifyArtistView === "listeners"
+                            ? "Monthly Listeners"
+                            : "Popular in Tanzania"}
+                        </span>
+                      </span>
+                    </DropdownMenu>
                   </div>
                 )}
               </div>
