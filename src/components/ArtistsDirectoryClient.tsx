@@ -80,13 +80,6 @@ export function ArtistsDirectoryClient({
   const [filter, setFilter] = useState<FilterKey>("all");
   const [sort, setSort] = useState<SortKey>("trending");
 
-  const stats = useMemo(() => {
-    const chartingNow = artists.filter((a) => a.flagshipRank != null).length;
-    const totalYtViews = artists.reduce((sum, a) => sum + (a.youtubeTotalViews ?? 0), 0);
-    const totalSpListeners = artists.reduce((sum, a) => sum + (a.spotifyMonthlyListeners ?? 0), 0);
-    return { total: artists.length, chartingNow, totalYtViews, totalSpListeners };
-  }, [artists]);
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = artists.filter((a) => {
@@ -139,24 +132,6 @@ export function ArtistsDirectoryClient({
               Verified recording artist profiles tracking live rankings, YouTube views, Spotify monthly
               listeners, Audiomack plays, and top catalog releases across every monitored DSP.
             </p>
-          </div>
-          <div className="ap-dir-stats">
-            <div className="ap-dir-stat">
-              <span className="ap-dir-stat-val">{stats.total}</span>
-              <span className="ap-dir-stat-lbl">Verified Artists</span>
-            </div>
-            <div className="ap-dir-stat">
-              <span className="ap-dir-stat-val">{stats.chartingNow}</span>
-              <span className="ap-dir-stat-lbl">Top 25 Now</span>
-            </div>
-            <div className="ap-dir-stat">
-              <span className="ap-dir-stat-val">{formatCompact(stats.totalYtViews)}</span>
-              <span className="ap-dir-stat-lbl">YouTube Views</span>
-            </div>
-            <div className="ap-dir-stat">
-              <span className="ap-dir-stat-val">{formatCompact(stats.totalSpListeners)}</span>
-              <span className="ap-dir-stat-lbl">Spotify Listeners</span>
-            </div>
           </div>
         </div>
       </section>
