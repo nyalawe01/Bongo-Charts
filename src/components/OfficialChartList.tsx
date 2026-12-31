@@ -205,7 +205,7 @@ export function OfficialChartList({
               <>
                 <span className={`tt-col-num${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>Last Wk</span>
                 <span className={`tt-col-num${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>WoC</span>
-                <span className={`tt-col-num${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>Peak</span>
+                <span className={`tt-col-num${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>Peak</span>
               </>
             )}
           </div>
@@ -360,7 +360,7 @@ export function OfficialChartList({
                         <div className={`tt-metric-col tt-col-woc${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
                           {entry.periodsOnChart != null ? entry.periodsOnChart : "—"}
                         </div>
-                        <div className={`tt-metric-col tt-col-peak${showArtistViewsColumns ? " tt-col-hide-mobile" : ""}`}>
+                        <div className={`tt-metric-col tt-col-peak${showArtistViewsColumns || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
                           {entry.peakRank != null ? entry.peakRank : "—"}
                         </div>
                       </>

@@ -29,21 +29,29 @@ const CAT_HEADINGS: Record<ChartCategorySlug, string> = {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ dsp: string; category: string }>;
+  searchParams: Promise<{ view?: string }>;
 }): Promise<Metadata> {
   const { dsp, category } = await params;
+  const sp = await searchParams;
   if (category !== "songs" && category !== "albums" && category !== "artists") {
-    return { title: "Chart Not Found — Bongo Charts" };
+    return { title: "Chart Not Found" };
   }
   const data = getDspChartPageData({ dspRouteSlug: dsp, category });
-  if (!data) return { title: "DSP Not Enabled — Bongo Charts" };
+  if (!data) return { title: "DSP Not Enabled" };
   const isSpotifyArtists = data.dsp.dsp_slug === "spotify" && category === "artists";
+  const isListeners = isSpotifyArtists && sp.view === "listeners";
   return {
-    title: isSpotifyArtists
-      ? "Spotify Top 25 Artists — Tanzania | Bongo Charts"
-      : `${data.dsp.name} Tanzania ${CAT_HEADINGS[category]} | Bongo Charts`,
-    description: isSpotifyArtists
+    title: isListeners
+      ? "Spotify Monthly Listeners — Tanzania"
+      : isSpotifyArtists
+      ? "Spotify Top 25 Artists — Tanzania"
+      : `${data.dsp.name} Tanzania ${CAT_HEADINGS[category]}`,
+    description: isListeners
+      ? "Monthly listener chart for Tanzanian artists on Spotify."
+      : isSpotifyArtists
       ? "Popular Tanzanian artists on Spotify in Tanzania and Spotify Monthly Listeners rankings."
       : `Official ${data.dsp.name} Tanzania ${CAT_HEADINGS[category]} ranked using platform-native ${data.dsp.name} metrics.`,
   };

@@ -195,7 +195,7 @@ export function ChartTablePage({
   };
 
   const dateLabel = isSpotifyMonthlyListeners
-    ? `Monthly Listeners · ${formatChartDate(edition.publication_date)}`
+    ? `Updated ${formatChartDate(edition.publication_date)}`
     : periodType === "daily"
     ? `Daily · ${formatChartDate(edition.publication_date)}`
     : periodType === "monthly"
@@ -389,9 +389,9 @@ export function ChartTablePage({
                   {isSpotifyMonthlyListeners || periodType === "daily" ? "Prev" : "Last Wk"}
                 </span>
                 <span className={`tt-col-num${showYtArtistViewsCols || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
-                  {isSpotifyMonthlyListeners ? "MoC" : periodType === "daily" ? "DoC" : "WoC"}
+                  {periodType === "daily" ? "DoC" : periodType === "monthly" ? "MoC" : "WoC"}
                 </span>
-                <span className={`tt-col-num${showYtArtistViewsCols ? " tt-col-hide-mobile" : ""}`}>
+                <span className={`tt-col-num${showYtArtistViewsCols || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
                   Peak
                 </span>
               </div>
@@ -566,7 +566,7 @@ export function ChartTablePage({
                         <div className={`tt-metric-col tt-col-woc${showYtArtistViewsCols || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
                           {entry.weeks_on_chart}
                         </div>
-                        <div className={`tt-metric-col tt-col-peak${showYtArtistViewsCols ? " tt-col-hide-mobile" : ""}`}>
+                        <div className={`tt-metric-col tt-col-peak${showYtArtistViewsCols || singleMetricColHeader ? " tt-col-hide-mobile" : ""}`}>
                           {entry.peak_rank}
                         </div>
                       </div>
