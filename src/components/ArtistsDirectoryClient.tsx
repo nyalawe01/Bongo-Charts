@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, ArrowUpRight, Disc3, Music2, CheckCircle2 } from "lucide-react";
+import { Search, X } from "lucide-react";
 import type { ArtistDirectoryItem } from "@/lib/artist-profiles";
 
 type FilterKey =
@@ -14,14 +14,6 @@ type FilterKey =
   | "hip-hop"
   | "taarab";
 
-type SortKey =
-  | "trending"
-  | "reach"
-  | "youtube"
-  | "spotify_ml"
-  | "audiomack"
-  | "alpha";
-
 const FILTER_TABS: Array<{ key: FilterKey; label: string }> = [
   { key: "all", label: "All Artists" },
   { key: "charting", label: "Charting Now" },
@@ -31,14 +23,6 @@ const FILTER_TABS: Array<{ key: FilterKey; label: string }> = [
   { key: "hip-hop", label: "Hip-Hop / Rap" },
   { key: "taarab", label: "Taarab" },
 ];
-
-function formatCompact(n: number | null | undefined): string {
-  if (n == null || !Number.isFinite(n) || n <= 0) return "—";
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return Math.round(n).toLocaleString("en-US");
-}
 
 function getInitials(name: string): string {
   return name
@@ -77,8 +61,9 @@ export function ArtistsDirectoryClient({
   artists: ArtistDirectoryItem[];
 }) {
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<FilterKey>("all");
-  const [sort, setSort] = useState<SortKey>("trending");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -93,20 +78,6 @@ export function ArtistsDirectoryClient({
     });
 
     return [...list].sort((a, b) => {
-      if (sort === "alpha") return a.name.localeCompare(b.name);
-      if (sort === "reach") {
-        return (b.combinedTrackedReach - a.combinedTrackedReach) || a.name.localeCompare(b.name);
-      }
-      if (sort === "youtube") {
-        return ((b.youtubeTotalViews ?? -1) - (a.youtubeTotalViews ?? -1)) || a.name.localeCompare(b.name);
-      }
-      if (sort === "spotify_ml") {
-        return ((b.spotifyMonthlyListeners ?? -1) - (a.spotifyMonthlyListeners ?? -1)) || a.name.localeCompare(b.name);
-      }
-      if (sort === "audiomack") {
-        return ((b.audiomackTotalPlays ?? -1) - (a.audiomackTotalPlays ?? -1)) || a.name.localeCompare(b.name);
-      }
-      // Default: trending
       const aHas = a.flagshipRank != null;
       const bHas = b.flagshipRank != null;
       if (aHas !== bHas) return aHas ? -1 : 1;
@@ -116,7 +87,7 @@ export function ArtistsDirectoryClient({
       }
       return ((b.spotifyMonthlyListeners ?? -1) - (a.spotifyMonthlyListeners ?? -1)) || a.name.localeCompare(b.name);
     });
-  }, [artists, query, filter, sort]);
+  }, [artists, query, filter]);
 
   return (
     <div className="ap-page">
@@ -136,52 +107,75 @@ export function ArtistsDirectoryClient({
         </div>
       </section>
 
-      <section className="ap-toolbar" aria-label="Filter and sort artists">
-        <div className="ap-search-wrap">
-          <Search size={16} className="ap-search-icon" aria-hidden="true" />
+      <div className="ap-controls-bar" aria-label="Search and filter artists">
+        <div className={`ap-search-wrap${searchOpen ? " is-open" : ""}`}>
+          <button
+            type="button"
+            className="ap-search-toggle"
+            aria-label={searchOpen ? "Search artists" : "Open artist search"}
+            aria-expanded={searchOpen}
+            onClick={() => {
+              if (!searchOpen) {
+                setSearchOpen(true);
+                requestAnimationFrame(() => inputRef.current?.focus());
+              } else {
+                inputRef.current?.focus();
+              }
+            }}
+          >
+            <Search size={18} aria-hidden="true" />
+          </button>
           <input
-            type="search"
+            ref={inputRef}
+            type="text"
             className="ap-search-input"
             placeholder="Search Tanzanian artist or genre..."
             value={query}
+            tabIndex={searchOpen ? 0 : -1}
             onChange={(e) => setQuery(e.target.value)}
+            onBlur={() => {
+              if (!query.trim()) setSearchOpen(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setQuery("");
+                setSearchOpen(false);
+                inputRef.current?.blur();
+              }
+            }}
             aria-label="Search Tanzanian artists"
           />
+          {searchOpen && (
+            <button
+              type="button"
+              className="ap-search-close"
+              aria-label="Close search"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setQuery("");
+                setSearchOpen(false);
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
         </div>
 
-        <div className="ap-sort-wrap">
-          <label htmlFor="artist-sort" className="ap-sort-label">
-            Sort
-          </label>
-          <select
-            id="artist-sort"
-            className="ap-sort-select"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-          >
-            <option value="trending">Trending Rank</option>
-            <option value="reach">Combined Reach</option>
-            <option value="youtube">YouTube Views</option>
-            <option value="spotify_ml">Spotify Monthly Listeners</option>
-            <option value="audiomack">Audiomack Plays</option>
-            <option value="alpha">A–Z</option>
-          </select>
+        <div className="ap-filter-row" role="tablist" aria-label="Filter artists by category">
+          {FILTER_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={filter === tab.key}
+              className={`ap-filter-tab ${filter === tab.key ? "active" : ""}`}
+              onClick={() => setFilter(tab.key)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-      </section>
 
-      <div className="ap-filter-row" role="tablist" aria-label="Filter artists by category">
-        {FILTER_TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={filter === tab.key}
-            className={`ap-filter-tab ${filter === tab.key ? "active" : ""}`}
-            onClick={() => setFilter(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
         <span className="ap-result-count">
           {filtered.length} artist{filtered.length === 1 ? "" : "s"}
         </span>
@@ -202,66 +196,26 @@ export function ArtistsDirectoryClient({
           </button>
         </div>
       ) : (
-        <div className="ap-grid">
+        <div className="ap-avatar-grid">
           {filtered.map((artist) => (
             <Link
               key={artist.id}
               href={`/artists/${artist.slug}`}
-              className="ap-card"
+              className="ap-avatar-card"
             >
-              <div className="ap-card-media">
+              <div className="ap-avatar-circle">
                 {artist.artworkUrl ? (
                   <img
                     src={artist.artworkUrl}
                     alt={artist.name}
-                    className="ap-card-img"
+                    className="ap-avatar-img"
                     loading="lazy"
                   />
                 ) : (
-                  <div className="ap-card-fallback">{getInitials(artist.name)}</div>
-                )}
-                {artist.flagshipRank != null && (
-                  <span className="ap-rank-badge">#{artist.flagshipRank}</span>
+                  <div className="ap-avatar-fallback">{getInitials(artist.name)}</div>
                 )}
               </div>
-
-              <div className="ap-card-body">
-                <div className="ap-card-head">
-                  <h2 className="ap-card-name">
-                    {artist.name}
-                    {artist.verifiedByAdmin && (
-                      <CheckCircle2 size={14} className="ap-verified-icon" aria-label="Verified" />
-                    )}
-                  </h2>
-                  <ArrowUpRight size={15} className="ap-card-arrow" aria-hidden="true" />
-                </div>
-
-                <div className="ap-card-meta">
-                  <span>{artist.primaryGenre}</span>
-                  <span className="ap-dot">·</span>
-                  <span className="ap-meta-inline">
-                    <Music2 size={12} aria-hidden="true" /> {artist.trackedSongsCount}
-                  </span>
-                  <span className="ap-meta-inline">
-                    <Disc3 size={12} aria-hidden="true" /> {artist.trackedAlbumsCount}
-                  </span>
-                </div>
-
-                <div className="ap-card-metrics">
-                  <div className="ap-card-metric">
-                    <span className="ap-cm-lbl">YouTube</span>
-                    <span className="ap-cm-val">{formatCompact(artist.youtubeTotalViews)}</span>
-                  </div>
-                  <div className="ap-card-metric">
-                    <span className="ap-cm-lbl">Spotify ML</span>
-                    <span className="ap-cm-val">{formatCompact(artist.spotifyMonthlyListeners)}</span>
-                  </div>
-                  <div className="ap-card-metric">
-                    <span className="ap-cm-lbl">Audiomack</span>
-                    <span className="ap-cm-val">{formatCompact(artist.audiomackTotalPlays)}</span>
-                  </div>
-                </div>
-              </div>
+              <h2 className="ap-avatar-name">{artist.name}</h2>
             </Link>
           ))}
         </div>

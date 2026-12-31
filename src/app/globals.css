@@ -7806,3 +7806,217 @@ a.ap-cat-title:hover {
   }
 }
 
+
+/* Artists directory: collapsible icon search + circular profile avatar grid */
+.ap-controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.ap-controls-bar .ap-filter-row {
+  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ap-controls-bar .ap-result-count {
+  margin-left: auto;
+  font-family: var(--font-code);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.ap-controls-bar .ap-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  max-width: 100%;
+  height: 42px;
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-controls-bar .ap-search-wrap.is-open {
+  width: 320px;
+}
+
+.ap-search-toggle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px !important;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  padding: 0;
+}
+
+.ap-search-toggle:hover {
+  color: #f1920c;
+  border-color: rgba(241, 146, 12, 0.55);
+}
+
+.ap-search-wrap.is-open .ap-search-toggle {
+  border-color: transparent;
+  background: transparent;
+  color: #f1920c;
+  pointer-events: none;
+}
+
+.ap-controls-bar .ap-search-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 38px 0 44px !important;
+  background: #000000 !important;
+  color: #ffffff;
+  font-size: 0.88rem;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 999px !important;
+  outline: none !important;
+  box-shadow: none !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.ap-controls-bar .ap-search-input:focus,
+.ap-controls-bar .ap-search-input:focus-visible,
+.ap-controls-bar .ap-search-input:active {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.ap-search-wrap.is-open .ap-search-input {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ap-search-close {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: #b3b3b3;
+  border: 0;
+  border-radius: 999px !important;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ap-search-close:hover {
+  color: #ffffff;
+}
+
+/* Circular profile cards */
+.ap-avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 28px 20px;
+  padding: 8px 0 12px;
+}
+
+.ap-avatar-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+  gap: 12px;
+}
+
+.ap-avatar-circle {
+  width: 136px;
+  height: 136px;
+  border-radius: 50% !important;
+  overflow: hidden;
+  background: #141414;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  flex-shrink: 0;
+}
+
+.ap-avatar-card:hover .ap-avatar-circle {
+  transform: translateY(-3px) scale(1.03);
+  border-color: var(--cobalt);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+.ap-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  border-radius: 50% !important;
+}
+
+.ap-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-condensed);
+  font-size: 2rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.45);
+  background: #141414;
+  border-radius: 50% !important;
+}
+
+.ap-avatar-name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+  text-align: center;
+  max-width: 160px;
+  transition: color 0.18s ease;
+}
+
+.ap-avatar-card:hover .ap-avatar-name {
+  color: var(--cobalt);
+}
+
+@media (max-width: 640px) {
+  .ap-controls-bar .ap-search-wrap.is-open {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .ap-avatar-grid {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 22px 14px;
+  }
+
+  .ap-avatar-circle {
+    width: 104px;
+    height: 104px;
+  }
+
+  .ap-avatar-name {
+    font-size: 0.86rem;
+    max-width: 124px;
+  }
+}
