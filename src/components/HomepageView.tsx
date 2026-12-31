@@ -415,44 +415,25 @@ export function HomepageView({
       });
 
       const previewCards = Array.from(
-        root.querySelectorAll<HTMLElement>(".featured-chart-card")
+        root.querySelectorAll<HTMLElement>(".bc-home-chart-card")
       );
       let cardTriggers: ScrollTrigger[] = [];
       if (previewCards.length > 0) {
-        gsap.set(previewCards, { opacity: 0, y: 22 });
+        gsap.set(previewCards, { opacity: 0, y: 18 });
         cardTriggers = ScrollTrigger.batch(previewCards, {
           start: "top 88%",
           interval: 0.08,
-          batchMax: 3,
+          batchMax: 6,
           once: true,
           onEnter: (batch) => {
             gsap.to(batch, {
               opacity: 1,
               y: 0,
-              duration: 0.54,
-              stagger: 0.08,
+              duration: 0.5,
+              stagger: 0.06,
               ease: MOTION_EASE.editorial,
               overwrite: "auto",
               clearProps: "transform,opacity",
-            });
-
-            batch.forEach((card, cardIdx) => {
-              const entryRows = card.querySelectorAll(".featured-entry-row");
-              if (entryRows.length > 0) {
-                gsap.fromTo(
-                  entryRows,
-                  { x: -8, opacity: 0 },
-                  {
-                    x: 0,
-                    opacity: 1,
-                    duration: 0.36,
-                    stagger: 0.03,
-                    delay: cardIdx * 0.06 + 0.08,
-                    ease: MOTION_EASE.crisp,
-                    clearProps: "transform,opacity",
-                  }
-                );
-              }
             });
           },
         });
@@ -702,104 +683,54 @@ export function HomepageView({
             </div>
           </div>
 
-          {/* FEATURED CHARTS (3 COLUMNS) */}
-          <section className="featured-charts-grid">
-            {/* Top 50 Songs */}
-          <div className="featured-chart-card">
-            <div className="featured-chart-header">
-              <h3 className="featured-chart-title">Bongo Top 50 Songs</h3>
-              <Link href="/charts?tab=flagship" className="featured-chart-link">
-                Full Chart →
-              </Link>
-            </div>
-
-            <div className="featured-chart-entries">
-              {featured.songs.slice(0, 5).map((entry) => (
-                <div key={entry.id} className="featured-entry-row">
-                  <div className="featured-rank-wrap">
-                    <span className="featured-rank">{entry.rank}</span>
-                    <FeaturedMovementArrow entry={entry} />
-                  </div>
-                  {entry.artwork_url ? (
-                    <img src={entry.artwork_url} alt={entry.display_title} className="featured-art" loading="lazy" />
+          {/* FLAGSHIP CHARTS HORIZONTAL CAROUSEL */}
+          <section className="bc-home-carousel" aria-label="Bongo Charts Flagship Rankings">
+            {[
+              {
+                key: "flagship-songs",
+                title: "Bongo Top 50 Songs",
+                href: "/charts/all-dsp/songs?period=weekly",
+                artwork: featured.songs[0]?.artwork_url ?? null,
+                alt: featured.songs[0]?.display_title ?? "Bongo Top 50 Songs",
+              },
+              {
+                key: "flagship-albums",
+                title: "Bongo Top 50 Albums",
+                href: "/charts/all-dsp/albums?period=weekly",
+                artwork: featured.albums[0]?.artwork_url ?? null,
+                alt: featured.albums[0]?.display_title ?? "Bongo Top 50 Albums",
+              },
+              {
+                key: "flagship-artists",
+                title: "Bongo Top 25 Artists",
+                href: "/charts/all-dsp/artists?period=weekly",
+                artwork: featured.artists[0]?.artwork_url ?? null,
+                alt: featured.artists[0]?.display_title ?? "Bongo Top 25 Artists",
+              },
+            ].map((item) => (
+              <Link key={item.key} href={item.href} className="bc-home-chart-card">
+                <div className="bc-hcc-art-wrap">
+                  {item.artwork ? (
+                    <img
+                      src={item.artwork}
+                      alt={item.alt}
+                      className="bc-hcc-art"
+                      loading="lazy"
+                    />
                   ) : (
-                    <div className="featured-art" />
+                    <div className="bc-hcc-art-fallback" />
                   )}
-                  <div className="featured-meta">
-                    <div className="featured-title">{entry.display_title}</div>
-                    <div className="featured-artist">{entry.display_artist}</div>
-                  </div>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Top 50 Albums */}
-          <div className="featured-chart-card">
-            <div className="featured-chart-header">
-              <h3 className="featured-chart-title">Bongo Top 50 Albums</h3>
-              <Link href="/charts?tab=flagship" className="featured-chart-link">
-                Full Chart →
+                <div className="bc-hcc-meta">
+                  <h3 className="bc-hcc-title">{item.title}</h3>
+                </div>
               </Link>
-            </div>
-
-            <div className="featured-chart-entries">
-              {featured.albums.slice(0, 5).map((entry) => (
-                <div key={entry.id} className="featured-entry-row">
-                  <div className="featured-rank-wrap">
-                    <span className="featured-rank">{entry.rank}</span>
-                    <FeaturedMovementArrow entry={entry} />
-                  </div>
-                  {entry.artwork_url ? (
-                    <img src={entry.artwork_url} alt={entry.display_title} className="featured-art" loading="lazy" />
-                  ) : (
-                    <div className="featured-art" />
-                  )}
-                  <div className="featured-meta">
-                    <div className="featured-title">{entry.display_title}</div>
-                    <div className="featured-artist">{entry.display_artist}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Top 25 Artists */}
-          <div className="featured-chart-card">
-            <div className="featured-chart-header">
-              <h3 className="featured-chart-title">Bongo Top 25 Artists</h3>
-              <Link href="/charts?tab=flagship" className="featured-chart-link">
-                Full Chart →
-              </Link>
-            </div>
-
-            <div className="featured-chart-entries">
-              {featured.artists.slice(0, 5).map((entry) => (
-                <div key={entry.id} className="featured-entry-row">
-                  <div className="featured-rank-wrap">
-                    <span className="featured-rank">{entry.rank}</span>
-                    <FeaturedMovementArrow entry={entry} />
-                  </div>
-                  {entry.artwork_url ? (
-                    <img src={entry.artwork_url} alt={entry.display_title} className="featured-art" loading="lazy" />
-                  ) : (
-                    <div className="featured-art" />
-                  )}
-                  <div className="featured-meta">
-                    <div className="featured-title">{entry.display_title}</div>
-                    <div className="featured-artist">
-                      Tanzania Artist
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+            ))}
+          </section>
 
         <AdSlot slotId="homepage-banner-1" label="Advertisement" format="horizontal" />
 
-        {/* INDIVIDUAL DSP CHARTS (ALL REVEALED AT ONCE) */}
+        {/* INDIVIDUAL DSP CHARTS HORIZONTAL CAROUSEL */}
         {nav.enabledDsps.length > 0 && (
           <section className="section-block">
             <div className="section-header-row" style={{ marginBottom: 16 }}>
@@ -811,59 +742,42 @@ export function HomepageView({
               </div>
             </div>
 
-            <div className="featured-charts-grid">
+            <div className="bc-home-carousel" aria-label="Individual DSP Charts">
               {nav.enabledDsps.map((dsp) => {
                 const preview = dspPreviews[dsp.route_slug] || dspPreviews[dsp.dsp_slug];
-                if (!preview) return null;
+                if (!preview || preview.songs.length === 0) return null;
+                const topEntry = preview.songs[0];
                 const fullHref =
                   dsp.dsp_slug === "youtube"
                     ? "/charts/youtube/songs"
                     : `/charts/dsp/${dsp.route_slug}/songs?period=weekly&scope=${scope}`;
 
                 return (
-                  <div key={dsp.dsp_slug} className="featured-chart-card">
-                    <div className="featured-chart-header">
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <DspLogo slug={dsp.dsp_slug} size={22} onDark />
-                        <h3 className="featured-chart-title">{dsp.name}</h3>
-                      </div>
-                      <Link href={fullHref} className="featured-chart-link">
-                        Full Chart →
-                      </Link>
+                  <Link key={dsp.dsp_slug} href={fullHref} className="bc-home-chart-card">
+                    <div className="bc-hcc-art-wrap">
+                      {topEntry?.artwork_url ? (
+                        <img
+                          src={topEntry.artwork_url}
+                          alt={topEntry.display_title}
+                          className="bc-hcc-art"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="bc-hcc-art-fallback" />
+                      )}
                     </div>
-
-                    <div className="featured-chart-entries">
-                      {preview.songs.slice(0, 5).map((entry) => (
-                        <div key={entry.id} className="featured-entry-row">
-                          <div className="featured-rank-wrap">
-                            <span className="featured-rank">{entry.rank}</span>
-                            <FeaturedMovementArrow entry={entry} />
-                          </div>
-                          {entry.artwork_url ? (
-                            <img
-                              src={entry.artwork_url}
-                              alt={entry.display_title}
-                              className="featured-art"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div className="featured-art" />
-                          )}
-                          <div className="featured-meta">
-                            <div className="featured-title">{entry.display_title}</div>
-                            <div className="featured-artist">{entry.display_artist}</div>
-                          </div>
-                        </div>
-                      ))}
+                    <div className="bc-hcc-meta">
+                      <DspLogo slug={dsp.dsp_slug} size={18} onDark />
+                      <h3 className="bc-hcc-title">{dsp.name}</h3>
                     </div>
-                  </div>
+                  </Link>
                 );
               })}
             </div>
           </section>
         )}
 
-        {/* ALL-TIME & MORE CHART SHORTCUT PREVIEWS */}
+        {/* ALL-TIME & TRENDING CHARTS HORIZONTAL CAROUSEL */}
         {extraPreviews.length > 0 && (
           <section className="section-block">
             <div className="section-header-row" style={{ marginBottom: 16 }}>
@@ -878,53 +792,30 @@ export function HomepageView({
               </Link>
             </div>
 
-            <div className="featured-charts-grid">
-              {extraPreviews.map((card) => (
-                <div key={card.id} className="featured-chart-card">
-                  <div className="featured-chart-header">
-                    <h3 className="featured-chart-title">{card.title}</h3>
-                    <Link href={card.href} className="featured-chart-link">
-                      Full Chart →
-                    </Link>
-                  </div>
-
-                  <div className="featured-chart-entries">
-                    {card.items.map((item) => {
-                      let triClass = "oc-tri-same";
-                      if (item.previousRank != null) {
-                        if (item.rank < item.previousRank) triClass = "oc-tri-up";
-                        else if (item.rank > item.previousRank) triClass = "oc-tri-down";
-                      }
-                      return (
-                        <div key={item.id} className="featured-entry-row">
-                          <div className="featured-rank-wrap">
-                            <span className="featured-rank">{item.rank}</span>
-                            {item.previousRank != null && (
-                              <span className="featured-arrow" aria-hidden="true">
-                                <span className={`oc-tri ${triClass}`} />
-                              </span>
-                            )}
-                          </div>
-                          {item.artworkUrl ? (
-                            <img
-                              src={item.artworkUrl}
-                              alt={item.title}
-                              className="featured-art"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div className="featured-art" />
-                          )}
-                          <div className="featured-meta">
-                            <div className="featured-title">{item.title}</div>
-                            <div className="featured-artist">{item.subtitle}</div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+            <div className="bc-home-carousel" aria-label="All-Time and Trending Charts">
+              {extraPreviews.map((card) => {
+                if (!card.items || card.items.length === 0) return null;
+                const topItem = card.items[0];
+                return (
+                  <Link key={card.id} href={card.href} className="bc-home-chart-card">
+                    <div className="bc-hcc-art-wrap">
+                      {topItem?.artworkUrl ? (
+                        <img
+                          src={topItem.artworkUrl}
+                          alt={topItem.title}
+                          className="bc-hcc-art"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="bc-hcc-art-fallback" />
+                      )}
+                    </div>
+                    <div className="bc-hcc-meta">
+                      <h3 className="bc-hcc-title">{card.title}</h3>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </section>
         )}

@@ -8501,3 +8501,103 @@ html.nav-scrolled .site-header {
     margin-top: 48px !important;
   }
 }
+
+/* Homepage Horizontal Chart Summary Carousels */
+.bc-home-carousel {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.bc-home-carousel::-webkit-scrollbar {
+  height: 5px;
+}
+
+.bc-home-carousel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.bc-home-carousel::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.bc-home-chart-card {
+  flex: 0 0 260px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  background: transparent;
+  border: none !important;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bc-home-chart-card:hover {
+  transform: translateY(-3px);
+}
+
+.bc-hcc-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: #111111;
+}
+
+.bc-hcc-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bc-home-chart-card:hover .bc-hcc-art {
+  transform: scale(1.04);
+}
+
+.bc-hcc-art-fallback {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #161616 0%, #090909 100%);
+}
+
+.bc-hcc-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.bc-hcc-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .bc-home-carousel {
+    gap: 14px;
+    padding: 4px 2px 12px;
+  }
+
+  .bc-home-chart-card {
+    flex: 0 0 205px;
+  }
+
+  .bc-hcc-title {
+    font-size: 0.92rem;
+  }
+}
+
