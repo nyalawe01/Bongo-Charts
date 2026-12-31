@@ -1,8 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdSlot } from "./AdSlot";
+import {
+  ensureGsapRegistered,
+  gsap,
+  MOTION_EASE,
+  prefersReducedMotion,
+  useGSAP,
+} from "@/lib/motion/gsap-client";
 
 export type ChartUpdateCadence = "daily" | "weekly" | "all-time";
 
@@ -69,6 +76,7 @@ export function ChartSidebar({
   cadence?: ChartUpdateCadence;
 }) {
   const router = useRouter();
+  const sidebarRef = useRef<HTMLElement>(null);
   const todayIso = new Date().toISOString().slice(0, 10);
   const [selectedDate, setSelectedDate] = useState(defaultDate || todayIso);
   const [selectedChart, setSelectedChart] = useState(ARCHIVE_CHART_OPTIONS[0].href);
@@ -90,6 +98,33 @@ export function ChartSidebar({
     return () => window.clearInterval(id);
   }, [cadence]);
 
+  useGSAP(
+    () => {
+      ensureGsapRegistered();
+      const root = sidebarRef.current;
+      if (!root || prefersReducedMotion()) return;
+      const panels = root.querySelectorAll(
+        ".oc-sidebar-archive, .oc-sidebar-timer, .oc-sidebar-follow"
+      );
+      if (panels.length > 0) {
+        gsap.fromTo(
+          panels,
+          { y: 16, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.48,
+            stagger: 0.08,
+            delay: 0.14,
+            ease: MOTION_EASE.editorial,
+            clearProps: "transform,opacity",
+          }
+        );
+      }
+    },
+    { scope: sidebarRef }
+  );
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     router.push(selectedChart);
@@ -104,7 +139,7 @@ export function ChartSidebar({
       : "All-Time Chart · Updates Daily";
 
   return (
-    <aside className="oc-sidebar-col" aria-label="Chart tools and links">
+    <aside ref={sidebarRef} className="oc-sidebar-col" aria-label="Chart tools and links">
       {/* 1. Access the Archive */}
       <div className="oc-sidebar-archive">
         <h3 className="oc-sidebar-heading">Access the archive</h3>

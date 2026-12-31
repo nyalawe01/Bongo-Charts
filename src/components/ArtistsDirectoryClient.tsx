@@ -4,6 +4,16 @@ import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
 import type { ArtistDirectoryItem } from "@/lib/artist-profiles";
+import {
+  ensureGsapRegistered,
+  Flip,
+  gsap,
+  MOTION_EASE,
+  prefersReducedMotion,
+  scheduleScrollTriggerRefresh,
+  ScrollTrigger,
+  useGSAP,
+} from "@/lib/motion/gsap-client";
 
 type FilterKey =
   | "all"
@@ -64,6 +74,11 @@ export function ArtistsDirectoryClient({
   const [searchOpen, setSearchOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<FilterKey>("all");
+  const pageRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const countRef = useRef<HTMLSpanElement>(null);
+  const flipStateRef = useRef<ReturnType<typeof Flip.getState> | null>(null);
+  const hasHydratedGrid = useRef(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -89,8 +104,168 @@ export function ArtistsDirectoryClient({
     });
   }, [artists, query, filter]);
 
+  const handleFilterChange = (nextFilter: FilterKey) => {
+    if (nextFilter === filter) return;
+    if (
+      typeof window !== "undefined" &&
+      !prefersReducedMotion() &&
+      gridRef.current &&
+      filtered.length <= 36
+    ) {
+      ensureGsapRegistered();
+      flipStateRef.current = Flip.getState(
+        gridRef.current.querySelectorAll(".ap-avatar-card")
+      );
+    } else {
+      flipStateRef.current = null;
+    }
+    setFilter(nextFilter);
+  };
+
+  // Initial Hero & CTA Reveal
+  useGSAP(
+    () => {
+      ensureGsapRegistered();
+      const root = pageRef.current;
+      if (!root || prefersReducedMotion()) return;
+
+      const heroItems = root.querySelectorAll(
+        ".ap-eyebrow, .ap-dir-title, .ap-dir-subtitle, .ap-controls-bar"
+      );
+      if (heroItems.length > 0) {
+        gsap.fromTo(
+          heroItems,
+          { y: 18, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.52,
+            stagger: 0.06,
+            ease: MOTION_EASE.editorial,
+            clearProps: "transform,opacity",
+          }
+        );
+      }
+
+      const cta = root.querySelector(".ap-submit-cta");
+      if (cta) {
+        gsap.fromTo(
+          cta,
+          { y: 18, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.52,
+            ease: MOTION_EASE.editorial,
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: cta,
+              start: "top 90%",
+              once: true,
+            },
+          }
+        );
+      }
+    },
+    { scope: pageRef }
+  );
+
+  // C1. Batched Circular Avatar Grid Reveal & Filter/Search Reflow
+  useGSAP(
+    () => {
+      ensureGsapRegistered();
+      const gridEl = gridRef.current;
+      if (!gridEl) return;
+
+      const cards = Array.from(gridEl.querySelectorAll<HTMLElement>(".ap-avatar-card"));
+      if (cards.length === 0) return;
+
+      if (prefersReducedMotion()) {
+        gsap.set(cards, { clearProps: "all" });
+        return;
+      }
+
+      if (!hasHydratedGrid.current) {
+        hasHydratedGrid.current = true;
+        gsap.set(cards, { opacity: 0, y: 18, scale: 0.94 });
+        const triggers = ScrollTrigger.batch(cards, {
+          start: "top 93%",
+          interval: 0.06,
+          batchMax: 12,
+          once: true,
+          onEnter: (batch) => {
+            gsap.to(batch, {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.46,
+              stagger: 0.028,
+              ease: MOTION_EASE.editorial,
+              overwrite: "auto",
+              clearProps: "transform,opacity",
+            });
+          },
+        });
+        return () => triggers.forEach((t) => t.kill());
+      }
+
+      // Subsequent filter/search updates
+      if (countRef.current) {
+        gsap.fromTo(
+          countRef.current,
+          { opacity: 0.35, y: -3 },
+          { opacity: 1, y: 0, duration: 0.24, ease: MOTION_EASE.crisp, clearProps: "transform,opacity" }
+        );
+      }
+
+      if (flipStateRef.current && cards.length <= 36) {
+        const state = flipStateRef.current;
+        flipStateRef.current = null;
+        Flip.from(state, {
+          duration: 0.38,
+          ease: MOTION_EASE.editorial,
+          stagger: 0.015,
+          scale: false,
+          onEnter: (els) =>
+            gsap.fromTo(
+              els,
+              { opacity: 0, scale: 0.9 },
+              { opacity: 1, scale: 1, duration: 0.32, ease: MOTION_EASE.editorial }
+            ),
+          onComplete: () => {
+            gsap.set(cards, { clearProps: "transform,opacity" });
+            scheduleScrollTriggerRefresh(60);
+          },
+        });
+      } else {
+        flipStateRef.current = null;
+        const visibleSubset = cards.slice(0, 24);
+        const restSubset = cards.slice(24);
+        if (restSubset.length > 0) {
+          gsap.set(restSubset, { clearProps: "transform,opacity" });
+        }
+        gsap.fromTo(
+          visibleSubset,
+          { opacity: 0, y: 12, scale: 0.95 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.32,
+            stagger: 0.018,
+            ease: MOTION_EASE.crisp,
+            overwrite: "auto",
+            clearProps: "transform,opacity",
+            onComplete: () => scheduleScrollTriggerRefresh(60),
+          }
+        );
+      }
+    },
+    { scope: pageRef, dependencies: [filter, query] }
+  );
+
   return (
-    <div className="ap-page">
+    <div ref={pageRef} className="ap-page">
       <section className="ap-dir-hero">
         <div className="ap-dir-hero-top">
           <div>
@@ -169,14 +344,14 @@ export function ArtistsDirectoryClient({
               role="tab"
               aria-selected={filter === tab.key}
               className={`ap-filter-tab ${filter === tab.key ? "active" : ""}`}
-              onClick={() => setFilter(tab.key)}
+              onClick={() => handleFilterChange(tab.key)}
             >
               {tab.label}
             </button>
           ))}
         </div>
 
-        <span className="ap-result-count">
+        <span ref={countRef} className="ap-result-count">
           {filtered.length} artist{filtered.length === 1 ? "" : "s"}
         </span>
       </div>
@@ -196,12 +371,13 @@ export function ArtistsDirectoryClient({
           </button>
         </div>
       ) : (
-        <div className="ap-avatar-grid">
+        <div ref={gridRef} className="ap-avatar-grid">
           {filtered.map((artist) => (
             <Link
               key={artist.id}
               href={`/artists/${artist.slug}`}
               className="ap-avatar-card"
+              data-flip-id={`artist-${artist.id}`}
             >
               <div className="ap-avatar-circle">
                 {artist.artworkUrl ? (

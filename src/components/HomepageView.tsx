@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef } from "react";
 import Link from "next/link";
 import { GlobalNav } from "./GlobalNav";
 import { Footer } from "./Footer";
@@ -11,6 +11,14 @@ import { AnimatedBanner } from "./ui/animated-banner";
 import { TiltedGridHero, type TiltedGridImage } from "./ui/tilted-grid-hero";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import type { ChartEditionInfo, ChartScope, HydratedChartEntry } from "@/lib/queries";
+import {
+  ensureGsapRegistered,
+  gsap,
+  MOTION_EASE,
+  prefersReducedMotion,
+  ScrollTrigger,
+  useGSAP,
+} from "@/lib/motion/gsap-client";
 
 export interface HomepageChartPreviewCard {
   id: string;
@@ -98,6 +106,11 @@ export function HomepageView({
   extraPreviews = [],
 }: HomepageProps) {
   const { nav, scope, featured, dspPreviews } = data;
+  const pageRef = useRef<HTMLDivElement>(null);
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const heroParallaxRef = useRef<HTMLDivElement>(null);
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  const marqueeTrackRef = useRef<HTMLDivElement>(null);
 
   // Build deduplicated cover art list from charting songs & albums
   const heroCoverImages: TiltedGridImage[] = [];
@@ -121,12 +134,346 @@ export function HomepageView({
     addArt(slide.artworkUrl, `${slide.itemTitle} — ${slide.itemSubtitle}`);
   }
 
+  useGSAP(
+    () => {
+      ensureGsapRegistered();
+      const root = pageRef.current;
+      if (!root || prefersReducedMotion()) return;
+
+      // A1. Cinematic Hero Masked Headline & Staged CTA Entrance
+      const heroTl = gsap.timeline({
+        defaults: { ease: MOTION_EASE.editorial },
+      });
+
+      const heroLines = root.querySelectorAll(".bc-hero-heading");
+      if (heroLines.length > 0) {
+        heroTl.fromTo(
+          heroLines,
+          { yPercent: 108, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.78,
+            stagger: 0.1,
+            ease: MOTION_EASE.mask,
+            clearProps: "transform,opacity",
+          }
+        );
+      }
+
+      const heroSub = root.querySelector(".bc-hero-sub");
+      if (heroSub) {
+        heroTl.fromTo(
+          heroSub,
+          { y: 14, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.56,
+            clearProps: "transform,opacity",
+          },
+          "-=0.46"
+        );
+      }
+
+      const heroCta = root.querySelector(".bc-hero-cta-wrap");
+      if (heroCta) {
+        heroTl.fromTo(
+          heroCta,
+          { y: 12, scale: 0.97, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.5,
+            clearProps: "transform,opacity",
+          },
+          "-=0.38"
+        );
+      }
+
+      // A2 & A3. Responsive Hero Scrubbed Depth + Top 50 Showcase Choreography
+      const mm = gsap.matchMedia();
+
+      mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+        if (heroSectionRef.current && heroParallaxRef.current) {
+          gsap.to(heroParallaxRef.current, {
+            y: -30,
+            opacity: 0.28,
+            ease: "none",
+            scrollTrigger: {
+              trigger: heroSectionRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.6,
+            },
+          });
+        }
+      });
+
+      mm.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+        const top10Section = root.querySelector(".tt-top10-section");
+        if (!top10Section) return;
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: top10Section,
+            start: "top 82%",
+            once: true,
+          },
+          defaults: { ease: MOTION_EASE.editorial },
+        });
+
+        const head = top10Section.querySelector(".tt-top10-head");
+        if (head) {
+          tl.fromTo(
+            head,
+            { y: 18, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.5, clearProps: "transform,opacity" }
+          );
+        }
+
+        const no1Card = top10Section.querySelector(".tt-no1-card");
+        const no1Art = top10Section.querySelector(".tt-no1-art");
+        const no1Badge = top10Section.querySelector(".tt-no1-badge");
+        if (no1Card) {
+          tl.fromTo(
+            no1Card,
+            { y: 22, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.6, clearProps: "transform,opacity" },
+            "-=0.3"
+          );
+        }
+        if (no1Art) {
+          tl.fromTo(
+            no1Art,
+            { scale: 1.07 },
+            { scale: 1, duration: 0.72, clearProps: "transform" },
+            "<"
+          );
+        }
+        if (no1Badge) {
+          tl.fromTo(
+            no1Badge,
+            { scale: 0.84, opacity: 0 },
+            {
+              scale: 1,
+              opacity: 1,
+              duration: 0.38,
+              ease: "back.out(1.4)",
+              clearProps: "transform,opacity",
+            },
+            "-=0.45"
+          );
+        }
+
+        const rows = top10Section.querySelectorAll(".tt-top10-row");
+        if (rows.length > 0) {
+          tl.fromTo(
+            rows,
+            { y: 14, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.42,
+              stagger: 0.035,
+              clearProps: "transform,opacity",
+            },
+            "-=0.52"
+          );
+        }
+      });
+
+      mm.add("(max-width: 899px) and (prefers-reduced-motion: no-preference)", () => {
+        const top10Section = root.querySelector(".tt-top10-section");
+        if (!top10Section) return;
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: top10Section,
+            start: "top 85%",
+            once: true,
+          },
+          defaults: { ease: MOTION_EASE.editorial },
+        });
+
+        const head = top10Section.querySelector(".tt-top10-head");
+        if (head) {
+          tl.fromTo(
+            head,
+            { y: 16, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.46, clearProps: "transform,opacity" }
+          );
+        }
+
+        const mobileCards = top10Section.querySelectorAll(".tt-mc-card");
+        if (mobileCards.length > 0) {
+          tl.fromTo(
+            mobileCards,
+            { y: 16, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.44,
+              stagger: 0.04,
+              clearProps: "transform,opacity",
+            },
+            "-=0.28"
+          );
+        }
+      });
+
+      // A4. Scroll-Velocity Reactive Chart Marquee
+      const marqueeEl = marqueeRef.current;
+      const trackEl = marqueeTrackRef.current;
+      let cleanupMarquee: (() => void) | undefined;
+
+      if (marqueeEl && trackEl) {
+        trackEl.classList.add("is-gsap-marquee");
+        let hovered = false;
+
+        const loopTween = gsap.fromTo(
+          trackEl,
+          { xPercent: 0 },
+          {
+            xPercent: -50,
+            duration: 28,
+            ease: "none",
+            repeat: -1,
+          }
+        );
+
+        const velocityTrigger = ScrollTrigger.create({
+          onUpdate(self) {
+            if (hovered) return;
+            const velocityBoost = Math.min(1.25, Math.abs(self.getVelocity()) / 1500);
+            if (velocityBoost > 0.08) {
+              gsap.to(loopTween, {
+                timeScale: 1 + velocityBoost,
+                duration: 0.22,
+                overwrite: "auto",
+                onComplete: () => {
+                  if (!hovered) {
+                    gsap.to(loopTween, {
+                      timeScale: 1,
+                      duration: 0.75,
+                      ease: "power2.out",
+                    });
+                  }
+                },
+              });
+            }
+          },
+        });
+
+        const onEnter = () => {
+          hovered = true;
+          gsap.to(loopTween, { timeScale: 0, duration: 0.35, ease: "power2.out", overwrite: "auto" });
+        };
+        const onLeave = () => {
+          hovered = false;
+          gsap.to(loopTween, { timeScale: 1, duration: 0.45, ease: "power2.out", overwrite: "auto" });
+        };
+
+        marqueeEl.addEventListener("pointerenter", onEnter);
+        marqueeEl.addEventListener("pointerleave", onLeave);
+        marqueeEl.addEventListener("focusin", onEnter);
+        marqueeEl.addEventListener("focusout", onLeave);
+
+        cleanupMarquee = () => {
+          velocityTrigger.kill();
+          loopTween.kill();
+          trackEl.classList.remove("is-gsap-marquee");
+          marqueeEl.removeEventListener("pointerenter", onEnter);
+          marqueeEl.removeEventListener("pointerleave", onLeave);
+          marqueeEl.removeEventListener("focusin", onEnter);
+          marqueeEl.removeEventListener("focusout", onLeave);
+        };
+      }
+
+      // A6. Editorial Section Headers & 3-Column Preview Cards Batch Reveal
+      const sectionHeaders = Array.from(
+        root.querySelectorAll<HTMLElement>(".section-header-row")
+      );
+      sectionHeaders.forEach((hdr) => {
+        gsap.fromTo(
+          hdr,
+          { y: 16, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.5,
+            ease: MOTION_EASE.editorial,
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: hdr,
+              start: "top 88%",
+              once: true,
+            },
+          }
+        );
+      });
+
+      const previewCards = Array.from(
+        root.querySelectorAll<HTMLElement>(".featured-chart-card")
+      );
+      let cardTriggers: ScrollTrigger[] = [];
+      if (previewCards.length > 0) {
+        gsap.set(previewCards, { opacity: 0, y: 22 });
+        cardTriggers = ScrollTrigger.batch(previewCards, {
+          start: "top 88%",
+          interval: 0.08,
+          batchMax: 3,
+          once: true,
+          onEnter: (batch) => {
+            gsap.to(batch, {
+              opacity: 1,
+              y: 0,
+              duration: 0.54,
+              stagger: 0.08,
+              ease: MOTION_EASE.editorial,
+              overwrite: "auto",
+              clearProps: "transform,opacity",
+            });
+
+            batch.forEach((card, cardIdx) => {
+              const entryRows = card.querySelectorAll(".featured-entry-row");
+              if (entryRows.length > 0) {
+                gsap.fromTo(
+                  entryRows,
+                  { x: -8, opacity: 0 },
+                  {
+                    x: 0,
+                    opacity: 1,
+                    duration: 0.36,
+                    stagger: 0.03,
+                    delay: cardIdx * 0.06 + 0.08,
+                    ease: MOTION_EASE.crisp,
+                    clearProps: "transform,opacity",
+                  }
+                );
+              }
+            });
+          },
+        });
+      }
+
+      return () => {
+        mm.revert();
+        cleanupMarquee?.();
+        cardTriggers.forEach((t) => t.kill());
+      };
+    },
+    { scope: pageRef }
+  );
+
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <div ref={pageRef} style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <GlobalNav enabledDsps={nav.enabledDsps} />
 
         {/* TILTED GRID CURVED COVER-ART HERO */}
         <section
+          ref={heroSectionRef}
           aria-label="Bongo Charts Tanzania"
           style={{ width: "100%", background: "#000000" }}
         >
@@ -158,6 +505,7 @@ export function HomepageView({
             />
 
             <div
+              ref={heroParallaxRef}
               style={{
                 position: "relative",
                 zIndex: 10,
@@ -173,8 +521,12 @@ export function HomepageView({
               }}
             >
               <div className="bc-hero-middle">
-                <h1 className="bc-hero-heading">Tanzania&apos;s Official</h1>
-                <h1 className="bc-hero-heading">Music Chart</h1>
+                <span className="bc-hero-line-mask">
+                  <h1 className="bc-hero-heading">Tanzania&apos;s Official</h1>
+                </span>
+                <span className="bc-hero-line-mask">
+                  <h1 className="bc-hero-heading">Music Chart</h1>
+                </span>
               </div>
 
               <div
@@ -307,8 +659,8 @@ export function HomepageView({
         )}
 
         {/* TURNTABLE-INSPIRED HORIZONTAL CHART MARQUEE */}
-        <div className="tt-marquee" aria-label="Bongo Charts quick links">
-          <div className="tt-marquee-track">
+        <div ref={marqueeRef} className="tt-marquee" aria-label="Bongo Charts quick links">
+          <div ref={marqueeTrackRef} className="tt-marquee-track">
             {[0, 1].map((dup) => (
               <div key={dup} className="tt-marquee-group">
                 <Link href="/charts/all-dsp/songs?period=weekly">Official Bongo Top 50</Link>

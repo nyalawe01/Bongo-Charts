@@ -8020,3 +8020,270 @@ a.ap-cat-title:hover {
     max-width: 124px;
   }
 }
+
+/* =========================================================
+   BONGO CHARTS — GSAP EDITORIAL MOTION & MICRO-INTERACTIONS
+========================================================= */
+
+/* D1. Sticky Header Scroll Elevation & Sliding Active Nav Pill */
+.site-header {
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.28s ease,
+    box-shadow 0.28s ease !important;
+}
+
+html.nav-scrolled .site-header {
+  background-color: rgba(0, 0, 0, 0.88) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+}
+
+.desktop-nav {
+  position: relative;
+}
+
+.desktop-nav .nav-item {
+  position: relative;
+  z-index: 1;
+}
+
+.desktop-nav-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--cobalt);
+  border-radius: 999px !important;
+  opacity: 0;
+  will-change: transform, width, height;
+}
+
+.desktop-nav.has-gsap-pill .nav-item.active {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #000000 !important;
+}
+
+/* A1. Hero Display Typography Mask */
+.bc-hero-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+/* B1 & C4. Sliding Active Tab Indicators (/charts & /artists/[slug]) */
+.chart_tabs,
+.ap-platform-tabs {
+  position: relative;
+}
+
+.chart_tab,
+.ap-platform-tab {
+  position: relative;
+  z-index: 1;
+}
+
+.bc-tab-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--cobalt);
+  opacity: 0;
+  will-change: transform, width, height;
+}
+
+.chart_tabs .bc-tab-pill {
+  border-radius: 999px !important;
+}
+
+.ap-platform-tabs .bc-tab-pill {
+  border-radius: 8px !important;
+}
+
+.chart_tabs.has-gsap-pill .chart_tab.active,
+.ap-platform-tabs.has-gsap-pill .ap-platform-tab.active {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #000000 !important;
+}
+
+/* B4. Smooth Expandable Breakdown Drawer & Inline Trigger */
+.oc-item-info-drawer {
+  will-change: height, opacity;
+}
+
+.oc-stat-toggle-item {
+  display: inline-flex;
+  align-items: center;
+}
+
+.oc-expand-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px !important;
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.oc-expand-btn:hover,
+.oc-expand-btn[aria-expanded="true"] {
+  color: var(--cobalt);
+  border-color: rgba(241, 146, 12, 0.45);
+  background: rgba(241, 146, 12, 0.08);
+}
+
+.oc-expand-chevron {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.oc-expand-btn[aria-expanded="true"] .oc-expand-chevron {
+  transform: rotate(180deg);
+}
+
+/* A4. Marquee GSAP-Controlled Mode */
+.tt-marquee-track.is-gsap-marquee {
+  animation: none !important;
+  will-change: transform;
+}
+
+/* A5. Countdown Digit Stability & Subtle Tick */
+.ab-countdown-box,
+.oc-timer-val {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes bcDigitTick {
+  0% {
+    opacity: 0.55;
+    transform: translateY(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ab-countdown-box.is-ticking {
+  animation: bcDigitTick 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* D3. Cohesive Editorial Micro-Interactions */
+.bc-hero-cta,
+.btn-primary,
+.btn-secondary,
+.oc-archive-btn {
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.bc-hero-cta:active,
+.btn-primary:active,
+.btn-secondary:active,
+.oc-archive-btn:active,
+.tt-arrow-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.tt-arrow-btn {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.oc-artwork-wrap,
+.tt-chart-topper-img,
+.ap-cat-art {
+  overflow: hidden;
+}
+
+.oc-artwork-small,
+.oc-artwork-large,
+.tt-chart-topper-img img,
+.tt-no1-art,
+.featured-art,
+.tt-top10-thumb,
+.ap-cat-art img,
+.tt-arrow-svg {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bc-hero-cta:hover {
+    transform: translateY(-2px);
+  }
+
+  .tt-arrow-left:not(:disabled):hover {
+    transform: translateX(-2px);
+  }
+
+  .tt-arrow-right:not(:disabled):hover {
+    transform: translateX(2px);
+  }
+
+  .tt-chart-card-link:hover .tt-arrow-svg {
+    transform: translate(3px, -3px);
+  }
+
+  .tt-chart-card-link:hover .tt-chart-topper-img img,
+  .tt-no1-card:hover .tt-no1-art,
+  .oc-chart-item:hover .oc-artwork-small,
+  .oc-chart-item:hover .oc-artwork-large,
+  .featured-entry-row:hover .featured-art,
+  .tt-top10-row:hover .tt-top10-thumb,
+  .ap-cat-row:hover .ap-cat-art img {
+    transform: scale(1.05);
+  }
+
+  .featured-chart-link {
+    display: inline-flex;
+    align-items: center;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+  }
+
+  .featured-chart-link:hover {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-marquee-track {
+    animation-play-state: paused !important;
+  }
+
+  .ab-countdown-box.is-ticking {
+    animation: none !important;
+  }
+
+  .site-header,
+  .bc-hero-cta,
+  .btn-primary,
+  .btn-secondary,
+  .oc-artwork-small,
+  .oc-artwork-large,
+  .tt-chart-topper-img img,
+  .tt-no1-art,
+  .featured-art,
+  .tt-top10-thumb,
+  .ap-cat-art img,
+  .tt-arrow-svg,
+  .oc-expand-chevron {
+    transition: none !important;
+  }
+}

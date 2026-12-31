@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Flame, Users } from "lucide-react";
+import { ChevronDown, Flame, Users } from "lucide-react";
 import { GlobalNav } from "./GlobalNav";
 import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
@@ -11,6 +11,8 @@ import { AdSlot } from "./AdSlot";
 import { ChartSidebar } from "./ChartSidebar";
 import { BackButton } from "./BackButton";
 import { DropdownMenu } from "./ui/dropdown-menu";
+import { AnimatedBreakdownDrawer } from "./motion/AnimatedBreakdownDrawer";
+import { useChartEntrance } from "@/lib/motion/useChartEntrance";
 import { normalizeArtistName } from "@/lib/normalize";
 import type { ChartCategorySlug, DspIntegrationRecord } from "@/lib/dsp-registry";
 import type {
@@ -82,9 +84,15 @@ export function ChartTablePage({
   nav,
 }: ChartTablePageProps) {
   const router = useRouter();
+  const chartSectionRef = useRef<HTMLElement>(null);
   const [query] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
   const [expandedId, setExpandedId] = useState<number | null>(null);
+
+  useChartEntrance(
+    chartSectionRef,
+    `${basePath}:${periodType}:${edition.period_key}:${scope}:${spotifyArtistView ?? ""}`
+  );
 
   const filteredEntries = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -234,6 +242,7 @@ export function ChartTablePage({
         <div className="oc-two-col">
           <div className="oc-main-col">
             <section
+              ref={chartSectionRef}
               className={`oc-chart-section tt-single-chart-page ${
                 viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"
               }${
@@ -531,6 +540,22 @@ export function ChartTablePage({
                               )}
                             </ol>
                           </div>
+
+                          {hasBreakdown && (
+                            <div className="oc-stat-toggle-item" style={{ marginTop: 4 }}>
+                              <button
+                                type="button"
+                                className="oc-expand-btn"
+                                aria-expanded={isExpanded}
+                                onClick={() =>
+                                  setExpandedId((prev) => (prev === entry.id ? null : entry.id))
+                                }
+                              >
+                                <span>DSP Ranks</span>
+                                <ChevronDown size={11} className="oc-expand-chevron" aria-hidden="true" />
+                              </button>
+                            </div>
+                          )}
                         </div>
 
                         {/* Dedicated Metric Column(s): Total/Daily Views OR Streams/Views/Listeners */}
@@ -571,70 +596,68 @@ export function ChartTablePage({
                         </div>
                       </div>
 
-                      {/* Expandable Details Drawer */}
-                      {isExpanded && (
-                        <div className="oc-item-info">
-                          <div className="breakdown-chip">
-                            <span style={{ color: "var(--ink-soft)" }}>Peak Position</span>
-                            <strong>#{entry.peak_rank}</strong>
-                          </div>
-                          <div className="breakdown-chip">
-                            <span style={{ color: "var(--ink-soft)" }}>First Entry Date</span>
-                            <strong>{entry.tracking_week || edition.publication_date}</strong>
-                          </div>
-                          <div className="breakdown-chip">
-                            <span style={{ color: "var(--ink-soft)" }}>Weeks on Chart</span>
-                            <strong>
-                              {entry.weeks_on_chart}{" "}
-                              {entry.weeks_on_chart === 1 ? "week" : "weeks"}
-                            </strong>
-                          </div>
-
-                          {hasBreakdown && entry.dsp_breakdown.apple_music && (
-                            <div className="breakdown-chip">
-                              <DspLogo slug="apple_music" size={16} />
-                              <span>
-                                Apple Music{" "}
-                                <strong>#{entry.dsp_breakdown.apple_music.rank}</strong>
-                              </span>
-                            </div>
-                          )}
-                          {hasBreakdown && entry.dsp_breakdown.audiomack && (
-                            <div className="breakdown-chip">
-                              <DspLogo slug="audiomack" size={16} />
-                              <span>
-                                Audiomack{" "}
-                                <strong>#{entry.dsp_breakdown.audiomack.rank}</strong>
-                              </span>
-                            </div>
-                          )}
-                          {hasBreakdown && entry.dsp_breakdown.youtube && (
-                            <div className="breakdown-chip">
-                              <DspLogo slug="youtube" size={16} />
-                              <span>
-                                YouTube <strong>#{entry.dsp_breakdown.youtube.rank}</strong>
-                              </span>
-                            </div>
-                          )}
-                          {hasBreakdown && entry.dsp_breakdown.shazam && (
-                            <div className="breakdown-chip">
-                              <DspLogo slug="shazam" size={16} />
-                              <span>
-                                Shazam Discovery{" "}
-                                <strong>#{entry.dsp_breakdown.shazam.rank}</strong>
-                              </span>
-                            </div>
-                          )}
-                          {hasBreakdown && entry.dsp_breakdown.spotify && (
-                            <div className="breakdown-chip">
-                              <DspLogo slug="spotify" size={16} />
-                              <span>
-                                Spotify <strong>#{entry.dsp_breakdown.spotify.rank}</strong>
-                              </span>
-                            </div>
-                          )}
+                      {/* Smooth GSAP Expandable Details Drawer */}
+                      <AnimatedBreakdownDrawer isOpen={isExpanded}>
+                        <div className="breakdown-chip">
+                          <span style={{ color: "var(--ink-soft)" }}>Peak Position</span>
+                          <strong>#{entry.peak_rank}</strong>
                         </div>
-                      )}
+                        <div className="breakdown-chip">
+                          <span style={{ color: "var(--ink-soft)" }}>First Entry Date</span>
+                          <strong>{entry.tracking_week || edition.publication_date}</strong>
+                        </div>
+                        <div className="breakdown-chip">
+                          <span style={{ color: "var(--ink-soft)" }}>Weeks on Chart</span>
+                          <strong>
+                            {entry.weeks_on_chart}{" "}
+                            {entry.weeks_on_chart === 1 ? "week" : "weeks"}
+                          </strong>
+                        </div>
+
+                        {hasBreakdown && entry.dsp_breakdown.apple_music && (
+                          <div className="breakdown-chip">
+                            <DspLogo slug="apple_music" size={16} />
+                            <span>
+                              Apple Music{" "}
+                              <strong>#{entry.dsp_breakdown.apple_music.rank}</strong>
+                            </span>
+                          </div>
+                        )}
+                        {hasBreakdown && entry.dsp_breakdown.audiomack && (
+                          <div className="breakdown-chip">
+                            <DspLogo slug="audiomack" size={16} />
+                            <span>
+                              Audiomack{" "}
+                              <strong>#{entry.dsp_breakdown.audiomack.rank}</strong>
+                            </span>
+                          </div>
+                        )}
+                        {hasBreakdown && entry.dsp_breakdown.youtube && (
+                          <div className="breakdown-chip">
+                            <DspLogo slug="youtube" size={16} />
+                            <span>
+                              YouTube <strong>#{entry.dsp_breakdown.youtube.rank}</strong>
+                            </span>
+                          </div>
+                        )}
+                        {hasBreakdown && entry.dsp_breakdown.shazam && (
+                          <div className="breakdown-chip">
+                            <DspLogo slug="shazam" size={16} />
+                            <span>
+                              Shazam Discovery{" "}
+                              <strong>#{entry.dsp_breakdown.shazam.rank}</strong>
+                            </span>
+                          </div>
+                        )}
+                        {hasBreakdown && entry.dsp_breakdown.spotify && (
+                          <div className="breakdown-chip">
+                            <DspLogo slug="spotify" size={16} />
+                            <span>
+                              Spotify <strong>#{entry.dsp_breakdown.spotify.rank}</strong>
+                            </span>
+                          </div>
+                        )}
+                      </AnimatedBreakdownDrawer>
                     </article>
                     {showAdAfter && (
                       <div className="oc-ad-span">

@@ -10,6 +10,7 @@
     "sync:tz": "node scripts/sync-tz.mjs"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@supabase/supabase-js": "^2.120.1",
     "@types/three": "^0.187.0",
     "@upstash/redis": "^1.41.1",

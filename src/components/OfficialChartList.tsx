@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { normalizeArtistName } from "@/lib/normalize";
 import { AdSlot } from "./AdSlot";
 import { BackButton } from "./BackButton";
+import { AnimatedBreakdownDrawer } from "./motion/AnimatedBreakdownDrawer";
+import { useChartEntrance } from "@/lib/motion/useChartEntrance";
 
 export interface OfficialChartRowItem {
   id: string;
@@ -64,9 +66,12 @@ export function OfficialChartList({
   hideHistoryColumns = false,
   artistSlugMap,
 }: OfficialChartListProps) {
-  const [viewMode, setViewMode] = useState<"list" | "cards">("list");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const chartSectionRef = useRef<HTMLElement>(null);
+  const [viewMode] = useState<"list" | "cards">("list");
+  const [expandedId] = useState<string | null>(null);
   const isAllTimeLayout = hideHistoryColumns && Boolean(singleMetricColHeader);
+
+  useChartEntrance(chartSectionRef, `${title}:${dateLabel}`);
 
   const renderMovement = (entry: OfficialChartRowItem) => {
     if (entry.movementType === "inaugural") {
@@ -115,6 +120,7 @@ export function OfficialChartList({
 
   return (
     <section
+      ref={chartSectionRef}
       className={`oc-chart-section tt-single-chart-page ${viewMode === "cards" ? "oc-cards-mode" : "oc-list-mode"}${showArtistViewsColumns ? " tt-with-view-cols" : isAllTimeLayout ? " tt-all-time-cols" : singleMetricColHeader ? " tt-with-single-metric-col" : ""}`}
     >
       {/* TurnTable-Style Centered Two-Line Header + Date Bar */}
@@ -367,30 +373,28 @@ export function OfficialChartList({
                     )}
                   </div>
 
-                  {isExpanded && (
-                    <div className="oc-item-info">
-                      {entry.peakRank != null && (
-                        <div className="breakdown-chip">
-                          <span style={{ color: "var(--ink-soft)" }}>Peak Position</span>
-                          <strong>#{entry.peakRank}</strong>
-                        </div>
-                      )}
-                      {entry.firstEntryDate && (
-                        <div className="breakdown-chip">
-                          <span style={{ color: "var(--ink-soft)" }}>First Entry</span>
-                          <strong>{entry.firstEntryDate}</strong>
-                        </div>
-                      )}
-                      {entry.periodsOnChart != null && (
-                        <div className="breakdown-chip">
-                          <span style={{ color: "var(--ink-soft)" }}>
-                            {entry.periodUnit || "Weeks"} on Chart
-                          </span>
-                          <strong>{entry.periodsOnChart}</strong>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  <AnimatedBreakdownDrawer isOpen={isExpanded}>
+                    {entry.peakRank != null && (
+                      <div className="breakdown-chip">
+                        <span style={{ color: "var(--ink-soft)" }}>Peak Position</span>
+                        <strong>#{entry.peakRank}</strong>
+                      </div>
+                    )}
+                    {entry.firstEntryDate && (
+                      <div className="breakdown-chip">
+                        <span style={{ color: "var(--ink-soft)" }}>First Entry</span>
+                        <strong>{entry.firstEntryDate}</strong>
+                      </div>
+                    )}
+                    {entry.periodsOnChart != null && (
+                      <div className="breakdown-chip">
+                        <span style={{ color: "var(--ink-soft)" }}>
+                          {entry.periodUnit || "Weeks"} on Chart
+                        </span>
+                        <strong>{entry.periodsOnChart}</strong>
+                      </div>
+                    )}
+                  </AnimatedBreakdownDrawer>
                 </article>
 
                 {showAdAfter && (
