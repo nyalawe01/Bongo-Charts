@@ -39,7 +39,7 @@ export default function ContactPage() {
               margin: "0 0 28px",
               padding: "12px 16px",
               background: "#111111",
-              border: "1px solid rgba(255, 255, 255, 0.12)",
+              border: "none",
               borderRadius: 10,
               color: "#d4d4d4",
               fontSize: "0.88rem",

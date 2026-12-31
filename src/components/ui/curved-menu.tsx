@@ -264,34 +264,20 @@ const CurvedNavbar: React.FC<CurvedNavbarProps> = ({
       <div
         style={{
           height: "100%",
-          paddingTop: 72,
+          paddingTop: 68,
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          overflowY: "auto",
+          overflow: "hidden",
         }}
       >
         <div
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: 12,
             padding: "0 32px",
           }}
         >
-          <div
-            style={{
-              color: "#f1920c",
-              borderBottom: "1px solid rgba(255, 255, 255, 0.14)",
-              textTransform: "uppercase",
-              fontSize: "0.78rem",
-              fontWeight: 800,
-              letterSpacing: "0.12em",
-              paddingBottom: 10,
-            }}
-          >
-            <p style={{ margin: 0 }}>Bongo Charts · Navigation</p>
-          </div>
           <section style={{ background: "transparent", marginTop: 0 }}>
             <div>
               {navItems.map((item, index) => (
@@ -340,14 +326,13 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
           width: 46,
           height: 46,
           borderRadius: 0,
-          border: isActive ? "1px solid #f1920c" : "1px solid rgba(255, 255, 255, 0.22)",
+          border: "none",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           cursor: "pointer",
-          backgroundColor: isActive ? "#f1920c" : "#000000",
+          backgroundColor: "#1f1f1f",
           padding: 0,
-          transition: "background-color 0.25s ease, border-color 0.25s ease",
         }}
       >
         <div
@@ -366,8 +351,8 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
               display: "block",
               height: 2.5,
               width: 22,
-              backgroundColor: isActive ? "#000000" : "#ffffff",
-              transition: "transform 0.3s ease, background-color 0.25s ease",
+              backgroundColor: "#ffffff",
+              transition: "transform 0.3s ease",
               transform: isActive ? "translateY(7.5px) rotate(45deg)" : "none",
             }}
           />
@@ -376,7 +361,7 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
               display: "block",
               height: 2.5,
               width: 22,
-              backgroundColor: isActive ? "#000000" : "#ffffff",
+              backgroundColor: "#ffffff",
               transition: "opacity 0.3s ease",
               opacity: isActive ? 0 : 1,
             }}
@@ -386,8 +371,8 @@ export const CurvedMenu: React.FC<CurvedMenuProps> = ({
               display: "block",
               height: 2.5,
               width: 22,
-              backgroundColor: isActive ? "#000000" : "#ffffff",
-              transition: "transform 0.3s ease, background-color 0.25s ease",
+              backgroundColor: "#ffffff",
+              transition: "transform 0.3s ease",
               transform: isActive ? "translateY(-7.5px) rotate(-45deg)" : "none",
             }}
           />

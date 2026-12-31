@@ -2,14 +2,6 @@
 
 import React, { useState } from "react";
 
-const SOCIAL_FIELDS = [
-  { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/yourhandle or @yourhandle" },
-  { key: "tiktok", label: "TikTok", placeholder: "https://tiktok.com/@yourhandle or @yourhandle" },
-  { key: "youtube", label: "YouTube", placeholder: "https://youtube.com/@yourchannel" },
-  { key: "x", label: "X (Twitter)", placeholder: "https://x.com/yourhandle or @yourhandle" },
-  { key: "facebook", label: "Facebook", placeholder: "https://facebook.com/yourpage" },
-] as const;
-
 const DSP_FIELDS = [
   { key: "spotify", label: "Spotify", placeholder: "https://open.spotify.com/artist/..." },
   { key: "apple_music", label: "Apple Music", placeholder: "https://music.apple.com/tz/artist/..." },
@@ -24,15 +16,10 @@ export function ProfileSubmissionForm() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [stageName, setStageName] = useState("");
-  const [socialLinks, setSocialLinks] = useState<Record<string, string>>({});
   const [dspLinks, setDspLinks] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [feedback, setFeedback] = useState("");
-
-  const handleSocialChange = (key: string, value: string) => {
-    setSocialLinks((prev) => ({ ...prev, [key]: value }));
-  };
 
   const handleDspChange = (key: string, value: string) => {
     setDspLinks((prev) => ({ ...prev, [key]: value }));
@@ -53,7 +40,7 @@ export function ProfileSubmissionForm() {
           email,
           phone,
           stageName,
-          socialLinks,
+          socialLinks: {},
           dspLinks,
           notes,
         }),
@@ -78,7 +65,6 @@ export function ProfileSubmissionForm() {
       setEmail("");
       setPhone("");
       setStageName("");
-      setSocialLinks({});
       setDspLinks({});
       setNotes("");
     } catch {
@@ -147,29 +133,6 @@ export function ProfileSubmissionForm() {
           />
         </div>
       </div>
-
-      {/* Social Media Links */}
-      <fieldset className="bc-submit-fieldset">
-        <legend>Social Media Links</legend>
-        <p className="bc-submit-hint">
-          Add your official social media profile URLs or @handles.
-        </p>
-        <div className="bc-contact-row">
-          {SOCIAL_FIELDS.map((field) => (
-            <div className="bc-contact-field" key={field.key}>
-              <label htmlFor={`submit-social-${field.key}`}>{field.label}</label>
-              <input
-                id={`submit-social-${field.key}`}
-                type="text"
-                value={socialLinks[field.key] ?? ""}
-                onChange={(e) => handleSocialChange(field.key, e.target.value)}
-                placeholder={field.placeholder}
-                className="bc-contact-input"
-              />
-            </div>
-          ))}
-        </div>
-      </fieldset>
 
       {/* DSP / Streaming Links */}
       <fieldset className="bc-submit-fieldset">

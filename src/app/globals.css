@@ -8480,3 +8480,14 @@ html.nav-scrolled .site-header {
     border-right: none !important;
   }
 }
+
+/* Homepage chart summary lists spacing on mobile */
+@media (max-width: 768px) {
+  .featured-charts-grid {
+    row-gap: 36px !important;
+  }
+
+  .section-block {
+    margin-top: 40px !important;
+  }
+}
