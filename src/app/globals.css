@@ -8287,3 +8287,196 @@ html.nav-scrolled .site-header {
     transition: none !important;
   }
 }
+
+/* =========================================================
+   ARTIST PROFILE UPDATES & BORDERLESS CHART LISTS
+========================================================= */
+
+/* Enforce default system font across all artist pages */
+.ap-page,
+.ap-page * {
+  font-family: var(--font-body) !important;
+}
+
+/* Icon-only white DSP links row (no border, no text, no arrow) */
+.ap-ext-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.ap-ext-icon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: transparent !important;
+  border: none !important;
+  padding: 2px;
+  text-decoration: none;
+  opacity: 0.88;
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-ext-icon-link:hover {
+  opacity: 1;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* Currently Charting This Week — Horizontal Scrollable Card Carousel */
+.ap-charting-carousel {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.ap-charting-carousel::-webkit-scrollbar {
+  height: 5px;
+}
+
+.ap-charting-carousel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ap-charting-carousel::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.ap-charting-card {
+  flex: 0 0 212px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  background: #0d0d0d;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-charting-card:hover {
+  border-color: rgba(241, 146, 12, 0.55);
+  transform: translateY(-2px);
+}
+
+.ap-cc-art-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #161616;
+  overflow: hidden;
+}
+
+.ap-cc-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-charting-card:hover .ap-cc-art {
+  transform: scale(1.04);
+}
+
+.ap-cc-art-fb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.ap-cc-body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.ap-cc-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ap-cc-positions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.ap-cc-pos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+  padding: 4px 0;
+  transition: color 0.16s ease;
+}
+
+.ap-cc-pos:hover {
+  color: #ffffff;
+}
+
+.ap-cc-pos strong {
+  color: #ffffff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-cc-pos-flagship strong {
+  color: var(--cobalt);
+}
+
+@media (max-width: 640px) {
+  .ap-charting-card {
+    flex: 0 0 176px;
+  }
+}
+
+/* Remove all borders on chart lists */
+.oc-chart-items,
+.oc-chart-items.tt-chart-table,
+.tt-single-chart-page .tt-chart-table,
+.tt-single-chart-page .tt-table-head,
+.oc-chart-item,
+.tt-single-chart-page .oc-chart-item,
+.tt-single-chart-page.oc-list-mode .oc-chart-item,
+.tt-single-chart-page .oc-chart-item-no1,
+.tt-single-chart-page.oc-list-mode .oc-chart-item.oc-chart-item-no1,
+.tt-chart-table .oc-chart-item:last-child,
+.tt-single-chart-page .tt-chart-table .oc-chart-item:last-child {
+  border: none !important;
+  border-top: none !important;
+  border-bottom: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 640px) {
+  .tt-single-chart-page .tt-chart-table {
+    border: none !important;
+    border-left: none !important;
+    border-right: none !important;
+  }
+}

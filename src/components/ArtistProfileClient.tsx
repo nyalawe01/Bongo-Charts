@@ -5,9 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowUpRight,
-  CheckCircle2,
   Disc3,
-  ExternalLink,
   Music2,
   TrendingDown,
   TrendingUp,
@@ -38,6 +36,42 @@ const PLATFORM_TABS: Array<{ id: ArtistPlatformTabId; label: string }> = [
   { id: "apple_music", label: "Apple Music" },
   { id: "shazam", label: "Shazam" },
 ];
+
+function DspBrandIcon({ id }: { id: string }) {
+  if (id === "spotify") {
+    return (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.623.623 0 0 1-.277-1.215c3.809-.87 7.076-.496 9.712 1.115a.623.623 0 0 1 .207.857zm1.224-2.723a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.954 1.612z" />
+      </svg>
+    );
+  }
+  if (id === "youtube") {
+    return (
+      <svg width="24" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+      </svg>
+    );
+  }
+  if (id === "apple") {
+    return (
+      <svg width="20" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.09-.52 2.72-1.3z" />
+      </svg>
+    );
+  }
+  // Audiomack waveform mark
+  return (
+    <svg width="26" height="22" viewBox="0 0 32 24" fill="currentColor" aria-hidden="true">
+      <rect x="2" y="11" width="2.4" height="5" rx="1.2" />
+      <rect x="6.5" y="8" width="2.4" height="11" rx="1.2" />
+      <rect x="11" y="4" width="2.4" height="16" rx="1.2" />
+      <rect x="15.5" y="2" width="2.4" height="20" rx="1.2" />
+      <rect x="20" y="6" width="2.4" height="14" rx="1.2" />
+      <rect x="24.5" y="9" width="2.4" height="9" rx="1.2" />
+      <rect x="29" y="12" width="2.4" height="4" rx="1.2" />
+    </svg>
+  );
+}
 
 function formatCompact(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n) || n <= 0) return "—";
@@ -146,9 +180,6 @@ function CatalogList({
               ) : (
                 <span className="ap-cat-title">{item.title}</span>
               )}
-              <span className={`ap-role-tag ${item.role === "Featured" ? "feat" : "lead"}`}>
-                {item.role}
-              </span>
             </div>
             <div className="ap-cat-artist">{item.artistCredit}</div>
           </div>
@@ -182,177 +213,6 @@ function CatalogList({
         </li>
       ))}
     </ol>
-  );
-}
-
-function RankTrajectorySvg({
-  points,
-}: {
-  points: ArtistProfileData["rankHistory"];
-}) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const lineRef = useRef<SVGPolylineElement>(null);
-
-  const width = 620;
-  const height = 160;
-  const padX = 36;
-  const padY = 22;
-  const innerW = width - padX * 2;
-  const innerH = height - padY * 2;
-  const maxRank = points.length >= 2 ? Math.max(10, ...points.map((p) => p.rank)) : 10;
-
-  const coords = points.map((p, i) => {
-    const x = padX + (i / Math.max(1, points.length - 1)) * innerW;
-    const y = padY + ((p.rank - 1) / Math.max(1, maxRank - 1)) * innerH;
-    return { x, y, ...p };
-  });
-
-  const polyline = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-
-  let computedLength = 0;
-  for (let i = 1; i < coords.length; i++) {
-    computedLength += Math.hypot(
-      coords[i].x - coords[i - 1].x,
-      coords[i].y - coords[i - 1].y
-    );
-  }
-
-  // C5. Self-Drawing SVG Weekly Rank Trajectory Graph
-  useGSAP(
-    () => {
-      if (points.length < 2) return;
-      ensureGsapRegistered();
-      const wrap = wrapRef.current;
-      const line = lineRef.current;
-      if (!wrap || !line || prefersReducedMotion()) return;
-
-      const totalLength =
-        typeof line.getTotalLength === "function" && line.getTotalLength() > 0
-          ? line.getTotalLength()
-          : Math.max(1, Math.ceil(computedLength));
-
-      const dots = wrap.querySelectorAll(".ap-traj-dot");
-      const dates = wrap.querySelectorAll(".ap-svg-date");
-      const grids = wrap.querySelectorAll(".ap-traj-grid");
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: wrap,
-          start: "top 86%",
-          once: true,
-        },
-      });
-
-      if (grids.length > 0) {
-        tl.fromTo(
-          grids,
-          { opacity: 0 },
-          { opacity: 1, duration: 0.4, stagger: 0.06, ease: "power2.out" }
-        );
-      }
-
-      tl.fromTo(
-        line,
-        { strokeDasharray: totalLength, strokeDashoffset: totalLength },
-        {
-          strokeDashoffset: 0,
-          duration: 1.05,
-          ease: "power2.inOut",
-          clearProps: "strokeDasharray,strokeDashoffset",
-        },
-        "-=0.2"
-      );
-
-      if (dots.length > 0) {
-        tl.fromTo(
-          dots,
-          { scale: 0, opacity: 0, transformOrigin: "50% 50%" },
-          {
-            scale: 1,
-            opacity: 1,
-            duration: 0.34,
-            stagger: 0.9 / Math.max(1, dots.length),
-            ease: "back.out(1.6)",
-            clearProps: "transform,opacity",
-          },
-          "<0.05"
-        );
-      }
-
-      if (dates.length > 0) {
-        tl.fromTo(
-          dates,
-          { opacity: 0, y: 4 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.3,
-            stagger: 0.85 / Math.max(1, dates.length),
-            ease: "power2.out",
-            clearProps: "transform,opacity",
-          },
-          "<"
-        );
-      }
-    },
-    { scope: wrapRef, dependencies: [polyline, points.length] }
-  );
-
-  if (points.length < 2) return null;
-
-  return (
-    <div ref={wrapRef} className="ap-chart-wrap">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="ap-rank-svg"
-        role="img"
-        aria-label="Weekly Bongo Top 25 Artists rank trajectory"
-      >
-        {[1, Math.round(maxRank / 2), maxRank].map((r) => {
-          const y = padY + ((r - 1) / Math.max(1, maxRank - 1)) * innerH;
-          return (
-            <g key={r} className="ap-traj-grid">
-              <line
-                x1={padX}
-                y1={y}
-                x2={width - padX}
-                y2={y}
-                stroke="rgba(255,255,255,0.1)"
-                strokeDasharray="3 3"
-              />
-              <text x={padX - 8} y={y + 4} textAnchor="end" className="ap-svg-label">
-                #{r}
-              </text>
-            </g>
-          );
-        })}
-        <polyline
-          ref={lineRef}
-          fill="none"
-          stroke="#f1920c"
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          points={polyline}
-        />
-        {coords.map((c) => (
-          <g key={c.week}>
-            <circle
-              cx={c.x}
-              cy={c.y}
-              r="4"
-              fill="#f1920c"
-              stroke="#000000"
-              strokeWidth="1.5"
-              className="ap-traj-dot"
-            />
-            <text x={c.x} y={height - 4} textAnchor="middle" className="ap-svg-date">
-              {c.week.slice(5)}
-            </text>
-          </g>
-        ))}
-      </svg>
-    </div>
   );
 }
 
@@ -470,21 +330,21 @@ export function ArtistProfileClient({
         });
       }
 
-      const chartingTable = root.querySelector(".ap-table-wrap");
-      const chartingRows = root.querySelectorAll(".ap-table tbody tr");
-      if (chartingTable && chartingRows.length > 0) {
+      const chartingCarousel = root.querySelector(".ap-charting-carousel");
+      const chartingCards = root.querySelectorAll(".ap-charting-card");
+      if (chartingCarousel && chartingCards.length > 0) {
         gsap.fromTo(
-          chartingRows,
-          { y: 12, opacity: 0 },
+          chartingCards,
+          { y: 14, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.38,
-            stagger: 0.03,
-            ease: MOTION_EASE.crisp,
+            duration: 0.42,
+            stagger: 0.04,
+            ease: MOTION_EASE.editorial,
             clearProps: "transform,opacity",
             scrollTrigger: {
-              trigger: chartingTable,
+              trigger: chartingCarousel,
               start: "top 88%",
               once: true,
             },
@@ -615,34 +475,21 @@ export function ArtistProfileClient({
             )}
           </div>
           <div className="ap-hero-copy">
-            <div className="ap-hero-eyebrow">
-              <span className="ap-country-pill">TZ · TANZANIA</span>
-              {profile.verifiedByAdmin && (
-                <span className="ap-verified-pill">
-                  <CheckCircle2 size={13} aria-hidden="true" /> Verified Artist
-                </span>
-              )}
-            </div>
             <h1 className="ap-hero-name">{profile.name}</h1>
-            <div className="ap-genre-row">
-              {(profile.genres.length > 0 ? profile.genres : [profile.primaryGenre]).map((g) => (
-                <span key={g} className="ap-genre-chip">
-                  {g}
-                </span>
-              ))}
-            </div>
             {profile.bio && <p className="ap-hero-bio">{profile.bio}</p>}
             {externalButtons.length > 0 && (
-              <div className="ap-ext-links">
+              <div className="ap-ext-links" aria-label="Streaming platform profiles">
                 {externalButtons.map((btn) => (
                   <a
                     key={btn.key}
                     href={btn.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-secondary ap-ext-btn"
+                    className="ap-ext-icon-link"
+                    aria-label={btn.label}
+                    title={btn.label}
                   >
-                    {btn.label} <ExternalLink size={12} aria-hidden="true" />
+                    <DspBrandIcon id={btn.key} />
                   </a>
                 ))}
               </div>
@@ -867,7 +714,7 @@ export function ArtistProfileClient({
         </div>
       </section>
 
-      {/* Currently Charting This Week */}
+      {/* Currently Charting This Week — Horizontal Scrollable Card Carousel */}
       {profile.chartingNow.length > 0 && (
         <section className="ap-section">
           <div className="ap-section-head">
@@ -877,75 +724,65 @@ export function ArtistProfileClient({
             </span>
           </div>
 
-          <div className="ap-table-wrap">
-            <table className="ap-table">
-              <thead>
-                <tr>
-                  <th>Flagship</th>
-                  <th>Release</th>
-                  <th>Role</th>
-                  <th>DSP Positions</th>
-                  <th>Peak</th>
-                  <th>WoC</th>
-                </tr>
-              </thead>
-              <tbody>
-                {profile.chartingNow.map((item) => (
-                  <tr key={`${item.entityType}-${item.canonicalId}`}>
-                    <td className="ap-td-rank">
-                      {item.flagshipRank != null ? (
-                        <div className="ap-td-rank-box">
-                          <span className="ap-td-rnum">#{item.flagshipRank}</span>
-                          <MovementPill type={item.movementType} delta={item.movementDelta} />
-                        </div>
-                      ) : (
-                        <span className="ap-muted">—</span>
-                      )}
-                    </td>
-                    <td>
-                      <div className="ap-td-entry">
-                        {item.artworkUrl ? (
-                          <img src={item.artworkUrl} alt={item.title} className="ap-td-art" loading="lazy" />
-                        ) : (
-                          <div className="ap-td-art ap-td-art-fb">{getInitials(item.title)}</div>
-                        )}
-                        <div>
-                          <div className="ap-td-title">
-                            {item.title}
-                            <span className="ap-type-tag">{item.entityType}</span>
-                          </div>
-                          <div className="ap-td-artist">{item.artistCredit}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`ap-role-tag ${item.role === "Featured" ? "feat" : "lead"}`}>
-                        {item.role}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="ap-dsp-chips">
-                        {item.dspRanks.map((d) => (
-                          <Link key={d.dsp} href={d.href} className="ap-dsp-chip">
-                            {d.label} <strong>#{d.rank}</strong>
-                          </Link>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="ap-td-num">#{item.peakRank}</td>
-                    <td className="ap-td-num">{item.weeksOnChart}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div
+            className="ap-charting-carousel"
+            role="region"
+            aria-label="Currently charting releases"
+          >
+            {profile.chartingNow.map((item) => (
+              <article
+                key={`${item.entityType}-${item.canonicalId}`}
+                className="ap-charting-card"
+              >
+                <div className="ap-cc-art-wrap">
+                  {item.artworkUrl ? (
+                    <img
+                      src={item.artworkUrl}
+                      alt={item.title}
+                      className="ap-cc-art"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="ap-cc-art ap-cc-art-fb">
+                      {getInitials(item.title)}
+                    </div>
+                  )}
+                </div>
+
+                <div className="ap-cc-body">
+                  <h3 className="ap-cc-title">{item.title}</h3>
+                  <div className="ap-cc-positions">
+                    {item.flagshipRank != null && (
+                      <Link
+                        href={
+                          item.entityType === "album"
+                            ? "/charts/all-dsp/albums?period=weekly"
+                            : "/charts/all-dsp/songs?period=weekly"
+                        }
+                        className="ap-cc-pos ap-cc-pos-flagship"
+                      >
+                        <span>Bongo Charts</span>
+                        <strong>#{item.flagshipRank}</strong>
+                      </Link>
+                    )}
+                    {item.dspRanks.map((d) => (
+                      <Link key={d.dsp} href={d.href} className="ap-cc-pos">
+                        <span>{d.label}</span>
+                        <strong>#{d.rank}</strong>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
       )}
 
-      {/* Career Milestones & Weekly Trajectory */}
+      {/* Career Milestones */}
       <section className="ap-section">
         <div className="ap-section-head">
-          <h2>Career Milestones &amp; Chart Trajectory</h2>
+          <h2>Career Milestones</h2>
           <span className="ap-section-sub">Historical performance on Bongo Charts flagship editions</span>
         </div>
 
@@ -996,13 +833,6 @@ export function ArtistProfileClient({
             <span className="ap-ms-lbl">Best Artist Peak</span>
           </div>
         </div>
-
-        {profile.rankHistory.length >= 2 && (
-          <div className="ap-trajectory-card">
-            <h3>Weekly Bongo Top 25 Artists Rank History</h3>
-            <RankTrajectorySvg points={profile.rankHistory} />
-          </div>
-        )}
       </section>
     </div>
   );
