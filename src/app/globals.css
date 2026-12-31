@@ -8484,10 +8484,20 @@ html.nav-scrolled .site-header {
 /* Homepage chart summary lists spacing on mobile */
 @media (max-width: 768px) {
   .featured-charts-grid {
-    row-gap: 36px !important;
+    gap: 48px !important;
+    row-gap: 48px !important;
+  }
+
+  .featured-chart-card {
+    padding-bottom: 8px !important;
+  }
+
+  .featured-entry-row {
+    padding: 13px 0 !important;
+    gap: 14px !important;
   }
 
   .section-block {
-    margin-top: 40px !important;
+    margin-top: 48px !important;
   }
 }

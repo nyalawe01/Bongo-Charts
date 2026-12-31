@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface BackButtonProps {
   fallbackHref?: string;
@@ -12,23 +12,13 @@ export function BackButton({
   fallbackHref = "/charts",
   label = "Back",
 }: BackButtonProps) {
-  const router = useRouter();
-
-  const handleBack = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(fallbackHref);
-    }
-  };
-
   return (
     <div className="tt-back-row">
-      <button
-        type="button"
-        onClick={handleBack}
+      <Link
+        href={fallbackHref}
         className="tt-back-btn"
-        aria-label="Go back to previous page"
+        aria-label="Back to Official Charts"
+        style={{ textDecoration: "none" }}
       >
         <svg
           width="18"
@@ -45,7 +35,7 @@ export function BackButton({
           <path d="m12 19-7-7 7-7" />
         </svg>
         <span>{label}</span>
-      </button>
+      </Link>
     </div>
   );
 }

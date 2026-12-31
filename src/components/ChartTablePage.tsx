@@ -3,7 +3,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Flame, Users } from "lucide-react";
+import { Flame, Users } from "lucide-react";
 import { GlobalNav } from "./GlobalNav";
 import { Footer } from "./Footer";
 import { DspLogo } from "./DspIcons";
@@ -540,22 +540,6 @@ export function ChartTablePage({
                               )}
                             </ol>
                           </div>
-
-                          {hasBreakdown && (
-                            <div className="oc-stat-toggle-item" style={{ marginTop: 4 }}>
-                              <button
-                                type="button"
-                                className="oc-expand-btn"
-                                aria-expanded={isExpanded}
-                                onClick={() =>
-                                  setExpandedId((prev) => (prev === entry.id ? null : entry.id))
-                                }
-                              >
-                                <span>DSP Ranks</span>
-                                <ChevronDown size={11} className="oc-expand-chevron" aria-hidden="true" />
-                              </button>
-                            </div>
-                          )}
                         </div>
 
                         {/* Dedicated Metric Column(s): Total/Daily Views OR Streams/Views/Listeners */}
