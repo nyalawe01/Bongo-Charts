@@ -75,7 +75,8 @@ export async function syncBoomplayTanzaniaCharts(): Promise<{
       db.prepare(
         "DELETE FROM chart_entries WHERE chart_slug = 'boomplay_songs' AND period_type = ? AND tracking_week = ? AND scope = ?"
       ).run(periodType, periodKey, scope);
-      songs.forEach((s) => {
+      songs.forEach((s, idx) => {
+        const seqRank = idx + 1;
         const movementType =
           s.rankChange === null
             ? "same"
@@ -89,8 +90,8 @@ export async function syncBoomplayTanzaniaCharts(): Promise<{
           periodKey,
           "boomplay_songs",
           scope,
-          s.rank,
-          s.rank,
+          seqRank,
+          seqRank,
           movementType,
           s.rankChange !== null ? Math.abs(s.rankChange) : null,
           "song",
@@ -99,10 +100,10 @@ export async function syncBoomplayTanzaniaCharts(): Promise<{
           s.artist,
           s.artist.split(/[,&]|\s+feat\.?\s+/i)[0].trim(),
           s.artworkUrl,
-          s.playCount ?? Math.max(1, 101 - s.rank),
+          s.playCount ?? Math.max(1, 101 - seqRank),
           JSON.stringify({
             boomplay: {
-              rank: s.rank,
+              rank: seqRank,
               streams: s.playCount ?? undefined,
             },
           }),
