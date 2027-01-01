@@ -8576,3 +8576,12 @@ html.nav-scrolled .site-header {
   }
 }
 
+/* Artist Profile KPI & Career Milestones — Borderless */
+.ap-kpi-card,
+.ap-kpi-card.ap-kpi-featured,
+.ap-ms-card {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+

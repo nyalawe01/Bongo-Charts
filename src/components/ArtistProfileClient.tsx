@@ -18,6 +18,7 @@ import type {
   ArtistPlatformTabId,
   ArtistProfileData,
 } from "@/lib/artist-profiles";
+import { CountingNumber } from "./ui/counting-number";
 
 const PLATFORM_TABS: Array<{ id: ArtistPlatformTabId; label: string }> = [
   { id: "all_dsp", label: "All DSPs" },
@@ -318,55 +319,102 @@ export function ArtistProfileClient({
 
       {/* Cross-DSP KPI Strip */}
       <section className="ap-kpi-strip" aria-label="Cross-DSP metrics">
-        <div className="ap-kpi-card ap-kpi-featured">
-          <span className="ap-kpi-lbl">Combined Tracked Reach</span>
-          <span className="ap-kpi-val">{m.combinedTrackedReach}</span>
-          <span className="ap-kpi-sub">YouTube + Spotify + Audiomack</span>
-        </div>
+        {(() => {
+          const renderKpiCount = (val: number | null | undefined) => {
+            if (val == null || !Number.isFinite(val) || val <= 0) {
+              return <span className="ap-kpi-val">—</span>;
+            }
+            if (val >= 1_000_000_000) {
+              return (
+                <CountingNumber
+                  target={Number((val / 1_000_000_000).toFixed(2))}
+                  decimals={2}
+                  suffix="B"
+                  className="ap-kpi-val"
+                />
+              );
+            }
+            if (val >= 1_000_000) {
+              return (
+                <CountingNumber
+                  target={Number((val / 1_000_000).toFixed(2))}
+                  decimals={2}
+                  suffix="M"
+                  className="ap-kpi-val"
+                />
+              );
+            }
+            return (
+              <CountingNumber
+                target={Math.round(val)}
+                decimals={0}
+                className="ap-kpi-val"
+              />
+            );
+          };
 
-        <div className="ap-kpi-card">
-          <span className="ap-kpi-lbl">YouTube Channel Views</span>
-          <span className="ap-kpi-val">{m.youtubeTotalViews}</span>
-          <span className="ap-kpi-sub">
-            {m.youtubeDailyViews != null ? `+${formatCompact(m.youtubeDailyViews)} daily` : ""}
-            {m.youtubeDailyViews != null && m.youtubeSubscribers != null ? " · " : ""}
-            {m.youtubeSubscribers != null ? `${formatCompact(m.youtubeSubscribers)} subs` : m.youtubeDailyViews == null ? "Lifetime views" : ""}
-          </span>
-        </div>
+          return (
+            <>
+              <div className="ap-kpi-card ap-kpi-featured">
+                <span className="ap-kpi-lbl">Combined Tracked Reach</span>
+                {renderKpiCount(m.combinedTrackedReach)}
+                <span className="ap-kpi-sub">YouTube + Spotify + Audiomack</span>
+              </div>
 
-        <div className="ap-kpi-card">
-          <span className="ap-kpi-lbl">Spotify Monthly Listeners</span>
-          <span className="ap-kpi-val">{m.spotifyMonthlyListeners}</span>
-          <span className="ap-kpi-sub">
-            {m.spotifyLifetimeStreams != null
-              ? `${formatCompact(m.spotifyLifetimeStreams)} lifetime streams`
-              : m.spotifyTzRank != null
-              ? `#${m.spotifyTzRank} Popular in TZ`
-              : "Direct Spotify profile"}
-          </span>
-        </div>
+              <div className="ap-kpi-card">
+                <span className="ap-kpi-lbl">YouTube Channel Views</span>
+                {renderKpiCount(m.youtubeTotalViews)}
+                <span className="ap-kpi-sub">
+                  {m.youtubeDailyViews != null && m.youtubeDailyViews > 0
+                    ? `+${formatCompact(m.youtubeDailyViews)} daily`
+                    : ""}
+                  {m.youtubeDailyViews != null && m.youtubeDailyViews > 0 && m.youtubeSubscribers != null
+                    ? " · "
+                    : ""}
+                  {m.youtubeSubscribers != null
+                    ? `${formatCompact(m.youtubeSubscribers)} subs`
+                    : m.youtubeDailyViews == null || m.youtubeDailyViews <= 0
+                    ? "Lifetime views"
+                    : ""}
+                </span>
+              </div>
 
-        <div className="ap-kpi-card">
-          <span className="ap-kpi-lbl">Audiomack Plays</span>
-          <span className="ap-kpi-val">{m.audiomackOverallPlays}</span>
-          <span className="ap-kpi-sub">
-            {m.audiomackAlbumPlays != null && m.audiomackAlbumPlays > 0
-              ? `${formatCompact(m.audiomackAlbumPlays)} album plays`
-              : m.audiomackTzRank != null
-              ? `#${m.audiomackTzRank} on Audiomack TZ`
-              : "Solo + lead + featured"}
-          </span>
-        </div>
+              <div className="ap-kpi-card">
+                <span className="ap-kpi-lbl">Spotify Monthly Listeners</span>
+                {renderKpiCount(m.spotifyMonthlyListeners)}
+                <span className="ap-kpi-sub">
+                  {m.spotifyLifetimeStreams != null
+                    ? `${formatCompact(m.spotifyLifetimeStreams)} lifetime streams`
+                    : m.spotifyTzRank != null
+                    ? `#${m.spotifyTzRank} Popular in TZ`
+                    : "Direct Spotify profile"}
+                </span>
+              </div>
 
-        <div className="ap-kpi-card">
-          <span className="ap-kpi-lbl">Tracked Catalog</span>
-          <span className="ap-kpi-val" style={{ fontVariantNumeric: "tabular-nums" }}>
-            {m.trackedSongsCount} / {m.trackedAlbumsCount}
-          </span>
-          <span className="ap-kpi-sub">
-            <Music2 size={11} aria-hidden="true" /> Songs · <Disc3 size={11} aria-hidden="true" /> Albums
-          </span>
-        </div>
+              <div className="ap-kpi-card">
+                <span className="ap-kpi-lbl">Audiomack Plays</span>
+                {renderKpiCount(m.audiomackOverallPlays)}
+                <span className="ap-kpi-sub">
+                  {m.audiomackAlbumPlays != null && m.audiomackAlbumPlays > 0
+                    ? `${formatCompact(m.audiomackAlbumPlays)} album plays`
+                    : m.audiomackTzRank != null
+                    ? `#${m.audiomackTzRank} on Audiomack TZ`
+                    : "Solo + lead + featured"}
+                </span>
+              </div>
+
+              <div className="ap-kpi-card">
+                <span className="ap-kpi-lbl">Tracked Catalog</span>
+                <span className="ap-kpi-val" style={{ fontVariantNumeric: "tabular-nums" }}>
+                  <CountingNumber target={m.trackedSongsCount} /> / <CountingNumber target={m.trackedAlbumsCount} />
+                </span>
+                <span className="ap-kpi-sub">
+                  <Music2 size={11} aria-hidden="true" /> Songs · <Disc3 size={11} aria-hidden="true" /> Albums
+                </span>
+              </div>
+            </>
+          );
+        })()}
       </section>
 
       {/* Platform Chart Standings Matrix */}
