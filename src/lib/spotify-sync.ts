@@ -1027,9 +1027,9 @@ export async function syncSpotifyFullCatalog(options?: {
     .filter((a) => isTanzanianAlbumOwner(a.albumId))
     .slice(0, 50);
 
-  const rankedAllTimeArtists = Array.from(artistStatsMap.values())
-    .sort((a, b) => b.totalStreams - a.totalStreams)
-    .slice(0, 25);
+  const rankedAllTimeArtists = Array.from(artistStatsMap.values()).sort(
+    (a, b) => b.totalStreams - a.totalStreams
+  );
 
   // 5. Write All-Time Spotify Charts (`all_time_entries`) preserving immutable daily snapshots
   const writeAllTime = (

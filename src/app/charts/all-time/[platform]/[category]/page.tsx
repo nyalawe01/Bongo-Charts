@@ -76,7 +76,7 @@ export default async function AllTimeChartPage({
       ? "Total Plays"
       : "Total Streams";
 
-  const rows: OfficialChartRowItem[] = chart.entries.map((entry) => {
+  const rows: OfficialChartRowItem[] = chart.entries.slice(0, 50).map((entry) => {
     let movementType: OfficialChartRowItem["movementType"] = "inaugural";
     let movementDelta: number | null = null;
     if (!chart.hasPriorSnapshot) {
