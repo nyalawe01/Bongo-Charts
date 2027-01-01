@@ -109,25 +109,72 @@ export async function syncBoomplayFullCatalog(opts?: { maxArtists?: number }): P
     { id: string; title: string; artist: string; artworkUrl: string | null; plays: number }
   >();
 
+  // Step 1: Pre-seed Boomplay TZ artist IDs from fast mobile-API rankings (pages 1-5)
+  const bpArtistIdByName = new Map<
+    string,
+    { id: string; name: string; artworkUrl: string | null; plays: number }
+  >();
+  for (let page = 1; page <= 5; page++) {
+    const rankRes = await bpGet<{
+      artists?: Array<{
+        id?: number | string;
+        web_id?: string;
+        name?: string;
+        stats?: unknown;
+        images?: unknown;
+      }>;
+    }>(`/artists/rankings?period=week&country=TZ&page=${page}`);
+    const list = rankRes?.artists ?? [];
+    if (list.length === 0) break;
+    for (const a of list) {
+      if (!a?.name || !(a.id || a.web_id)) continue;
+      const norm = normalizeArtistName(a.name);
+      if (!bpArtistIdByName.has(norm)) {
+        bpArtistIdByName.set(norm, {
+          id: String(a.id ?? a.web_id),
+          name: a.name.trim(),
+          artworkUrl: extractImage(a),
+          plays: extractPlayCount(a),
+        });
+      }
+    }
+    await sleep(150);
+  }
+
   let artistsMatched = 0;
 
   for (const artist of tzArtists) {
     const normTarget = normalizeArtistName(artist.name);
-    const searchRes = await bpGet<{
-      artists?: Array<{ id?: number | string; web_id?: string; name?: string; stats?: unknown; images?: unknown }>;
-      results?: Array<{ id?: number | string; web_id?: string; name?: string; stats?: unknown; images?: unknown }>;
-    }>(`/search/artists?query=${encodeURIComponent(artist.name)}&page=1`);
+    let bpArtistId: string | null = bpArtistIdByName.get(normTarget)?.id ?? null;
+    let seedMatch = bpArtistIdByName.get(normTarget) ?? null;
 
-    const candidates = searchRes?.artists ?? searchRes?.results ?? [];
-    const match = candidates.find(
-      (c) => c?.name && normalizeArtistName(c.name) === normTarget
-    );
-    if (!match || !(match.id || match.web_id)) {
-      await sleep(100);
+    if (!bpArtistId) {
+      const sugRes = await bpGet<{
+        artists?: Array<{ id?: number | string; web_id?: string; name?: string; stats?: unknown; images?: unknown }>;
+        suggestions?: Array<{ id?: number | string; web_id?: string; name?: string; type?: string; stats?: unknown; images?: unknown }>;
+      }>(`/search/suggestions?query=${encodeURIComponent(artist.name)}&country=TZ`);
+      const sugCandidates = [
+        ...(sugRes?.artists ?? []),
+        ...(sugRes?.suggestions ?? []).filter((s) => !s.type || s.type.toLowerCase().includes("artist")),
+      ];
+      const m = sugCandidates.find((c) => c?.name && normalizeArtistName(c.name) === normTarget);
+      if (m && (m.id || m.web_id)) {
+        bpArtistId = String(m.id ?? m.web_id);
+        seedMatch = {
+          id: bpArtistId,
+          name: m.name!.trim(),
+          artworkUrl: extractImage(m),
+          plays: extractPlayCount(m),
+        };
+      }
+    }
+
+    if (!bpArtistId) {
+      await sleep(80);
       continue;
     }
 
-    const bpArtistId = String(match.id ?? match.web_id);
+    const match = seedMatch;
     artistsMatched += 1;
 
     const [details, songsRes, albumsRes] = await Promise.all([
