@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
-import { EditorialReveal } from "@/components/motion/EditorialReveal";
 import { getNavigationShellData } from "@/lib/queries";
 
 export const revalidate = 3600;
@@ -21,8 +20,7 @@ export default function AboutPage() {
       <GlobalNav enabledDsps={nav.enabledDsps} />
 
       <main className="page-shell" style={{ flex: 1, maxWidth: 880, margin: "0 auto", paddingTop: 32, paddingBottom: 64 }}>
-        <EditorialReveal>
-          <h1 data-editorial-item className="oc-chart-intro-title" style={{ marginBottom: 12 }}>
+                  <h1 data-editorial-item className="oc-chart-intro-title" style={{ marginBottom: 12 }}>
             About Bongo Charts
           </h1>
           <p data-editorial-item className="oc-chart-intro-date" style={{ marginBottom: 24 }}>
@@ -80,8 +78,7 @@ export default function AboutPage() {
               </a>.
             </p>
           </section>
-        </EditorialReveal>
-      </main>
+              </main>
 
       <Footer enabledDsps={nav.enabledDsps} />
     </div>

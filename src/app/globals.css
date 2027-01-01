@@ -8061,12 +8061,6 @@ html.nav-scrolled .site-header {
   will-change: transform, width, height;
 }
 
-.desktop-nav.has-gsap-pill .nav-item.active {
-  background: transparent !important;
-  border-color: transparent !important;
-  color: #000000 !important;
-}
-
 /* A1. Hero Display Typography Mask */
 .bc-hero-line-mask {
   display: block;
@@ -8104,13 +8098,6 @@ html.nav-scrolled .site-header {
 
 .ap-platform-tabs .bc-tab-pill {
   border-radius: 8px !important;
-}
-
-.chart_tabs.has-gsap-pill .chart_tab.active,
-.ap-platform-tabs.has-gsap-pill .ap-platform-tab.active {
-  background: transparent !important;
-  border-color: transparent !important;
-  color: #000000 !important;
 }
 
 /* B4. Smooth Expandable Breakdown Drawer & Inline Trigger */
@@ -8154,12 +8141,6 @@ html.nav-scrolled .site-header {
 
 .oc-expand-btn[aria-expanded="true"] .oc-expand-chevron {
   transform: rotate(180deg);
-}
-
-/* A4. Marquee GSAP-Controlled Mode */
-.tt-marquee-track.is-gsap-marquee {
-  animation: none !important;
-  will-change: transform;
 }
 
 /* A5. Countdown Digit Stability & Subtle Tick */

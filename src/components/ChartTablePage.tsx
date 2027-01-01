@@ -11,8 +11,6 @@ import { AdSlot } from "./AdSlot";
 import { ChartSidebar } from "./ChartSidebar";
 import { BackButton } from "./BackButton";
 import { DropdownMenu } from "./ui/dropdown-menu";
-import { AnimatedBreakdownDrawer } from "./motion/AnimatedBreakdownDrawer";
-import { useChartEntrance } from "@/lib/motion/useChartEntrance";
 import { normalizeArtistName } from "@/lib/normalize";
 import type { ChartCategorySlug, DspIntegrationRecord } from "@/lib/dsp-registry";
 import type {
@@ -88,11 +86,6 @@ export function ChartTablePage({
   const [query] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
   const [expandedId, setExpandedId] = useState<number | null>(null);
-
-  useChartEntrance(
-    chartSectionRef,
-    `${basePath}:${periodType}:${edition.period_key}:${scope}:${spotifyArtistView ?? ""}`
-  );
 
   const filteredEntries = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -588,8 +581,7 @@ export function ChartTablePage({
                         </div>
                       </div>
 
-                      {/* Smooth GSAP Expandable Details Drawer */}
-                      <AnimatedBreakdownDrawer isOpen={isExpanded}>
+                      {isExpanded && (<div className="entry-breakdown-drawer">
                         <div className="breakdown-chip">
                           <span style={{ color: "var(--ink-soft)" }}>Peak Position</span>
                           <strong>#{entry.peak_rank}</strong>
@@ -649,7 +641,7 @@ export function ChartTablePage({
                             </span>
                           </div>
                         )}
-                      </AnimatedBreakdownDrawer>
+                      </div>)}
                     </article>
                     {showAdAfter && (
                       <div className="oc-ad-span">

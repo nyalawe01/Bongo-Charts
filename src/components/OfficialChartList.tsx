@@ -5,8 +5,6 @@ import Link from "next/link";
 import { normalizeArtistName } from "@/lib/normalize";
 import { AdSlot } from "./AdSlot";
 import { BackButton } from "./BackButton";
-import { AnimatedBreakdownDrawer } from "./motion/AnimatedBreakdownDrawer";
-import { useChartEntrance } from "@/lib/motion/useChartEntrance";
 
 export interface OfficialChartRowItem {
   id: string;
@@ -72,8 +70,6 @@ export function OfficialChartList({
   const [viewMode] = useState<"list" | "cards">("list");
   const [expandedId] = useState<string | null>(null);
   const isAllTimeLayout = hideHistoryColumns && Boolean(singleMetricColHeader);
-
-  useChartEntrance(chartSectionRef, `${title}:${dateLabel}`);
 
   const renderMovement = (entry: OfficialChartRowItem) => {
     if (entry.movementType === "inaugural") {
@@ -375,28 +371,30 @@ export function OfficialChartList({
                     )}
                   </div>
 
-                  <AnimatedBreakdownDrawer isOpen={isExpanded}>
-                    {entry.peakRank != null && (
-                      <div className="breakdown-chip">
-                        <span style={{ color: "var(--ink-soft)" }}>Peak Position</span>
-                        <strong>#{entry.peakRank}</strong>
-                      </div>
-                    )}
-                    {entry.firstEntryDate && (
-                      <div className="breakdown-chip">
-                        <span style={{ color: "var(--ink-soft)" }}>First Entry</span>
-                        <strong>{entry.firstEntryDate}</strong>
-                      </div>
-                    )}
-                    {entry.periodsOnChart != null && (
-                      <div className="breakdown-chip">
-                        <span style={{ color: "var(--ink-soft)" }}>
-                          {entry.periodUnit || "Weeks"} on Chart
-                        </span>
-                        <strong>{entry.periodsOnChart}</strong>
-                      </div>
-                    )}
-                  </AnimatedBreakdownDrawer>
+                  {isExpanded && (
+                    <div className="entry-breakdown-drawer">
+                      {entry.peakRank != null && (
+                        <div className="breakdown-chip">
+                          <span style={{ color: "var(--ink-soft)" }}>Peak Position</span>
+                          <strong>#{entry.peakRank}</strong>
+                        </div>
+                      )}
+                      {entry.firstEntryDate && (
+                        <div className="breakdown-chip">
+                          <span style={{ color: "var(--ink-soft)" }}>First Entry</span>
+                          <strong>{entry.firstEntryDate}</strong>
+                        </div>
+                      )}
+                      {entry.periodsOnChart != null && (
+                        <div className="breakdown-chip">
+                          <span style={{ color: "var(--ink-soft)" }}>
+                            {entry.periodUnit || "Weeks"} on Chart
+                          </span>
+                          <strong>{entry.periodsOnChart}</strong>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </article>
 
                 {showAdAfter && (

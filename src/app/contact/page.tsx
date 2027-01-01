@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { GlobalNav } from "@/components/GlobalNav";
 import { Footer } from "@/components/Footer";
 import { ContactForm } from "@/components/ContactForm";
-import { EditorialReveal } from "@/components/motion/EditorialReveal";
 import { getNavigationShellData } from "@/lib/queries";
 
 export const revalidate = 3600;
@@ -24,8 +23,7 @@ export default function ContactPage() {
         className="page-shell"
         style={{ flex: 1, maxWidth: 760, margin: "0 auto", paddingTop: 36, paddingBottom: 64 }}
       >
-        <EditorialReveal>
-          <h1 data-editorial-item className="tt-charts-heading" style={{ marginBottom: 8 }}>
+                  <h1 data-editorial-item className="tt-charts-heading" style={{ marginBottom: 8 }}>
             Contact Us
           </h1>
           <p data-editorial-item style={{ margin: "0 0 20px", color: "#b3b3b3", fontSize: "0.95rem", lineHeight: 1.6 }}>
@@ -107,8 +105,7 @@ export default function ContactPage() {
               · We typically respond within 24–48 hours.
             </p>
           </section>
-        </EditorialReveal>
-      </main>
+              </main>
 
       <Footer enabledDsps={nav.enabledDsps} />
     </div>

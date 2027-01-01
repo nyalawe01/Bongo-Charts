@@ -1,13 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import {
-  ensureGsapRegistered,
-  gsap,
-  MOTION_EASE,
-  prefersReducedMotion,
-  useGSAP,
-} from "@/lib/motion/gsap-client";
+import { useEffect, useState } from "react";
 
 export type AnimatedBannerProps = {
   title: string;
@@ -61,27 +54,17 @@ function getNextFridayEatTimestamp(): number {
   return nextFriEat.getTime();
 }
 
-const emptySubscribe = () => () => {};
-
 function Countdown({ target }: { target: number }) {
   const [parts, setParts] = useState<TimeParts>(() => getTimeParts(target));
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const raf = window.requestAnimationFrame(() => {
-      setParts(getTimeParts(target));
-    });
+    setMounted(true);
+    setParts(getTimeParts(target));
     const timer = window.setInterval(() => {
       setParts(getTimeParts(target));
     }, 1000);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.clearInterval(timer);
-    };
+    return () => window.clearInterval(timer);
   }, [target]);
 
   const segments = mounted
@@ -90,22 +73,14 @@ function Countdown({ target }: { target: number }) {
 
   return (
     <div aria-hidden="true" className="ab-countdown">
-      {segments.map((segment, index) => {
-        const formatted = pad(segment);
-        return (
-          <span className="ab-countdown-seg" key={index}>
-            <span
-              key={mounted ? `${index}-${formatted}` : index}
-              className={`ab-countdown-box${mounted ? " is-ticking" : ""}`}
-            >
-              {formatted}
-            </span>
-            {index < segments.length - 1 ? (
-              <span className="ab-countdown-sep">:</span>
-            ) : null}
-          </span>
-        );
-      })}
+      {segments.map((segment, index) => (
+        <span className="ab-countdown-seg" key={index}>
+          <span className="ab-countdown-box">{pad(segment)}</span>
+          {index < segments.length - 1 ? (
+            <span className="ab-countdown-sep">:</span>
+          ) : null}
+        </span>
+      ))}
     </div>
   );
 }
@@ -122,65 +97,13 @@ export function AnimatedBanner({
   overlayColor = "#000000",
   className = "",
 }: AnimatedBannerProps) {
-  const bannerRef = useRef<HTMLAnchorElement>(null);
-  const fgArtRef = useRef<HTMLImageElement>(null);
-
   const target =
     deadline === undefined
       ? getNextFridayEatTimestamp()
       : new Date(deadline).getTime();
 
-  useGSAP(
-    () => {
-      ensureGsapRegistered();
-      const banner = bannerRef.current;
-      if (!banner || prefersReducedMotion()) return;
-
-      gsap.fromTo(
-        banner,
-        { y: 20, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.6,
-          ease: MOTION_EASE.editorial,
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: banner,
-            start: "top 88%",
-            once: true,
-          },
-        }
-      );
-
-      const mm = gsap.matchMedia();
-      mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
-        if (!fgArtRef.current) return;
-        gsap.fromTo(
-          fgArtRef.current,
-          { yPercent: -6, scale: 1.06 },
-          {
-            yPercent: 6,
-            scale: 1.06,
-            ease: "none",
-            scrollTrigger: {
-              trigger: banner,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 0.5,
-            },
-          }
-        );
-      });
-
-      return () => mm.revert();
-    },
-    { scope: bannerRef }
-  );
-
   return (
     <a
-      ref={bannerRef}
       className={`ab-banner ${className}`.trim()}
       href={href}
       style={{ ["--banner-overlay" as string]: overlayColor }}
@@ -198,7 +121,6 @@ export function AnimatedBanner({
             }}
           />
           <img
-            ref={fgArtRef}
             src={imageSrc}
             alt=""
             aria-hidden="true"

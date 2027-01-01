@@ -18,15 +18,6 @@ import type {
   ArtistPlatformTabId,
   ArtistProfileData,
 } from "@/lib/artist-profiles";
-import { AnimatedMetricValue } from "./motion/AnimatedMetricValue";
-import {
-  ensureGsapRegistered,
-  gsap,
-  MOTION_EASE,
-  prefersReducedMotion,
-  ScrollTrigger,
-  useGSAP,
-} from "@/lib/motion/gsap-client";
 
 const PLATFORM_TABS: Array<{ id: ArtistPlatformTabId; label: string }> = [
   { id: "all_dsp", label: "All DSPs" },
@@ -240,219 +231,6 @@ export function ArtistProfileClient({
 
   const m = profile.metrics;
 
-  // C2 & C3. Profile Hero Entrance + Scroll-Triggered KPI, Standings, Table & Milestones
-  useGSAP(
-    () => {
-      ensureGsapRegistered();
-      const root = pageRef.current;
-      if (!root || prefersReducedMotion()) return;
-
-      const heroTl = gsap.timeline({ defaults: { ease: MOTION_EASE.editorial } });
-      const avatar = root.querySelector(".ap-hero-avatar");
-      const copyItems = root.querySelectorAll(
-        ".ap-hero-eyebrow, .ap-hero-name, .ap-genre-row, .ap-hero-bio, .ap-ext-links"
-      );
-      const standingCard = root.querySelector(".ap-hero-standing");
-
-      if (avatar) {
-        heroTl.fromTo(
-          avatar,
-          { scale: 1.07, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.62, clearProps: "transform,opacity" }
-        );
-      }
-      if (copyItems.length > 0) {
-        heroTl.fromTo(
-          copyItems,
-          { y: 16, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.5,
-            stagger: 0.055,
-            clearProps: "transform,opacity",
-          },
-          "-=0.46"
-        );
-      }
-      if (standingCard) {
-        heroTl.fromTo(
-          standingCard,
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.54, clearProps: "transform,opacity" },
-          "-=0.42"
-        );
-      }
-
-      const kpiStrip = root.querySelector(".ap-kpi-strip");
-      const kpiCards = root.querySelectorAll(".ap-kpi-card");
-      if (kpiStrip && kpiCards.length > 0) {
-        gsap.fromTo(
-          kpiCards,
-          { y: 16, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.48,
-            stagger: 0.05,
-            ease: MOTION_EASE.editorial,
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: kpiStrip,
-              start: "top 90%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      const standingCards = Array.from(
-        root.querySelectorAll<HTMLElement>(".ap-standing-card")
-      );
-      let standingTriggers: ScrollTrigger[] = [];
-      if (standingCards.length > 0) {
-        gsap.set(standingCards, { opacity: 0, y: 16 });
-        standingTriggers = ScrollTrigger.batch(standingCards, {
-          start: "top 90%",
-          interval: 0.06,
-          batchMax: 6,
-          once: true,
-          onEnter: (batch) => {
-            gsap.to(batch, {
-              opacity: 1,
-              y: 0,
-              duration: 0.45,
-              stagger: 0.04,
-              ease: MOTION_EASE.editorial,
-              clearProps: "transform,opacity",
-            });
-          },
-        });
-      }
-
-      const chartingCarousel = root.querySelector(".ap-charting-carousel");
-      const chartingCards = root.querySelectorAll(".ap-charting-card");
-      if (chartingCarousel && chartingCards.length > 0) {
-        gsap.fromTo(
-          chartingCards,
-          { y: 14, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.42,
-            stagger: 0.04,
-            ease: MOTION_EASE.editorial,
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: chartingCarousel,
-              start: "top 88%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      const msGrid = root.querySelector(".ap-milestones-grid");
-      const msCards = root.querySelectorAll(".ap-ms-card");
-      if (msGrid && msCards.length > 0) {
-        gsap.fromTo(
-          msCards,
-          { y: 16, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.46,
-            stagger: 0.05,
-            ease: MOTION_EASE.editorial,
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: msGrid,
-              start: "top 90%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      return () => {
-        standingTriggers.forEach((t) => t.kill());
-      };
-    },
-    { scope: pageRef }
-  );
-
-  // C4. Sliding Platform Catalog Tab Pill & Top 5 Songs/Albums Row Stagger
-  useGSAP(
-    () => {
-      ensureGsapRegistered();
-      const tabsEl = platformTabsRef.current;
-      const pillEl = platformPillRef.current;
-      const gridEl = catalogGridRef.current;
-
-      const syncPill = (animate: boolean) => {
-        if (!tabsEl || !pillEl) return;
-        const activeBtn = tabsEl.querySelector<HTMLElement>(".ap-platform-tab.active");
-        if (!activeBtn) return;
-
-        const targetX = activeBtn.offsetLeft;
-        const targetY = activeBtn.offsetTop;
-        const targetW = activeBtn.offsetWidth;
-        const targetH = activeBtn.offsetHeight;
-
-        setPlatformPillReady(true);
-
-        if (!animate || !hasMountedPlatformPill.current || prefersReducedMotion()) {
-          gsap.set(pillEl, {
-            x: targetX,
-            y: targetY,
-            width: targetW,
-            height: targetH,
-            opacity: 1,
-          });
-          hasMountedPlatformPill.current = true;
-        } else {
-          gsap.to(pillEl, {
-            x: targetX,
-            y: targetY,
-            width: targetW,
-            height: targetH,
-            opacity: 1,
-            duration: 0.3,
-            ease: MOTION_EASE.editorial,
-            overwrite: "auto",
-          });
-        }
-      };
-
-      syncPill(true);
-
-      if (gridEl && !prefersReducedMotion()) {
-        const rows = gridEl.querySelectorAll(".ap-cat-row, .ap-cat-empty");
-        if (rows.length > 0) {
-          gsap.fromTo(
-            rows,
-            { y: 10, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.34,
-              stagger: 0.035,
-              ease: MOTION_EASE.crisp,
-              overwrite: "auto",
-              clearProps: "transform,opacity",
-            }
-          );
-        }
-      }
-
-      if (!tabsEl) return;
-      const ro = new ResizeObserver(() => syncPill(false));
-      ro.observe(tabsEl);
-      return () => ro.disconnect();
-    },
-    { scope: pageRef, dependencies: [activeTab] }
-  );
-
   return (
     <div ref={pageRef} className="ap-page">
       <div className="ap-back-row">
@@ -542,23 +320,13 @@ export function ArtistProfileClient({
       <section className="ap-kpi-strip" aria-label="Cross-DSP metrics">
         <div className="ap-kpi-card ap-kpi-featured">
           <span className="ap-kpi-lbl">Combined Tracked Reach</span>
-          <AnimatedMetricValue
-            value={m.combinedTrackedReach}
-            format={formatCompact}
-            className="ap-kpi-val"
-            title={formatExact(m.combinedTrackedReach)}
-          />
+          <span className="ap-kpi-val">{m.combinedTrackedReach}</span>
           <span className="ap-kpi-sub">YouTube + Spotify + Audiomack</span>
         </div>
 
         <div className="ap-kpi-card">
           <span className="ap-kpi-lbl">YouTube Channel Views</span>
-          <AnimatedMetricValue
-            value={m.youtubeTotalViews}
-            format={formatCompact}
-            className="ap-kpi-val"
-            title={formatExact(m.youtubeTotalViews)}
-          />
+          <span className="ap-kpi-val">{m.youtubeTotalViews}</span>
           <span className="ap-kpi-sub">
             {m.youtubeDailyViews != null ? `+${formatCompact(m.youtubeDailyViews)} daily` : ""}
             {m.youtubeDailyViews != null && m.youtubeSubscribers != null ? " · " : ""}
@@ -568,12 +336,7 @@ export function ArtistProfileClient({
 
         <div className="ap-kpi-card">
           <span className="ap-kpi-lbl">Spotify Monthly Listeners</span>
-          <AnimatedMetricValue
-            value={m.spotifyMonthlyListeners}
-            format={formatCompact}
-            className="ap-kpi-val"
-            title={formatExact(m.spotifyMonthlyListeners)}
-          />
+          <span className="ap-kpi-val">{m.spotifyMonthlyListeners}</span>
           <span className="ap-kpi-sub">
             {m.spotifyLifetimeStreams != null
               ? `${formatCompact(m.spotifyLifetimeStreams)} lifetime streams`
@@ -585,12 +348,7 @@ export function ArtistProfileClient({
 
         <div className="ap-kpi-card">
           <span className="ap-kpi-lbl">Audiomack Plays</span>
-          <AnimatedMetricValue
-            value={m.audiomackOverallPlays}
-            format={formatCompact}
-            className="ap-kpi-val"
-            title={formatExact(m.audiomackOverallPlays)}
-          />
+          <span className="ap-kpi-val">{m.audiomackOverallPlays}</span>
           <span className="ap-kpi-sub">
             {m.audiomackAlbumPlays != null && m.audiomackAlbumPlays > 0
               ? `${formatCompact(m.audiomackAlbumPlays)} album plays`
@@ -661,7 +419,7 @@ export function ArtistProfileClient({
 
         <div
           ref={platformTabsRef}
-          className={`ap-platform-tabs${platformPillReady ? " has-gsap-pill" : ""}`}
+          className="ap-platform-tabs"
           role="tablist"
           aria-label="Select DSP platform"
         >
@@ -789,39 +547,19 @@ export function ArtistProfileClient({
         <div className="ap-milestones-grid">
           <div className="ap-ms-card">
             <Trophy size={16} className="ap-ms-icon" aria-hidden="true" />
-            <AnimatedMetricValue
-              value={profile.milestones.careerNo1Count}
-              format={formatInteger}
-              fallback="0"
-              className="ap-ms-val"
-            />
+            <span className="ap-ms-val">{profile.milestones.careerNo1Count}</span>
             <span className="ap-ms-lbl">Flagship #1s</span>
           </div>
           <div className="ap-ms-card">
-            <AnimatedMetricValue
-              value={profile.milestones.careerTop10Count}
-              format={formatInteger}
-              fallback="0"
-              className="ap-ms-val"
-            />
+            <span className="ap-ms-val">{profile.milestones.careerTop10Count}</span>
             <span className="ap-ms-lbl">Top 10 Entries</span>
           </div>
           <div className="ap-ms-card">
-            <AnimatedMetricValue
-              value={profile.milestones.careerChartedSongsCount}
-              format={formatInteger}
-              fallback="0"
-              className="ap-ms-val"
-            />
+            <span className="ap-ms-val">{profile.milestones.careerChartedSongsCount}</span>
             <span className="ap-ms-lbl">Charted Songs</span>
           </div>
           <div className="ap-ms-card">
-            <AnimatedMetricValue
-              value={profile.milestones.careerChartedAlbumsCount}
-              format={formatInteger}
-              fallback="0"
-              className="ap-ms-val"
-            />
+            <span className="ap-ms-val">{profile.milestones.careerChartedAlbumsCount}</span>
             <span className="ap-ms-lbl">Charted Albums</span>
           </div>
           <div className="ap-ms-card">
