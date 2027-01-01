@@ -163,9 +163,8 @@ function parseArtistOverviewJson(
     };
   };
 
-  const rawData = data?.data as
-    | { artist?: typeof data.data extends { artist?: infer A } ? A : never; artistUnion?: typeof data.data extends { artist?: infer A } ? A : never }
-    | undefined;
+  type RawArtist = NonNullable<typeof data.data>["artist"];
+  const rawData = data?.data as { artist?: RawArtist; artistUnion?: RawArtist } | undefined;
   const artist = rawData?.artist ?? rawData?.artistUnion;
   if (!artist) {
     console.warn(
