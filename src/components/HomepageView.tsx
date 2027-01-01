@@ -9,6 +9,7 @@ import { AdSlot } from "./AdSlot";
 import type { HeroSlide } from "./HeroCarousel";
 import { AnimatedBanner } from "./ui/animated-banner";
 import { TiltedGridHero, type TiltedGridImage } from "./ui/tilted-grid-hero";
+import { VeloMarquee } from "./ui/velo-marquee";
 import type { DspIntegrationRecord } from "@/lib/dsp-registry";
 import type { ChartEditionInfo, ChartScope, HydratedChartEntry } from "@/lib/queries";
 
@@ -317,27 +318,18 @@ export function HomepageView({
           </section>
         )}
 
-        {/* TURNTABLE-INSPIRED HORIZONTAL CHART MARQUEE */}
-        <div ref={marqueeRef} className="tt-marquee" aria-label="Bongo Charts quick links">
-          <div ref={marqueeTrackRef} className="tt-marquee-track">
-            {[0, 1].map((dup) => (
-              <div key={dup} className="tt-marquee-group">
-                <Link href="/charts/all-dsp/songs?period=weekly">Official Bongo Top 50</Link>
-                <span aria-hidden="true">•</span>
-                <Link href="/charts/all-dsp/artists?period=weekly">Official Top 25 Artists</Link>
-                <span aria-hidden="true">•</span>
-                <Link href="/charts/all-dsp/albums?period=weekly">Official Top 50 Albums</Link>
-                <span aria-hidden="true">•</span>
-                <Link href="/charts/dsp/apple-music/songs?period=daily">Apple Music Tanzania</Link>
-                <span aria-hidden="true">•</span>
-                <Link href="/charts?tab=youtube">YouTube Tanzania</Link>
-                <span aria-hidden="true">•</span>
-                <Link href="/charts/all-time/all-dsp/songs">All-Time Most Streamed</Link>
-                <span aria-hidden="true">•</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* VELOCITY-REACTIVE HORIZONTAL CHART MARQUEE */}
+        <VeloMarquee
+          ariaLabel="Bongo Charts quick links"
+          items={[
+            { label: "Official Bongo Top 50", href: "/charts/all-dsp/songs?period=weekly" },
+            { label: "Official Top 25 Artists", href: "/charts/all-dsp/artists?period=weekly" },
+            { label: "Official Top 50 Albums", href: "/charts/all-dsp/albums?period=weekly" },
+            { label: "Apple Music Tanzania", href: "/charts/dsp/apple-music/songs?period=daily" },
+            { label: "YouTube Tanzania", href: "/charts?tab=youtube" },
+            { label: "All-Time Most Streamed", href: "/charts/all-time/all-dsp/songs" },
+          ]}
+        />
 
         <main className="page-shell" style={{ flex: 1 }}>
           {/* ANIMATED BANNER */}
