@@ -236,7 +236,7 @@ export async function fetchSpotifyRapidArtistOverview(
   if (!hasRapidApiKey() || !spotifyArtistId) return null;
   await sleep(RAPID_SPACING_MS);
   const res = await rapidSpotifyGet(
-    `/artist_overview/?id=${encodeURIComponent(spotifyArtistId)}`
+    `/artist_overview?id=${encodeURIComponent(spotifyArtistId)}`
   );
   if (!res || !res.json) return null;
   return parseArtistOverviewJson(res.json, spotifyArtistId, fallbackName);
@@ -247,9 +247,11 @@ export async function fetchSpotifyRapidAlbumTracks(
 ): Promise<SpotifyRapidAlbumTracksResult | null> {
   if (!hasRapidApiKey() || !albumId) return null;
   await sleep(RAPID_SPACING_MS);
-  const res = await rapidSpotifyGet(
-    `/album_tracks/?id=${encodeURIComponent(albumId)}&offset=0&limit=50`
-  );
+  const res =
+    (await rapidSpotifyGet(`/partner/album?id=${encodeURIComponent(albumId)}`)) ??
+    (await rapidSpotifyGet(
+      `/album_tracks?id=${encodeURIComponent(albumId)}&offset=0&limit=50`
+    ));
   if (!res || !res.json) return null;
 
   const json = res.json as {
