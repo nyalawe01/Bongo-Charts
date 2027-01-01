@@ -8980,6 +8980,209 @@ body:has(.bc-admin-root) {
   font-weight: 600 !important;
 }
 
+/* ============================================================================
+   ARTIST PROFILE REDESIGN — BORDERLESS, LARGER AVATAR, TOOLTIPS, TOP ALBUM/SONG
+   ============================================================================ */
+.ap-page .ap-hero,
+.ap-page .ap-hero-standing,
+.ap-page .ap-standings-grid,
+.ap-page .ap-standing-card,
+.ap-page .ap-catalog-panel,
+.ap-page .ap-cat-row,
+.ap-page .ap-charting-card,
+.ap-page .ap-top-highlights,
+.ap-page .ap-top-hl-col,
+.ap-page .ap-section-head {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.ap-page .ap-hero,
+.ap-page .ap-hero-standing,
+.ap-page .ap-standings-grid,
+.ap-page .ap-standing-card,
+.ap-page .ap-catalog-panel {
+  background: transparent !important;
+}
+
+.ap-page .ap-standing-card:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+.ap-page .ap-hero-avatar {
+  width: 140px !important;
+  height: 140px !important;
+  min-width: 140px !important;
+  min-height: 140px !important;
+  border: none !important;
+}
+
+@media (max-width: 640px) {
+  .ap-page .ap-hero-avatar {
+    width: 100px !important;
+    height: 100px !important;
+    min-width: 100px !important;
+    min-height: 100px !important;
+  }
+}
+
+/* Hover ? Info Tooltip */
+.ap-info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.55);
+  cursor: help;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.ap-info-tip:hover,
+.ap-info-tip:focus-visible {
+  color: #f1920c;
+  outline: none;
+}
+
+.ap-info-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 240px;
+  padding: 10px 12px;
+  background: #141414;
+  color: #e5e7eb;
+  font-size: 0.76rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: 0;
+  border-radius: 6px !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  z-index: 40;
+}
+
+.ap-info-tip:hover .ap-info-popover,
+.ap-info-tip:focus-visible .ap-info-popover {
+  opacity: 1;
+}
+
+/* Elevated KPI Values & Prominent Sub-Metrics */
+.ap-page .ap-kpi-lbl {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+
+.ap-page .ap-kpi-val {
+  font-size: clamp(1.85rem, 3vw, 2.5rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.1 !important;
+  color: #ffffff !important;
+}
+
+.ap-page .ap-kpi-sub-prominent {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.96rem !important;
+  font-weight: 600 !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  letter-spacing: -0.01em;
+}
+
+/* Borderless 2-Column Top Album & Top Song Highlights */
+.ap-top-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  margin: 12px 0 36px;
+}
+
+.ap-top-hl-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ap-top-hl-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.ap-top-hl-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ap-top-hl-art {
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  object-fit: cover;
+  background: #141414;
+}
+
+.ap-top-hl-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ap-top-hl-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-top-hl-streams {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #f1920c;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .ap-top-highlights {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+}
+
+/* Elevated Career Milestones Typography */
+.ap-page .ap-ms-val {
+  font-size: clamp(2rem, 3.2vw, 2.75rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.1 !important;
+  color: #ffffff !important;
+}
+
+.ap-page .ap-ms-lbl {
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  color: rgba(255, 255, 255, 0.68) !important;
+  margin-top: 6px !important;
+}
+
+
 
 
 

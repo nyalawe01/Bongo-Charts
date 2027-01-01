@@ -3,9 +3,9 @@
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   ArrowUpRight,
   Disc3,
+  HelpCircle,
   Music2,
   TrendingDown,
   TrendingUp,
@@ -19,6 +19,7 @@ import type {
   ArtistProfileData,
 } from "@/lib/artist-profiles";
 import { CountingNumber } from "./ui/counting-number";
+import { BackButton } from "./BackButton";
 
 const PLATFORM_TABS: Array<{ id: ArtistPlatformTabId; label: string }> = [
   { id: "all_dsp", label: "All DSPs" },
@@ -232,12 +233,39 @@ export function ArtistProfileClient({
 
   const m = profile.metrics;
 
+  const fs = profile.flagshipStanding;
+  const previousFlagshipRank =
+    fs?.rank != null
+      ? fs.movementType === "up" && fs.movementDelta != null
+        ? fs.rank + fs.movementDelta
+        : fs.movementType === "down" && fs.movementDelta != null
+        ? fs.rank - fs.movementDelta
+        : fs.movementType === "same"
+        ? fs.rank
+        : null
+      : null;
+
+  const topAlbum =
+    profile.catalogs.all_dsp?.albums?.[0] ??
+    profile.catalogs.spotify?.albums?.[0] ??
+    profile.catalogs.audiomack?.albums?.[0] ??
+    null;
+
+  const topSong =
+    profile.catalogs.all_dsp?.songs?.[0] ??
+    profile.catalogs.spotify?.songs?.[0] ??
+    profile.catalogs.youtube?.songs?.[0] ??
+    profile.catalogs.audiomack?.songs?.[0] ??
+    null;
+
+  const platformStandings = profile.standings.filter(
+    (s) => s.chartSlug !== "all_dsp_artists"
+  );
+
   return (
     <div ref={pageRef} className="ap-page">
       <div className="ap-back-row">
-        <Link href="/artists" className="ap-back-link">
-          <ArrowLeft size={15} aria-hidden="true" /> All Tanzanian Artists
-        </Link>
+        <BackButton fallbackHref="/artists" label="Back" />
         {profile.latestWeeklyEdition && (
           <span className="ap-edition-tag">Week ending {profile.latestWeeklyEdition}</span>
         )}
@@ -277,14 +305,13 @@ export function ArtistProfileClient({
         </div>
 
         <div className="ap-hero-standing">
-          <span className="ap-hs-eyebrow">Flagship Trending Position</span>
-          {profile.flagshipStanding?.rank != null ? (
+          {fs?.rank != null ? (
             <>
               <div className="ap-hs-rank-row">
-                <span className="ap-hs-rank">#{profile.flagshipStanding.rank}</span>
+                <span className="ap-hs-rank">#{fs.rank}</span>
                 <MovementPill
-                  type={profile.flagshipStanding.movementType}
-                  delta={profile.flagshipStanding.movementDelta}
+                  type={fs.movementType}
+                  delta={fs.movementDelta}
                 />
               </div>
               <Link href="/charts/all-dsp/artists?period=weekly" className="ap-hs-chart-link">
@@ -293,15 +320,17 @@ export function ArtistProfileClient({
               <div className="ap-hs-meta">
                 <div>
                   <span className="ap-hs-mlbl">Peak</span>
-                  <span className="ap-hs-mval">#{profile.flagshipStanding.peakRank}</span>
+                  <span className="ap-hs-mval">#{fs.peakRank}</span>
                 </div>
                 <div>
                   <span className="ap-hs-mlbl">Weeks</span>
-                  <span className="ap-hs-mval">{profile.flagshipStanding.weeksOnChart}</span>
+                  <span className="ap-hs-mval">{fs.weeksOnChart}</span>
                 </div>
                 <div>
-                  <span className="ap-hs-mlbl">Active</span>
-                  <span className="ap-hs-mval">{m.activeChartingCount} Songs</span>
+                  <span className="ap-hs-mlbl">Previous</span>
+                  <span className="ap-hs-mval">
+                    {previousFlagshipRank != null ? `#${previousFlagshipRank}` : "—"}
+                  </span>
                 </div>
               </div>
             </>
@@ -356,15 +385,26 @@ export function ArtistProfileClient({
           return (
             <>
               <div className="ap-kpi-card ap-kpi-featured">
-                <span className="ap-kpi-lbl">Combined Tracked Reach</span>
+                <span className="ap-kpi-lbl">
+                  Total Streams
+                  <span
+                    className="ap-info-tip"
+                    tabIndex={0}
+                    aria-label="How total streams are counted"
+                  >
+                    <HelpCircle size={14} aria-hidden="true" />
+                    <span className="ap-info-popover" role="tooltip">
+                      Combined verified lifetime streams and views across YouTube, Spotify, and Audiomack.
+                    </span>
+                  </span>
+                </span>
                 {renderKpiCount(m.combinedTrackedReach)}
-                <span className="ap-kpi-sub">YouTube + Spotify + Audiomack</span>
               </div>
 
               <div className="ap-kpi-card">
                 <span className="ap-kpi-lbl">YouTube Channel Views</span>
                 {renderKpiCount(m.youtubeTotalViews)}
-                <span className="ap-kpi-sub">
+                <span className="ap-kpi-sub-prominent">
                   {m.youtubeDailyViews != null && m.youtubeDailyViews > 0
                     ? `+${formatCompact(m.youtubeDailyViews)} daily`
                     : ""}
@@ -382,7 +422,7 @@ export function ArtistProfileClient({
               <div className="ap-kpi-card">
                 <span className="ap-kpi-lbl">Spotify Monthly Listeners</span>
                 {renderKpiCount(m.spotifyMonthlyListeners)}
-                <span className="ap-kpi-sub">
+                <span className="ap-kpi-sub-prominent">
                   {m.spotifyLifetimeStreams != null
                     ? `${formatCompact(m.spotifyLifetimeStreams)} lifetime streams`
                     : m.spotifyTzRank != null
@@ -394,7 +434,7 @@ export function ArtistProfileClient({
               <div className="ap-kpi-card">
                 <span className="ap-kpi-lbl">Audiomack Plays</span>
                 {renderKpiCount(m.audiomackOverallPlays)}
-                <span className="ap-kpi-sub">
+                <span className="ap-kpi-sub-prominent">
                   {m.audiomackAlbumPlays != null && m.audiomackAlbumPlays > 0
                     ? `${formatCompact(m.audiomackAlbumPlays)} album plays`
                     : m.audiomackTzRank != null
@@ -407,6 +447,91 @@ export function ArtistProfileClient({
         })()}
       </section>
 
+      {/* Borderless 2-Column Top Album & Top Song */}
+      {(topAlbum || topSong) && (
+        <section className="ap-top-highlights" aria-label="Top album and top song">
+          <div className="ap-top-hl-col">
+            <span className="ap-top-hl-eyebrow">Top Album</span>
+            {topAlbum ? (
+              <div className="ap-top-hl-row">
+                {topAlbum.artworkUrl ? (
+                  <img
+                    src={topAlbum.artworkUrl}
+                    alt={topAlbum.title}
+                    className="ap-top-hl-art"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="ap-top-hl-art" />
+                )}
+                <div className="ap-top-hl-meta">
+                  <span className="ap-top-hl-title">{topAlbum.title}</span>
+                  <span className="ap-top-hl-streams">
+                    {topAlbum.metricValue != null && topAlbum.metricValue > 0
+                      ? `${formatCompact(topAlbum.metricValue)} streams`
+                      : topAlbum.peakRank != null
+                      ? `Peak #${topAlbum.peakRank}`
+                      : "Tracked"}
+                    <span
+                      className="ap-info-tip"
+                      tabIndex={0}
+                      aria-label="How album streams are fetched"
+                    >
+                      <HelpCircle size={13} aria-hidden="true" />
+                      <span className="ap-info-popover" role="tooltip">
+                        Aggregated verified album streams fetched from Spotify, YouTube, and Audiomack.
+                      </span>
+                    </span>
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <span className="ap-section-sub">No tracked album yet</span>
+            )}
+          </div>
+
+          <div className="ap-top-hl-col">
+            <span className="ap-top-hl-eyebrow">Top Song</span>
+            {topSong ? (
+              <div className="ap-top-hl-row">
+                {topSong.artworkUrl ? (
+                  <img
+                    src={topSong.artworkUrl}
+                    alt={topSong.title}
+                    className="ap-top-hl-art"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="ap-top-hl-art" />
+                )}
+                <div className="ap-top-hl-meta">
+                  <span className="ap-top-hl-title">{topSong.title}</span>
+                  <span className="ap-top-hl-streams">
+                    {topSong.metricValue != null && topSong.metricValue > 0
+                      ? `${formatCompact(topSong.metricValue)} streams`
+                      : topSong.peakRank != null
+                      ? `Peak #${topSong.peakRank}`
+                      : "Tracked"}
+                    <span
+                      className="ap-info-tip"
+                      tabIndex={0}
+                      aria-label="How song streams are fetched"
+                    >
+                      <HelpCircle size={13} aria-hidden="true" />
+                      <span className="ap-info-popover" role="tooltip">
+                        Aggregated verified song streams and views fetched from Spotify, YouTube, and Audiomack.
+                      </span>
+                    </span>
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <span className="ap-section-sub">No tracked song yet</span>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Platform Chart Standings Matrix */}
       <section className="ap-section">
         <div className="ap-section-head">
@@ -414,7 +539,7 @@ export function ArtistProfileClient({
           <span className="ap-section-sub">Current weekly rankings across all monitored DSPs</span>
         </div>
         <div className="ap-standings-grid">
-          {profile.standings.map((s) => (
+          {platformStandings.map((s) => (
             <Link key={s.chartSlug} href={s.href} className="ap-standing-card">
               <div className="ap-sc-top">
                 <span className="ap-sc-label">{s.label}</span>
