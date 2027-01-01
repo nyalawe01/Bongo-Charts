@@ -71,6 +71,7 @@ jobs:
             import { runSerpApiIngestion } from './src/lib/youtube-ingestion';
             import { syncShazamTanzaniaCharts } from './src/lib/shazam-sync';
             import { syncBoomplayTanzaniaCharts } from './src/lib/boomplay-sync';
+            import { syncBoomplayFullCatalog } from './src/lib/boomplay-catalog-sync';
             import { syncAudiomackAllTimeAndSnapshots } from './src/lib/audiomack-streams-sync';
             import { syncYouTubeAlbums } from './src/lib/youtube-albums-sync';
             import { syncYouTubeArtistChannelViews } from './src/lib/youtube-artist-views-sync';
@@ -116,6 +117,12 @@ jobs:
                 console.log('Boomplay TZ Sync complete:', bpRes);
               } catch (e) {
                 console.warn('Boomplay TZ Sync warning:', e);
+              }
+              try {
+                const bpCat = await syncBoomplayFullCatalog({ maxArtists: 150 });
+                console.log('Boomplay Full TZ Catalog complete:', bpCat);
+              } catch (e) {
+                console.warn('Boomplay Full TZ Catalog warning:', e);
               }
               recomputeChartsForWeek();
               try {
