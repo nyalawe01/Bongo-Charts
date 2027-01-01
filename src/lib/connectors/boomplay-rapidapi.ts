@@ -230,5 +230,36 @@ export async function fetchBoomplayTanzaniaData(): Promise<{
       .slice(0, 50);
   }
 
+  if (weeklySongs.length === 0 && dailySongs.length === 0) {
+    try {
+      const { execFileSync } = await import("child_process");
+      const pathMod = await import("path");
+      const scriptPath = pathMod.join(process.cwd(), "scripts", "fetch-boomplay-tz-charts.py");
+      const stdout = execFileSync("python3", [scriptPath], {
+        encoding: "utf8",
+        timeout: 95000,
+        maxBuffer: 10 * 1024 * 1024,
+      });
+      const parsed = JSON.parse(stdout) as {
+        weeklySongs?: BoomplaySongRow[];
+        dailySongs?: BoomplaySongRow[];
+        weeklyArtists?: BoomplayArtistRow[];
+        weeklyAlbums?: BoomplayAlbumRow[];
+        errors?: string[];
+      };
+      return {
+        weeklySongs: parsed.weeklySongs || [],
+        dailySongs: parsed.dailySongs || [],
+        weeklyArtists: parsed.weeklyArtists || [],
+        weeklyAlbums: parsed.weeklyAlbums || [],
+        errors: [...errors, ...(parsed.errors || [])],
+      };
+    } catch (pwErr) {
+      errors.push(
+        `Playwright Boomplay fallback failed: ${pwErr instanceof Error ? pwErr.message : String(pwErr)}`
+      );
+    }
+  }
+
   return { weeklySongs, dailySongs, weeklyArtists, weeklyAlbums, errors };
 }
