@@ -8673,5 +8673,257 @@ html.nav-scrolled .site-header {
   }
 }
 
+/* ============================================================================
+   ADMIN DASHBOARD — CRISP WHITE SHADCN / DATATABLE-1 THEME (.bc-admin-root)
+   ============================================================================ */
+.bc-admin-root {
+  background: #ffffff !important;
+  color: #111827 !important;
+  min-height: 100vh;
+}
+
+.bc-admin-root *,
+.bc-admin-root *::before,
+.bc-admin-root *::after {
+  border-color: #e5e7eb;
+}
+
+/* Shell, Sidebar, Topbar, Main */
+.bc-admin-root .adm-shell,
+.bc-admin-root .adm-main,
+.bc-admin-root .adm-content,
+.bc-admin-root .adm-sidebar,
+.bc-admin-root .adm-topbar,
+.bc-admin-root .adm-header {
+  background: #ffffff !important;
+  color: #111827 !important;
+}
+
+.bc-admin-root .adm-sidebar {
+  border-right: 1px solid #e5e7eb !important;
+}
+
+.bc-admin-root .adm-topbar,
+.bc-admin-root .adm-header {
+  border-bottom: 1px solid #e5e7eb !important;
+}
+
+.bc-admin-root .adm-nav-item,
+.bc-admin-root .adm-sidebar button,
+.bc-admin-root .adm-sidebar a {
+  background: transparent !important;
+  color: #4b5563 !important;
+  border-radius: 6px !important;
+  font-weight: 500;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.bc-admin-root .adm-nav-item:hover,
+.bc-admin-root .adm-sidebar button:hover,
+.bc-admin-root .adm-sidebar a:hover {
+  background: #f3f4f6 !important;
+  color: #111827 !important;
+}
+
+.bc-admin-root .adm-nav-item.active,
+.bc-admin-root .adm-sidebar button.active,
+.bc-admin-root .adm-sidebar a.active {
+  background: #f3f4f6 !important;
+  color: #111827 !important;
+  font-weight: 600 !important;
+}
+
+/* Cards, Panels, Sections, KPI boxes, Drawers, Modals */
+.bc-admin-root .adm-panel,
+.bc-admin-root .adm-card,
+.bc-admin-root .adm-kpi-card,
+.bc-admin-root .adm-stat-card,
+.bc-admin-root .adm-drawer,
+.bc-admin-root .adm-modal,
+.bc-admin-root .adm-section-card {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04) !important;
+}
+
+.bc-admin-root .adm-panel {
+  overflow: hidden;
+}
+
+.bc-admin-root h1,
+.bc-admin-root h2,
+.bc-admin-root h3,
+.bc-admin-root h4,
+.bc-admin-root strong {
+  color: #111827 !important;
+}
+
+.bc-admin-root p,
+.bc-admin-root .adm-muted,
+.bc-admin-root .adm-sub {
+  color: #6b7280 !important;
+}
+
+/* Toolbar */
+.bc-admin-root .adm-toolbar {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  padding: 14px 18px !important;
+  gap: 10px;
+}
+
+/* Datatable-1 Style Tables */
+.bc-admin-root table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff !important;
+  color: #111827 !important;
+}
+
+.bc-admin-root thead,
+.bc-admin-root thead tr {
+  background: #f9fafb !important;
+}
+
+.bc-admin-root thead th {
+  background: #f9fafb !important;
+  color: #6b7280 !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  padding: 13px 16px !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  white-space: nowrap;
+}
+
+.bc-admin-root tbody tr {
+  background: #ffffff !important;
+  border-bottom: 1px solid #f3f4f6 !important;
+  transition: background 0.14s ease;
+}
+
+.bc-admin-root tbody tr:last-child {
+  border-bottom: none !important;
+}
+
+.bc-admin-root tbody tr:hover {
+  background: #f9fafb !important;
+}
+
+.bc-admin-root tbody td {
+  padding: 14px 16px !important;
+  color: #111827 !important;
+  font-size: 0.875rem !important;
+  vertical-align: middle;
+}
+
+.bc-admin-root tbody td img {
+  border-radius: 9999px !important;
+  object-fit: cover;
+  border: 1px solid #e5e7eb;
+}
+
+/* Pagination */
+.bc-admin-root .adm-pagination,
+.bc-admin-root .adm-table-footer {
+  background: #ffffff !important;
+  border-top: 1px solid #e5e7eb !important;
+  padding: 12px 18px !important;
+  color: #6b7280 !important;
+}
+
+/* Shadcn Buttons */
+.bc-admin-root button,
+.bc-admin-root .adm-btn {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 6px !important;
+  font-weight: 500;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.bc-admin-root button:hover,
+.bc-admin-root .adm-btn:hover {
+  background: #f9fafb !important;
+  border-color: #d1d5db !important;
+}
+
+.bc-admin-root .adm-btn-primary,
+.bc-admin-root button[data-variant="primary"] {
+  background: #111827 !important;
+  color: #ffffff !important;
+  border-color: #111827 !important;
+}
+
+.bc-admin-root .adm-btn-primary:hover,
+.bc-admin-root button[data-variant="primary"]:hover {
+  background: #1f2937 !important;
+  border-color: #1f2937 !important;
+}
+
+/* Shadcn Inputs & Selects */
+.bc-admin-root input,
+.bc-admin-root select,
+.bc-admin-root textarea,
+.bc-admin-root .adm-input,
+.bc-admin-root .adm-select {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03) !important;
+}
+
+.bc-admin-root input::placeholder,
+.bc-admin-root textarea::placeholder {
+  color: #9ca3af !important;
+}
+
+.bc-admin-root input:focus,
+.bc-admin-root select:focus,
+.bc-admin-root textarea:focus {
+  border-color: #9ca3af !important;
+  outline: none !important;
+}
+
+/* Shadcn Badges */
+.bc-admin-root .adm-badge,
+.bc-admin-root .adm-pill {
+  border-radius: 9999px !important;
+  font-weight: 600;
+  font-size: 0.72rem;
+  padding: 2px 10px;
+  border: 1px solid #e5e7eb !important;
+  background: #f9fafb !important;
+  color: #374151 !important;
+}
+
+.bc-admin-root .adm-badge-green,
+.bc-admin-root .adm-badge-ok,
+.bc-admin-root .adm-badge-success {
+  background: #ecfdf5 !important;
+  color: #15803d !important;
+  border-color: #bbf7d0 !important;
+}
+
+.bc-admin-root .adm-badge-amber,
+.bc-admin-root .adm-badge-warn {
+  background: #fffbeb !important;
+  color: #b45309 !important;
+  border-color: #fde68a !important;
+}
+
+.bc-admin-root .adm-badge-red,
+.bc-admin-root .adm-badge-danger {
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+  border-color: #fecaca !important;
+}
+
+
 
 
