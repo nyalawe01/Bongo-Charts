@@ -94,7 +94,7 @@ jobs:
               }
               recomputeChartsForWeek();
               try {
-                const spRes = await syncSpotifyFullCatalog({ refreshMonthlyListeners: false, maxRapidRequests: 0 });
+                const spRes = await syncSpotifyFullCatalog({ refreshMonthlyListeners: false, maxRapidRequests: 25 });
                 console.log('Spotify Full Catalog complete:', spRes);
               } catch (e) {
                 console.warn('Spotify Full Catalog warning:', e);
