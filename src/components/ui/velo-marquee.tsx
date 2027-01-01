@@ -87,7 +87,7 @@ export function VeloMarquee({
                   {item.label}
                 </Link>
                 <span className="velo-marquee-sep" aria-hidden="true">
-                  /
+                  ★
                 </span>
               </React.Fragment>
             ))}
