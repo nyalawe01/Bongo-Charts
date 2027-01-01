@@ -41,27 +41,33 @@ export const BOOMPLAY_TZ_PLAYLISTS = {
 };
 
 function getConfig() {
+  const localUrl = (process.env.BOOMPLAY_LOCAL_URL || "").trim().replace(/\/+$/, "");
   const apiKey = process.env.RAPIDAPI_KEY || "";
   const host =
     process.env.BOOMPLAY_RAPIDAPI_HOST ||
     "best-boomplay-scraper-free-1000-calls.p.rapidapi.com";
-  return { apiKey, host };
+  return { localUrl, apiKey, host };
 }
 
 export function hasBoomplayCredentials(): boolean {
-  return Boolean(process.env.RAPIDAPI_KEY);
+  return Boolean(process.env.BOOMPLAY_LOCAL_URL || process.env.RAPIDAPI_KEY);
 }
 
 async function boomplayGet<T>(pathAndQuery: string): Promise<T | null> {
-  const { apiKey, host } = getConfig();
-  if (!apiKey) return null;
+  const { localUrl, apiKey, host } = getConfig();
+  if (!localUrl && !apiKey) return null;
 
-  const res = await fetch(`https://${host}${pathAndQuery}`, {
-    headers: {
-      "x-rapidapi-key": apiKey,
-      "x-rapidapi-host": host,
-    },
-    signal: AbortSignal.timeout(15000),
+  const url = localUrl ? `${localUrl}${pathAndQuery}` : `https://${host}${pathAndQuery}`;
+  const headers: Record<string, string> = localUrl
+    ? {}
+    : {
+        "x-rapidapi-key": apiKey,
+        "x-rapidapi-host": host,
+      };
+
+  const res = await fetch(url, {
+    headers,
+    signal: AbortSignal.timeout(20000),
     cache: "no-store",
   });
   if (!res.ok) {
@@ -73,7 +79,7 @@ async function boomplayGet<T>(pathAndQuery: string): Promise<T | null> {
       bodySnippet = "";
     }
     const suffix = bodySnippet ? ` — ${bodySnippet}` : "";
-    throw new Error(`Boomplay RapidAPI ${pathAndQuery} returned HTTP ${res.status}${suffix}`);
+    throw new Error(`Boomplay API ${pathAndQuery} returned HTTP ${res.status}${suffix}`);
   }
   return (await res.json()) as T;
 }

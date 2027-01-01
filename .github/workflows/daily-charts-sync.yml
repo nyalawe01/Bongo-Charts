@@ -31,12 +31,29 @@ jobs:
           python3 -m playwright install chromium
           python3 -m playwright install-deps chromium || true
 
+      - name: Start open-source Boomplay Scraper (localhost:8000)
+        run: |
+          git clone --depth 1 https://github.com/omkarcloud/boomplay-scraper.git /tmp/boomplay-scraper || true
+          if [ -d /tmp/boomplay-scraper ]; then
+            cd /tmp/boomplay-scraper
+            python3 -m pip install --quiet -r requirements.txt || true
+            nohup python3 -m uvicorn main:app --host 127.0.0.1 --port 8000 > /tmp/boomplay-scraper.log 2>&1 &
+            for i in $(seq 1 20); do
+              if curl -sf http://127.0.0.1:8000/docs >/dev/null 2>&1 || curl -sf http://127.0.0.1:8000/ >/dev/null 2>&1; then
+                echo "Boomplay scraper ready on 127.0.0.1:8000"
+                break
+              fi
+              sleep 1
+            done
+          fi
+
       - name: Run Tanzania 24-Hour DSP + YouTube Daily Sync & Checkpoint SQLite
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY || secrets.SERPAPI_API_KEY }}
           SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          BOOMPLAY_LOCAL_URL: http://127.0.0.1:8000
           BOOMPLAY_RAPIDAPI_HOST: ${{ secrets.BOOMPLAY_RAPIDAPI_HOST }}
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
