@@ -44,7 +44,8 @@ export interface SpotifyRapidAlbumTracksResult {
   }>;
 }
 
-const SPOTIFY23_HOST = "spotify23.p.rapidapi.com";
+const SPOTIFY23_HOST =
+  process.env.SPOTIFY_RAPIDAPI_HOST || "spotify81.p.rapidapi.com";
 const RAPID_SPACING_MS = 250;
 
 function sleep(ms: number): Promise<void> {
