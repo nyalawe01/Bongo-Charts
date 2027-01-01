@@ -29,6 +29,7 @@ const PLATFORM_META: Record<AllTimePlatform, { label: string; metricLabel: strin
   spotify: { label: "Spotify All-Time", metricLabel: "Total Spotify Streams" },
   audiomack: { label: "Audiomack All-Time", metricLabel: "Total Audiomack Plays" },
   youtube: { label: "YouTube All-Time", metricLabel: "Total YouTube Views" },
+  boomplay: { label: "Boomplay All-Time", metricLabel: "Total Boomplay Plays" },
 };
 
 const CATEGORY_LABELS: Record<AllTimeCategory, string> = {

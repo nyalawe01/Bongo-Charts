@@ -451,6 +451,30 @@ export default async function ChartsDirectoryPage() {
       heading: "All-Time Most Streamed",
       cards: [
         {
+          title: "Boomplay Most Streamed Artists",
+          description:
+            "All-time lifetime Boomplay plays leaderboard for Tanzanian artists.",
+          href: "/charts/all-time/boomplay/artists",
+          topper: await getAllTimeTopper("boomplay", "artists", avatarMap),
+          variant: "amber",
+        },
+        {
+          title: "Boomplay Most Streamed Albums",
+          description:
+            "The most-streamed Tanzanian albums of all time on Boomplay.",
+          href: "/charts/all-time/boomplay/albums",
+          topper: await getAllTimeTopper("boomplay", "albums", avatarMap),
+          variant: "dark",
+        },
+        {
+          title: "Boomplay Most Streamed Songs",
+          description:
+            "The most-streamed Tanzanian songs of all time on Boomplay.",
+          href: "/charts/all-time/boomplay/songs",
+          topper: await getAllTimeTopper("boomplay", "songs", avatarMap),
+          variant: "dark",
+        },
+        {
           title: "YouTube Most Viewed Artists",
           description:
             "All-time lifetime YouTube channel views leaderboard for Tanzanian artists across Bongo Flava, Gospel, and Hip-Hop.",

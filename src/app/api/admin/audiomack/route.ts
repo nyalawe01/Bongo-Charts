@@ -1,3 +1,4 @@
+import { verifyAdminRequest } from "@/lib/admin-auth";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getRedisClient } from "@/lib/redis";
@@ -30,7 +31,10 @@ function ensureTable() {
   return db;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = await verifyAdminRequest(request, "read_only");
+  if (!auth.ok) return auth.response;
+
   const map = new Map<string, TrackedArtistRecord>();
 
   try {
@@ -92,6 +96,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await verifyAdminRequest(request, "data_curator");
+  if (!auth.ok) return auth.response;
+
   try {
     const body = (await request.json()) as { profileUrl?: string };
     const slug = normalizeAudiomackSlug(body?.profileUrl || "");
@@ -165,6 +172,9 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const auth = await verifyAdminRequest(request, "chart_admin");
+  if (!auth.ok) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const slug = normalizeAudiomackSlug(searchParams.get("slug") || "");

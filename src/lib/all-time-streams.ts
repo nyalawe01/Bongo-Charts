@@ -11,7 +11,7 @@ import {
 } from "./connectors/apify-spotify";
 import { normalizeAlbumTitle, normalizeArtistName, normalizeTitle } from "./normalize";
 
-export type AllTimePlatform = "all_dsp" | "spotify" | "audiomack" | "youtube";
+export type AllTimePlatform = "all_dsp" | "spotify" | "audiomack" | "youtube" | "boomplay";
 export type AllTimeCategory = "songs" | "albums" | "artists";
 
 export interface AllTimeEntry {
@@ -1156,13 +1156,14 @@ const METRIC_TYPE_MAP: Record<AllTimePlatform, string> = {
   spotify: "spotify_streams",
   audiomack: "audiomack_plays",
   youtube: "youtube_views",
+  boomplay: "boomplay_plays",
 };
 
 export async function persistAllTimeSnapshotsToSupabase(snapshotDate: string): Promise<void> {
   const sb = getSupabaseAdmin();
   if (!sb) return;
 
-  const platforms: AllTimePlatform[] = ["youtube", "audiomack", "spotify", "all_dsp"];
+  const platforms: AllTimePlatform[] = ["youtube", "audiomack", "spotify", "boomplay", "all_dsp"];
   const categories: AllTimeCategory[] = ["songs", "albums", "artists"];
 
   for (const platform of platforms) {

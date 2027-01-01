@@ -1,3 +1,4 @@
+import { verifyAdminRequest } from "@/lib/admin-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { normalizeArtistName, slugify } from "@/lib/normalize";
@@ -11,6 +12,9 @@ import { parseYouTubeChannelInput } from "@/lib/connectors/youtube";
 import { recomputeChartsForWeek } from "@/lib/pipeline";
 
 export async function GET(req: NextRequest) {
+  const auth = await verifyAdminRequest(req, "read_only");
+  if (!auth.ok) return auth.response;
+
   const db = getDb();
   const { searchParams } = new URL(req.url);
   const filter = searchParams.get("filter") || "tanzanian";
@@ -50,6 +54,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await verifyAdminRequest(req, "data_curator");
+  if (!auth.ok) return auth.response;
+
   const db = getDb();
   const body = (await req.json()) as {
     name?: string;
@@ -178,6 +185,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const auth = await verifyAdminRequest(req, "data_curator");
+  if (!auth.ok) return auth.response;
+
   const db = getDb();
   const body = (await req.json()) as {
     id: string;

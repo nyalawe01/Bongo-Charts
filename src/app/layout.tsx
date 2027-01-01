@@ -112,6 +112,29 @@ export default function RootLayout({
             crossOrigin="anonymous"
           />
         )}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  name: "Bongo Charts",
+                  url: "https://www.bongo-chart.com",
+                  logo: "https://www.bongo-chart.com/images/bongo-charts-logo.png",
+                },
+                {
+                  "@type": "WebSite",
+                  name: "Bongo Charts",
+                  url: "https://www.bongo-chart.com",
+                  description:
+                    "Official Tanzanian music charts across Apple Music, Spotify, YouTube, Boomplay, Audiomack, and Shazam.",
+                },
+              ],
+            }),
+          }}
+        />
       </head>
       <body>
         <Suspense fallback={null}>
