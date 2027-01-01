@@ -402,16 +402,6 @@ export function ArtistProfileClient({
                     : "Solo + lead + featured"}
                 </span>
               </div>
-
-              <div className="ap-kpi-card">
-                <span className="ap-kpi-lbl">Tracked Catalog</span>
-                <span className="ap-kpi-val" style={{ fontVariantNumeric: "tabular-nums" }}>
-                  <CountingNumber target={m.trackedSongsCount} /> / <CountingNumber target={m.trackedAlbumsCount} />
-                </span>
-                <span className="ap-kpi-sub">
-                  <Music2 size={11} aria-hidden="true" /> Songs · <Disc3 size={11} aria-hidden="true" /> Albums
-                </span>
-              </div>
             </>
           );
         })()}
