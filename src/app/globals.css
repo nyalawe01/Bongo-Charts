@@ -8577,6 +8577,13 @@ html.nav-scrolled .site-header {
 }
 
 /* Artist Profile KPI & Career Milestones — Borderless */
+.ap-kpi-strip,
+.ap-milestones-grid {
+  border: none !important;
+  background: transparent !important;
+  gap: 12px !important;
+}
+
 .ap-kpi-card,
 .ap-kpi-card.ap-kpi-featured,
 .ap-ms-card {
