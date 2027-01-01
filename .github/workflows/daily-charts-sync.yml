@@ -40,6 +40,8 @@ jobs:
           BOOMPLAY_RAPIDAPI_HOST: ${{ secrets.BOOMPLAY_RAPIDAPI_HOST }}
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           ./node_modules/.bin/tsx -e "
             import { runFullTanzaniaSync, recomputeChartsForWeek } from './src/lib/pipeline';
@@ -54,7 +56,7 @@ jobs:
               syncSpotifyFullCatalog,
               syncSpotifyMonthlyListenersDirect,
             } from './src/lib/spotify-sync';
-            import { syncYouTubeAllTimeSongs, rebuildAllDspAllTimeCharts } from './src/lib/all-time-streams';
+            import { syncYouTubeAllTimeSongs, rebuildAllDspAllTimeCharts, persistAllTimeSnapshotsToSupabase } from './src/lib/all-time-streams';
             import { getDb } from './src/lib/db';
             (async () => {
               try {
@@ -140,6 +142,12 @@ jobs:
                 console.log('All-DSP All-Time Rebuild complete:', allDspAt);
               } catch (e) {
                 console.warn('All-DSP All-Time Rebuild warning:', e);
+              }
+              try {
+                await persistAllTimeSnapshotsToSupabase(new Date().toISOString().slice(0, 10));
+                console.log('Supabase all-time snapshots mirror complete.');
+              } catch (e) {
+                console.warn('Supabase mirror warning:', e);
               }
               const db = getDb();
               db.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE; VACUUM;');
