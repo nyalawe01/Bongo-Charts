@@ -178,7 +178,11 @@ export async function syncBoomplayFullCatalog(opts?: { maxArtists?: number }): P
     artistsMatched += 1;
 
     const [details, songsRes, albumsRes] = await Promise.all([
-      bpGet<Record<string, unknown>>(`/artists/details?artist=${encodeURIComponent(bpArtistId)}`),
+      bpGet<{
+        artist?: Record<string, unknown>;
+        top_songs?: Array<Record<string, unknown>>;
+        albums?: Array<Record<string, unknown>>;
+      }>(`/artists/details?artist=${encodeURIComponent(bpArtistId)}`),
       bpGet<{ songs?: Array<Record<string, unknown>>; tracks?: Array<Record<string, unknown>> }>(
         `/artists/songs?artist=${encodeURIComponent(bpArtistId)}&page=1`
       ),
@@ -187,13 +191,30 @@ export async function syncBoomplayFullCatalog(opts?: { maxArtists?: number }): P
       ),
     ]);
 
-    const songItems = songsRes?.songs ?? songsRes?.tracks ?? [];
+    const songItems =
+      (songsRes?.songs?.length ? songsRes.songs : details?.top_songs) ?? [];
     let summedSongPlays = 0;
-    for (const s of songItems) {
+
+    // For top 5 songs per artist whose list item omits play_count, fetch /songs/details
+    const topSongsToEnrich = songItems.slice(0, 5);
+    const enrichedSongs = await Promise.all(
+      topSongsToEnrich.map(async (s) => {
+        const sid = String(s.web_id || s.id || "");
+        let plays = extractPlayCount(s);
+        if (plays === 0 && sid) {
+          const sDet = await bpGet<{ song?: Record<string, unknown> } & Record<string, unknown>>(
+            `/songs/details?song=${encodeURIComponent(sid)}`
+          );
+          plays = extractPlayCount(sDet?.song ?? sDet);
+        }
+        return { s, plays };
+      })
+    );
+
+    for (const { s, plays } of enrichedSongs) {
       const sid = String(s.web_id || s.id || "");
       const title = String(s.name || s.title || "").trim();
       if (!sid || !title) continue;
-      const plays = extractPlayCount(s);
       summedSongPlays += plays;
       if (plays > 0) {
         const existing = songMap.get(sid);
@@ -209,7 +230,8 @@ export async function syncBoomplayFullCatalog(opts?: { maxArtists?: number }): P
       }
     }
 
-    const albumItems = albumsRes?.albums ?? [];
+    const albumItems =
+      (albumsRes?.albums?.length ? albumsRes.albums : details?.albums) ?? [];
     for (const alb of albumItems) {
       const aid = String(alb.web_id || alb.id || "");
       const title = String(alb.name || alb.title || "").trim();
@@ -229,18 +251,19 @@ export async function syncBoomplayFullCatalog(opts?: { maxArtists?: number }): P
       }
     }
 
-    const detailPlays = extractPlayCount(details ?? match);
-    const totalPlays = detailPlays > 0 ? detailPlays : summedSongPlays;
+    const artistObj = details?.artist ?? details ?? match;
+    const detailPlays = extractPlayCount(artistObj);
+    const totalPlays = detailPlays > 0 ? detailPlays : (match?.plays ?? 0) > 0 ? match!.plays : summedSongPlays;
     if (totalPlays > 0) {
       artistMap.set(bpArtistId, {
         id: bpArtistId,
         name: artist.name,
-        artworkUrl: artist.image_url ?? extractImage(details ?? match),
+        artworkUrl: artist.image_url ?? extractImage(artistObj),
         totalPlays,
       });
     }
 
-    await sleep(120);
+    await sleep(100);
   }
 
   // Persist into `all_time_entries` (`platform = 'boomplay'`)
