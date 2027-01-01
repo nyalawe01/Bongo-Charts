@@ -8676,10 +8676,18 @@ html.nav-scrolled .site-header {
 /* ============================================================================
    ADMIN DASHBOARD — CRISP WHITE SHADCN / DATATABLE-1 THEME (.bc-admin-root)
    ============================================================================ */
+html:has(.bc-admin-root),
+body:has(.bc-admin-root) {
+  background: #ffffff !important;
+  overflow: hidden !important;
+  height: 100vh !important;
+}
+
 .bc-admin-root {
   background: #ffffff !important;
   color: #111827 !important;
-  min-height: 100vh;
+  height: 100vh !important;
+  overflow: hidden !important;
 }
 
 .bc-admin-root *,
@@ -8688,9 +8696,24 @@ html.nav-scrolled .site-header {
   border-color: #e5e7eb;
 }
 
-/* Shell, Sidebar, Topbar, Main */
-.bc-admin-root .adm-shell,
-.bc-admin-root .adm-main,
+/* Shell, Sidebar, Topbar, Main — Stagnant Sidebar, Scrolling Body */
+.bc-admin-root .adm-shell {
+  background: #ffffff !important;
+  color: #111827 !important;
+  height: 100vh !important;
+  overflow: hidden !important;
+  display: flex !important;
+}
+
+.bc-admin-root .adm-main {
+  background: #ffffff !important;
+  color: #111827 !important;
+  flex: 1 !important;
+  height: 100vh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
 .bc-admin-root .adm-content,
 .bc-admin-root .adm-sidebar,
 .bc-admin-root .adm-topbar,
@@ -8701,12 +8724,10 @@ html.nav-scrolled .site-header {
 
 .bc-admin-root .adm-sidebar {
   border-right: 1px solid #e5e7eb !important;
-  position: sticky !important;
-  top: 0 !important;
+  position: relative !important;
   height: 100vh !important;
   max-height: 100vh !important;
   overflow-y: auto !important;
-  align-self: flex-start !important;
   flex-shrink: 0 !important;
 }
 
@@ -8929,6 +8950,34 @@ html.nav-scrolled .site-header {
   background: #fef2f2 !important;
   color: #b91c1c !important;
   border-color: #fecaca !important;
+}
+
+/* Sidebar nav links: plain white with NO borders; only active item highlighted */
+.bc-admin-root .adm-sidebar .adm-nav-item,
+.bc-admin-root .adm-sidebar button,
+.bc-admin-root .adm-sidebar a {
+  background: #ffffff !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #4b5563 !important;
+  border-radius: 6px !important;
+}
+
+.bc-admin-root .adm-sidebar .adm-nav-item:hover,
+.bc-admin-root .adm-sidebar button:hover,
+.bc-admin-root .adm-sidebar a:hover {
+  background: #f9fafb !important;
+  border: none !important;
+  color: #111827 !important;
+}
+
+.bc-admin-root .adm-sidebar .adm-nav-item.active,
+.bc-admin-root .adm-sidebar button.active,
+.bc-admin-root .adm-sidebar a.active {
+  background: #f3f4f6 !important;
+  border: none !important;
+  color: #111827 !important;
+  font-weight: 600 !important;
 }
 
 
