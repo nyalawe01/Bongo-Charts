@@ -387,6 +387,44 @@ export default async function ChartsDirectoryPage() {
       ],
     },
     {
+      id: "boomplay",
+      heading: "Boomplay Tanzania",
+      cards: [
+        {
+          title: "Boomplay Top 50 Songs (Weekly)",
+          description:
+            "Official weekly ranking of Tanzania's top-streamed songs on Boomplay.",
+          href: "/charts/dsp/boomplay/songs?period=weekly",
+          topper: getDspTopper("individual-dsp", "songs", "weekly", avatarMap, "boomplay"),
+          variant: "amber",
+        },
+        {
+          title: "Boomplay Top 50 Songs (Daily)",
+          description:
+            "Daily Top 50 songs trending across Tanzania on Boomplay.",
+          href: "/charts/dsp/boomplay/songs?period=daily",
+          topper: getDspTopper("individual-dsp", "songs", "daily", avatarMap, "boomplay"),
+          variant: "dark",
+        },
+        {
+          title: "Boomplay Top 50 Albums",
+          description:
+            "Weekly ranking of the top-performing Tanzanian albums on Boomplay.",
+          href: "/charts/dsp/boomplay/albums?period=weekly",
+          topper: getDspTopper("individual-dsp", "albums", "weekly", avatarMap, "boomplay"),
+          variant: "dark",
+        },
+        {
+          title: "Boomplay Top 25 Artists",
+          description:
+            "Weekly ranking of the top-performing Tanzanian artists on Boomplay.",
+          href: "/charts/dsp/boomplay/artists?period=weekly",
+          topper: getDspTopper("individual-dsp", "artists", "weekly", avatarMap, "boomplay"),
+          variant: "elevated",
+        },
+      ],
+    },
+    {
       id: "shazam",
       heading: "Shazam Tanzania",
       cards: [
