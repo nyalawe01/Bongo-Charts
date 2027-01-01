@@ -37,14 +37,20 @@ jobs:
           if [ -d /tmp/boomplay-scraper ]; then
             cd /tmp/boomplay-scraper
             python3 -m pip install --quiet -r requirements.txt || true
-            nohup python3 -m uvicorn main:app --host 127.0.0.1 --port 8000 > /tmp/boomplay-scraper.log 2>&1 &
-            for i in $(seq 1 20); do
-              if curl -sf http://127.0.0.1:8000/docs >/dev/null 2>&1 || curl -sf http://127.0.0.1:8000/ >/dev/null 2>&1; then
+            nohup python3 run.py > /tmp/boomplay-scraper.log 2>&1 &
+            READY=0
+            for i in $(seq 1 25); do
+              if curl -sf "http://127.0.0.1:8000/" >/dev/null 2>&1 || curl -s "http://127.0.0.1:8000/charts?country=TZ" | grep -q '{'; then
                 echo "Boomplay scraper ready on 127.0.0.1:8000"
+                READY=1
                 break
               fi
               sleep 1
             done
+            if [ "$READY" -eq 0 ]; then
+              echo "Boomplay scraper log:"
+              tail -n 30 /tmp/boomplay-scraper.log || true
+            fi
           fi
 
       - name: Run Tanzania 24-Hour DSP + YouTube Daily Sync & Checkpoint SQLite
