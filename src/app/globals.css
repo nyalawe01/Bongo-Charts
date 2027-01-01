@@ -8701,6 +8701,13 @@ html.nav-scrolled .site-header {
 
 .bc-admin-root .adm-sidebar {
   border-right: 1px solid #e5e7eb !important;
+  position: sticky !important;
+  top: 0 !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  overflow-y: auto !important;
+  align-self: flex-start !important;
+  flex-shrink: 0 !important;
 }
 
 .bc-admin-root .adm-topbar,
