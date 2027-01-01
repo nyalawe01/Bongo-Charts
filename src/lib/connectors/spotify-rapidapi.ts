@@ -74,16 +74,21 @@ async function rapidSpotifyGet(
         cache: "no-store",
       });
       if (res.status === 401 || res.status === 403) {
+        const body = await res.text().catch(() => "");
+        console.warn(`[spotify-rapidapi] ${res.status} on ${pathAndQuery}: ${body.slice(0, 160)}`);
         return { status: res.status, json: null };
       }
       if (!res.ok) {
         if (attempt === 0) continue;
+        const body = await res.text().catch(() => "");
+        console.warn(`[spotify-rapidapi] ${res.status} on ${pathAndQuery}: ${body.slice(0, 160)}`);
         return { status: res.status, json: null };
       }
       const json = (await res.json()) as unknown;
       return { status: res.status, json };
-    } catch {
+    } catch (err) {
       if (attempt === 0) continue;
+      console.warn(`[spotify-rapidapi] fetch error on ${pathAndQuery}:`, err);
       return null;
     }
   }
@@ -158,8 +163,16 @@ function parseArtistOverviewJson(
     };
   };
 
-  const artist = data?.data?.artist;
-  if (!artist) return null;
+  const rawData = data?.data as
+    | { artist?: typeof data.data extends { artist?: infer A } ? A : never; artistUnion?: typeof data.data extends { artist?: infer A } ? A : never }
+    | undefined;
+  const artist = rawData?.artist ?? rawData?.artistUnion;
+  if (!artist) {
+    console.warn(
+      `[spotify-rapidapi] parseArtistOverviewJson missing artist/artistUnion for ${spotifyArtistId}; keys=${Object.keys((json as Record<string, unknown>) || {}).join(",")}`
+    );
+    return null;
+  }
 
   const monthlyListeners = Number(artist.stats?.monthlyListeners ?? 0);
   const followers = Number(artist.stats?.followers ?? 0);
