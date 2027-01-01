@@ -76,7 +76,39 @@ export default async function AllTimeChartPage({
       ? "Total Plays"
       : "Total Streams";
 
-  const rows: OfficialChartRowItem[] = chart.entries.slice(0, 50).map((entry) => {
+  const displayEntries = chart.entries.slice(0, 50);
+
+  // Fill any remaining missing Spotify song/album cover art via Spotify's public oEmbed endpoint
+  const oembedArtMap = new Map<string, string>();
+  if (platform === "spotify" && category !== "artists") {
+    const missingSpotify = displayEntries.filter(
+      (e) => !e.artworkUrl && e.entityKey.startsWith(`spotify::${category}::`)
+    );
+    if (missingSpotify.length > 0) {
+      const oembedType = category === "albums" ? "album" : "track";
+      await Promise.all(
+        missingSpotify.map(async (entry) => {
+          const spotifyId = entry.entityKey.split("::").pop();
+          if (!spotifyId) return;
+          try {
+            const res = await fetch(
+              `https://open.spotify.com/oembed?url=https://open.spotify.com/${oembedType}/${encodeURIComponent(spotifyId)}`,
+              { signal: AbortSignal.timeout(3500), next: { revalidate: 86400 } }
+            );
+            if (!res.ok) return;
+            const data = (await res.json()) as { thumbnail_url?: string };
+            if (data.thumbnail_url) {
+              oembedArtMap.set(entry.entityKey, data.thumbnail_url);
+            }
+          } catch {
+            // ignore timeout/network errors
+          }
+        })
+      );
+    }
+  }
+
+  const rows: OfficialChartRowItem[] = displayEntries.map((entry) => {
     let movementType: OfficialChartRowItem["movementType"] = "inaugural";
     let movementDelta: number | null = null;
     if (!chart.hasPriorSnapshot) {
@@ -112,7 +144,7 @@ export default async function AllTimeChartPage({
       artworkUrl:
         category === "artists"
           ? resolveArtistAvatar(entry.title, entry.artworkUrl, avatarMap)
-          : entry.artworkUrl,
+          : entry.artworkUrl ?? oembedArtMap.get(entry.entityKey) ?? null,
       movementType,
       movementDelta,
       lastWeekRank: null,

@@ -1051,6 +1051,57 @@ export function getAllTimeChart(
     breakdown_json: string;
   }>;
 
+  const idArtMap = new Map<string, string>();
+  const titleArtMap = new Map<string, string>();
+  if (category !== "artists" && rows.some((r) => !r.artwork_url)) {
+    try {
+      const songArts = db
+        .prepare(
+          "SELECT spotify_track_id, LOWER(TRIM(title)) AS norm_title, artwork_url FROM songs WHERE artwork_url IS NOT NULL AND artwork_url != ''"
+        )
+        .all() as Array<{
+        spotify_track_id: string | null;
+        norm_title: string | null;
+        artwork_url: string;
+      }>;
+      for (const s of songArts) {
+        if (s.spotify_track_id) idArtMap.set(s.spotify_track_id, s.artwork_url);
+        if (s.norm_title && !titleArtMap.has(s.norm_title)) {
+          titleArtMap.set(s.norm_title, s.artwork_url);
+        }
+      }
+
+      const cacheArts = db
+        .prepare(
+          "SELECT entity_id, LOWER(TRIM(title)) AS norm_title, artwork_url FROM spotify_catalog_cache WHERE artwork_url IS NOT NULL AND artwork_url != ''"
+        )
+        .all() as Array<{
+        entity_id: string | null;
+        norm_title: string | null;
+        artwork_url: string;
+      }>;
+      for (const c of cacheArts) {
+        if (c.entity_id && !idArtMap.has(c.entity_id)) idArtMap.set(c.entity_id, c.artwork_url);
+        if (c.norm_title && !titleArtMap.has(c.norm_title)) {
+          titleArtMap.set(c.norm_title, c.artwork_url);
+        }
+      }
+
+      const chartArts = db
+        .prepare(
+          "SELECT LOWER(TRIM(display_title)) AS norm_title, artwork_url FROM chart_entries WHERE artwork_url IS NOT NULL AND artwork_url != ''"
+        )
+        .all() as Array<{ norm_title: string | null; artwork_url: string }>;
+      for (const ce of chartArts) {
+        if (ce.norm_title && !titleArtMap.has(ce.norm_title)) {
+          titleArtMap.set(ce.norm_title, ce.artwork_url);
+        }
+      }
+    } catch {
+      // ignore fallback lookup errors
+    }
+  }
+
   return {
     platform,
     category,
@@ -1062,6 +1113,16 @@ export function getAllTimeChart(
         breakdown = JSON.parse(r.breakdown_json || "{}");
       } catch {
         breakdown = {};
+      }
+      let artworkUrl = r.artwork_url;
+      if (!artworkUrl && category !== "artists") {
+        const keyParts = r.entity_key.split("::");
+        const extId = keyParts[keyParts.length - 1];
+        const normTitle = r.title.trim().toLowerCase();
+        artworkUrl =
+          (extId ? idArtMap.get(extId) : undefined) ??
+          titleArtMap.get(normTitle) ??
+          null;
       }
       return {
         id: r.id,
@@ -1075,7 +1136,7 @@ export function getAllTimeChart(
         entityKey: r.entity_key,
         title: r.title,
         artist: r.artist,
-        artworkUrl: r.artwork_url,
+        artworkUrl,
         totalStreams: r.total_streams,
         streamsDelta: r.streams_delta,
         breakdown,
