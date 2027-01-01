@@ -1178,6 +1178,7 @@ export async function getAllTimeChartAsync(
   platform: AllTimePlatform,
   category: AllTimeCategory
 ): Promise<AllTimeChartResult> {
+  const local = getAllTimeChart(platform, category);
   const sb = getSupabaseAdmin();
   if (sb) {
     try {
@@ -1199,7 +1200,13 @@ export async function getAllTimeChartAsync(
           .eq("snapshot_id", snap.id)
           .order("rank", { ascending: true });
 
-        if (Array.isArray(rows) && rows.length > 0) {
+        if (
+          Array.isArray(rows) &&
+          rows.length > 0 &&
+          (local.entries.length === 0 ||
+            (String(snap.snapshot_date) >= local.snapshotDate &&
+              rows.length >= local.entries.length))
+        ) {
           return {
             platform,
             category,
@@ -1230,5 +1237,5 @@ export async function getAllTimeChartAsync(
     }
   }
 
-  return getAllTimeChart(platform, category);
+  return local;
 }
