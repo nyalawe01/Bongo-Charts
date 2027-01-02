@@ -230,12 +230,35 @@ export async function syncBoomplayFullCatalog(opts?: { maxArtists?: number }): P
       }
     }
 
-    const albumItems =
-      (albumsRes?.albums?.length ? albumsRes.albums : details?.albums) ?? [];
-    for (const alb of albumItems) {
+    const albumPages = await Promise.all([
+      Promise.resolve(albumsRes),
+      bpGet<{ albums?: Array<Record<string, unknown>> }>(
+        `/artists/albums?artist=${encodeURIComponent(bpArtistId)}&page=2`
+      ),
+      bpGet<{ albums?: Array<Record<string, unknown>> }>(
+        `/artists/albums?artist=${encodeURIComponent(bpArtistId)}&page=3`
+      ),
+    ]);
+    const rawAlbumItems: Array<Record<string, unknown>> = [];
+    for (const pg of albumPages) {
+      if (pg?.albums?.length) rawAlbumItems.push(...pg.albums);
+    }
+    if (rawAlbumItems.length === 0 && details?.albums?.length) {
+      rawAlbumItems.push(...details.albums);
+    }
+
+    for (const alb of rawAlbumItems) {
       const aid = String(alb.web_id || alb.id || "");
       const title = String(alb.name || alb.title || "").trim();
       if (!aid || !title) continue;
+
+      const relType = String(alb.type || alb.albumType || "").toLowerCase();
+      const songCount = Number(alb.song_count ?? alb.songCount ?? 0);
+      const isExplicitSingle =
+        relType === "single" || (Number.isFinite(songCount) && songCount > 0 && songCount < 3);
+      if (isExplicitSingle) continue;
+      if (relType && relType !== "album" && relType !== "ep" && songCount < 3) continue;
+
       const plays = extractPlayCount(alb);
       if (plays > 0) {
         const existing = albumMap.get(aid);
