@@ -45,6 +45,7 @@ function NavItem({
     <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
       <button
         type="button"
+        className={`bc-sidebar-nav-btn${isActive ? " active" : ""}`}
         onClick={() => (hasChildren ? setIsOpen((v) => !v) : onSelect(item.id))}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -53,34 +54,34 @@ function NavItem({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: `7px 10px 7px ${level * 12 + 10}px`,
-          borderRadius: "6px",
+          padding: `11px 14px 11px ${level * 12 + 14}px`,
+          borderRadius: "8px",
           border: "none",
           cursor: "pointer",
           textAlign: "left",
           fontFamily: "var(--adm-font)",
           transition: "background 120ms ease, color 120ms ease",
           background: isActive
-            ? "#EEF4FC"
-            : hovered
             ? "#F3F4F6"
+            : hovered
+            ? "#F9FAFB"
             : "transparent",
-          color: isActive ? "#0756C9" : "#374151",
+          color: isActive ? "#111827" : "#4B5563",
           fontWeight: isActive ? 600 : 500,
         }}
       >
-        <span style={{ display: "flex", alignItems: "center", gap: "9px", minWidth: 0 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: "11px", minWidth: 0 }}>
           <Icon
-            size={15}
-            strokeWidth={1.7}
+            size={17}
+            strokeWidth={1.8}
             style={{
               flexShrink: 0,
-              color: isActive ? "#0756C9" : "#6B7280",
+              color: isActive ? "#111827" : "#6B7280",
             }}
           />
           <span
             style={{
-              fontSize: "13px",
+              fontSize: "15px",
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",

@@ -8679,15 +8679,17 @@ html.nav-scrolled .site-header {
 html:has(.bc-admin-root),
 body:has(.bc-admin-root) {
   background: #ffffff !important;
-  overflow: hidden !important;
-  height: 100vh !important;
+  overflow-x: hidden;
+  overflow-y: auto !important;
+  height: auto !important;
+  min-height: 100vh;
 }
 
 .bc-admin-root {
   background: #ffffff !important;
   color: #111827 !important;
-  height: 100vh !important;
-  overflow: hidden !important;
+  min-height: 100vh;
+  font-size: 15.5px;
 }
 
 .bc-admin-root *,
@@ -8696,44 +8698,16 @@ body:has(.bc-admin-root) {
   border-color: #e5e7eb;
 }
 
-/* Shell, Sidebar, Topbar, Main — Stagnant Sidebar, Scrolling Body */
-.bc-admin-root .adm-shell {
-  background: #ffffff !important;
-  color: #111827 !important;
-  height: 100vh !important;
-  overflow: hidden !important;
-  display: flex !important;
-}
-
-.bc-admin-root .adm-main {
-  background: #ffffff !important;
-  color: #111827 !important;
-  flex: 1 !important;
-  height: 100vh !important;
+/* Shell, Sidebar, Topbar, Main — Collapsible Sidebar, Scrollable Body */
+.bc-admin-root main {
   overflow-y: auto !important;
-  overflow-x: hidden !important;
+  overflow-x: hidden;
+  min-width: 0;
 }
 
-.bc-admin-root .adm-content,
-.bc-admin-root .adm-sidebar,
-.bc-admin-root .adm-topbar,
-.bc-admin-root .adm-header {
+.bc-admin-root aside {
   background: #ffffff !important;
-  color: #111827 !important;
-}
-
-.bc-admin-root .adm-sidebar {
   border-right: 1px solid #e5e7eb !important;
-  position: relative !important;
-  height: 100vh !important;
-  max-height: 100vh !important;
-  overflow-y: auto !important;
-  flex-shrink: 0 !important;
-}
-
-.bc-admin-root .adm-topbar,
-.bc-admin-root .adm-header {
-  border-bottom: 1px solid #e5e7eb !important;
 }
 
 .bc-admin-root .adm-nav-item,
@@ -8952,32 +8926,86 @@ body:has(.bc-admin-root) {
   border-color: #fecaca !important;
 }
 
-/* Sidebar nav links: plain white with NO borders; only active item highlighted */
+/* Sidebar nav links: plain white text with ZERO borders; only active item subtly highlighted */
+.bc-admin-root aside button,
+.bc-admin-root aside a,
+.bc-admin-root .bc-sidebar-nav-btn,
 .bc-admin-root .adm-sidebar .adm-nav-item,
 .bc-admin-root .adm-sidebar button,
 .bc-admin-root .adm-sidebar a {
-  background: #ffffff !important;
+  background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   color: #4b5563 !important;
-  border-radius: 6px !important;
+  border-radius: 8px !important;
 }
 
-.bc-admin-root .adm-sidebar .adm-nav-item:hover,
-.bc-admin-root .adm-sidebar button:hover,
-.bc-admin-root .adm-sidebar a:hover {
+.bc-admin-root aside button:hover,
+.bc-admin-root aside a:hover,
+.bc-admin-root .bc-sidebar-nav-btn:hover {
   background: #f9fafb !important;
   border: none !important;
   color: #111827 !important;
 }
 
-.bc-admin-root .adm-sidebar .adm-nav-item.active,
-.bc-admin-root .adm-sidebar button.active,
-.bc-admin-root .adm-sidebar a.active {
+.bc-admin-root aside button.active,
+.bc-admin-root aside a.active,
+.bc-admin-root .bc-sidebar-nav-btn.active {
   background: #f3f4f6 !important;
   border: none !important;
   color: #111827 !important;
   font-weight: 600 !important;
+}
+
+/* Larger, cleaner typography across the entire Admin Dashboard */
+.bc-admin-root h1 {
+  font-size: clamp(1.45rem, 2.2vw, 1.85rem) !important;
+}
+
+.bc-admin-root h2 {
+  font-size: clamp(1.18rem, 1.6vw, 1.38rem) !important;
+}
+
+.bc-admin-root h3 {
+  font-size: 1.06rem !important;
+}
+
+.bc-admin-root thead th {
+  font-size: 0.8rem !important;
+  padding: 15px 18px !important;
+}
+
+.bc-admin-root tbody td {
+  font-size: 0.95rem !important;
+  padding: 15px 18px !important;
+}
+
+.bc-admin-root button,
+.bc-admin-root .adm-btn,
+.bc-admin-root input,
+.bc-admin-root select,
+.bc-admin-root textarea {
+  font-size: 0.92rem !important;
+}
+
+/* Responsive Admin Dashboard across mobile & tablet */
+.bc-admin-root .adm-table-wrap,
+.bc-admin-root .adm-panel {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 900px) {
+  .bc-admin-root .adm-toolbar {
+    flex-wrap: wrap !important;
+    padding: 12px 14px !important;
+  }
+
+  .bc-admin-root thead th,
+  .bc-admin-root tbody td {
+    padding: 12px 12px !important;
+    font-size: 0.88rem !important;
+  }
 }
 
 /* ============================================================================
