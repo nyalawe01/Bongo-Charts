@@ -105,8 +105,8 @@ export function AdminDataTable<T extends { id: string | number }>({
   return (
     <div className="adm-panel">
       <div className="adm-toolbar">
-        <div className="adm-toolbar-group" style={{ flex: 1, minWidth: "220px" }}>
-          <div style={{ position: "relative", flex: 1, maxWidth: "300px" }}>
+        <div className="adm-toolbar-group" style={{ flex: "1 1 180px", minWidth: "0" }}>
+          <div style={{ position: "relative", flex: 1, maxWidth: "320px", minWidth: "0" }}>
             <Search
               size={13}
               style={{

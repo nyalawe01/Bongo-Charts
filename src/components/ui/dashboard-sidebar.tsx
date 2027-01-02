@@ -7,6 +7,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Command,
+  Menu,
   X,
 } from "lucide-react";
 
@@ -94,6 +95,7 @@ function NavItem({
         <span style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
           {item.shortcut ? (
             <kbd
+              className="bc-adm-hide-mobile"
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -118,13 +120,13 @@ function NavItem({
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                minWidth: "18px",
-                height: "18px",
-                padding: "0 5px",
-                fontSize: "10px",
+                minWidth: "20px",
+                height: "20px",
+                padding: "0 6px",
+                fontSize: "11px",
                 fontWeight: 600,
                 borderRadius: "999px",
-                background: isActive ? "#0756C9" : "#F3F4F6",
+                background: isActive ? "#111827" : "#F3F4F6",
                 color: isActive ? "#FFFFFF" : "#374151",
               }}
             >
@@ -134,7 +136,7 @@ function NavItem({
 
           {hasChildren ? (
             <ChevronRight
-              size={13}
+              size={14}
               strokeWidth={2}
               style={{
                 color: "#9CA3AF",
@@ -184,9 +186,24 @@ export function DashboardSidebarLayout({
   onSelect: (id: string) => void;
   children: React.ReactNode;
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [desktopOpen, setDesktopOpen] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1024px)");
+    const sync = () => {
+      setIsMobileViewport(mq.matches);
+      if (!mq.matches) {
+        setMobileOpen(false);
+      }
+    };
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const allFlatItems = React.useMemo(() => {
     const flatten = (items: NavItemData[]): NavItemData[] =>
@@ -215,6 +232,7 @@ export function DashboardSidebarLayout({
         setSearchOpen((v) => !v);
       } else if (e.key === "Escape") {
         setSearchOpen(false);
+        setMobileOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -223,94 +241,102 @@ export function DashboardSidebarLayout({
 
   const handleNavSelect = (id: string) => {
     if (id === "search") {
+      setMobileOpen(false);
       setSearchOpen(true);
       return;
     }
+    setMobileOpen(false);
     onSelect(id);
   };
 
+  const toggleSidebar = () => {
+    if (isMobileViewport) {
+      setMobileOpen((v) => !v);
+    } else {
+      setDesktopOpen((v) => !v);
+    }
+  };
+
+  const isSidebarExpanded = isMobileViewport ? mobileOpen : desktopOpen;
+
   return (
-    <div
-      style={{
-        display: "flex",
-        minHeight: "100vh",
-        width: "100%",
-        background: "#F7F8FA",
-        color: "#111827",
-        position: "relative",
-        fontFamily: "var(--adm-font)",
-      }}
-    >
-      {/* PERSISTENT COLLAPSIBLE LEFT SIDEBAR */}
-      <aside
-        style={{
-          width: sidebarOpen ? "248px" : "0px",
-          opacity: sidebarOpen ? 1 : 0,
-          overflow: "hidden",
-          flexShrink: 0,
-          transition: "width 200ms ease, opacity 160ms ease",
-          background: "#FFFFFF",
-          borderRight: sidebarOpen ? "1px solid #E5E7EB" : "none",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
+    <div className="bc-adm-layout">
+      {/* MOBILE / TABLET DRAWER BACKDROP */}
+      {mobileOpen ? (
         <div
-          style={{
-            width: "248px",
-            height: "100%",
-            display: "flex",
-            flexDirection: "column",
-            padding: "14px 10px",
-          }}
-        >
+          className="bc-adm-backdrop"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      ) : null}
+
+      {/* COLLAPSIBLE LEFT SIDEBAR (Sticky on Desktop, Slide-Over Drawer on <=1024px) */}
+      <aside
+        className={`bc-adm-sidebar${desktopOpen ? " is-desktop-open" : " is-desktop-closed"}${
+          mobileOpen ? " is-mobile-open" : ""
+        }`}
+        aria-label="Admin navigation"
+      >
+        <div className="bc-adm-sidebar-inner">
           {/* Brand Header */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
+              justifyContent: "space-between",
               gap: "10px",
-              padding: "4px 8px 14px",
-              marginBottom: "8px",
-              borderBottom: "1px solid #E5E7EB",
+              padding: "6px 10px 16px",
+              marginBottom: "10px",
+              borderBottom: "1px solid #F3F4F6",
             }}
           >
-            <div
-              style={{
-                width: "28px",
-                height: "28px",
-                borderRadius: "6px",
-                background: "#111827",
-                color: "#FFFFFF",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 700,
-                fontSize: "11px",
-                letterSpacing: "0.02em",
-                flexShrink: 0,
-              }}
-            >
-              BC
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-              <span
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+              <div
                 style={{
-                  fontSize: "13px",
-                  fontWeight: 600,
-                  color: "#111827",
-                  lineHeight: 1.2,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
+                  width: "32px",
+                  height: "32px",
+                  borderRadius: "8px",
+                  background: "#111827",
+                  color: "#FFFFFF",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontWeight: 700,
+                  fontSize: "12px",
+                  letterSpacing: "0.02em",
+                  flexShrink: 0,
                 }}
               >
-                {workspaceName}
-              </span>
-              <span style={{ fontSize: "11px", color: "#6B7280", marginTop: "1px" }}>
-                {workspaceSubtitle}
-              </span>
+                BC
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                <span
+                  style={{
+                    fontSize: "14.5px",
+                    fontWeight: 700,
+                    color: "#111827",
+                    lineHeight: 1.2,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {workspaceName}
+                </span>
+                <span style={{ fontSize: "12px", color: "#6B7280", marginTop: "2px" }}>
+                  {workspaceSubtitle}
+                </span>
+              </div>
             </div>
+
+            <button
+              type="button"
+              className="bc-adm-mobile-close bc-sidebar-nav-btn"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close navigation menu"
+            >
+              <X size={18} />
+            </button>
           </div>
 
           {/* Nav Groups */}
@@ -320,21 +346,21 @@ export function DashboardSidebarLayout({
               overflowY: "auto",
               display: "flex",
               flexDirection: "column",
-              gap: "14px",
-              paddingTop: "2px",
+              gap: "18px",
+              paddingTop: "4px",
             }}
           >
             {navGroups.map((group, idx) => (
-              <div key={idx} style={{ display: "flex", flexDirection: "column", gap: "1px" }}>
+              <div key={idx} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                 {group.heading ? (
                   <span
                     style={{
-                      padding: "0 10px 4px",
-                      fontSize: "10.5px",
+                      padding: "0 14px 4px",
+                      fontSize: "11px",
                       fontWeight: 600,
-                      letterSpacing: "0.06em",
+                      letterSpacing: "0.07em",
                       textTransform: "uppercase",
-                      color: "#6B7280",
+                      color: "#9CA3AF",
                     }}
                   >
                     {group.heading}
@@ -356,11 +382,11 @@ export function DashboardSidebarLayout({
           <div
             style={{
               marginTop: "auto",
-              paddingTop: "10px",
-              borderTop: "1px solid #E5E7EB",
+              paddingTop: "12px",
+              borderTop: "1px solid #F3F4F6",
               display: "flex",
               flexDirection: "column",
-              gap: "1px",
+              gap: "4px",
             }}
           >
             {bottomItems.map((item) => (
@@ -376,50 +402,22 @@ export function DashboardSidebarLayout({
       </aside>
 
       {/* MAIN WORKSPACE */}
-      <div
-        style={{
-          flex: 1,
-          minWidth: 0,
-          display: "flex",
-          flexDirection: "column",
-          background: "#F7F8FA",
-        }}
-      >
-        {/* Compact Top Bar */}
-        <header
-          style={{
-            height: "52px",
-            borderBottom: "1px solid #E5E7EB",
-            background: "#FFFFFF",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "0 20px",
-            gap: "12px",
-            flexShrink: 0,
-          }}
-        >
+      <div className="bc-adm-workspace">
+        {/* Responsive Sticky Top Bar */}
+        <header className="bc-adm-header">
           <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
             <button
               type="button"
-              onClick={() => setSidebarOpen((v) => !v)}
-              aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-              style={{
-                padding: "5px",
-                borderRadius: "6px",
-                background: "#FFFFFF",
-                border: "1px solid #E5E7EB",
-                color: "#4B5563",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-              }}
+              onClick={toggleSidebar}
+              aria-label={isSidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+              className="bc-adm-toggle-btn"
             >
-              {sidebarOpen ? (
-                <PanelLeftClose size={16} strokeWidth={1.6} />
+              {isMobileViewport ? (
+                <Menu size={18} strokeWidth={1.8} />
+              ) : desktopOpen ? (
+                <PanelLeftClose size={17} strokeWidth={1.7} />
               ) : (
-                <PanelLeftOpen size={16} strokeWidth={1.6} />
+                <PanelLeftOpen size={17} strokeWidth={1.7} />
               )}
             </button>
 
@@ -428,13 +426,18 @@ export function DashboardSidebarLayout({
                 display: "flex",
                 alignItems: "center",
                 gap: "6px",
-                fontSize: "13px",
+                fontSize: "14.5px",
                 color: "#6B7280",
                 overflow: "hidden",
+                minWidth: 0,
               }}
             >
-              <span style={{ whiteSpace: "nowrap" }}>{workspaceName}</span>
-              <span style={{ color: "#D1D5DB" }}>/</span>
+              <span className="bc-adm-hide-mobile" style={{ whiteSpace: "nowrap" }}>
+                {workspaceName}
+              </span>
+              <span className="bc-adm-hide-mobile" style={{ color: "#D1D5DB" }}>
+                /
+              </span>
               <span
                 style={{
                   fontWeight: 600,
@@ -449,86 +452,33 @@ export function DashboardSidebarLayout({
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "5px 10px",
-                borderRadius: "6px",
-                background: "#F9FAFB",
-                border: "1px solid #E5E7EB",
-                color: "#6B7280",
-                fontSize: "12px",
-                cursor: "pointer",
-                fontFamily: "var(--adm-font)",
-              }}
+              className="bc-adm-jump-btn"
+              aria-label="Quick search"
             >
-              <Search size={13} strokeWidth={1.7} />
-              <span>Jump to...</span>
-              <kbd
-                style={{
-                  fontSize: "10px",
-                  padding: "1px 4px",
-                  borderRadius: "4px",
-                  background: "#FFFFFF",
-                  border: "1px solid #E5E7EB",
-                  color: "#6B7280",
-                }}
-              >
-                ⌘K
-              </kbd>
+              <Search size={15} strokeWidth={1.8} />
+              <span className="bc-adm-hide-mobile">Jump to...</span>
+              <kbd className="bc-adm-hide-mobile bc-adm-kbd">⌘K</kbd>
             </button>
 
             <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "3px 10px 3px 4px",
-                borderRadius: "999px",
-                background: "#FFFFFF",
-                border: "1px solid #E5E7EB",
-              }}
+              className="bc-adm-user-pill"
               title={`${userEmail} (${userRole})`}
             >
-              <div
-                style={{
-                  width: "22px",
-                  height: "22px",
-                  borderRadius: "999px",
-                  background: "#0756C9",
-                  color: "#FFFFFF",
-                  fontSize: "10.5px",
-                  fontWeight: 600,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
+              <div className="bc-adm-user-avatar">
                 {userEmail.charAt(0).toUpperCase()}
               </div>
-              <span
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 500,
-                  color: "#111827",
-                  maxWidth: "150px",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
+              <span className="bc-adm-user-email bc-adm-hide-mobile">
                 {userEmail}
               </span>
             </div>
           </div>
         </header>
 
-        <main style={{ flex: 1, padding: "24px", overflowY: "auto", maxWidth: "1440px", width: "100%", margin: "0 auto" }}>
+        <main className="bc-adm-main">
           {children}
         </main>
       </div>
@@ -539,14 +489,14 @@ export function DashboardSidebarLayout({
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 130,
+            zIndex: 140,
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "center",
-            paddingTop: "14vh",
-            paddingLeft: "16px",
-            paddingRight: "16px",
-            background: "rgba(17,24,39,0.35)",
+            paddingTop: "12vh",
+            paddingLeft: "14px",
+            paddingRight: "14px",
+            background: "rgba(17,24,39,0.4)",
           }}
           onClick={() => setSearchOpen(false)}
         >
@@ -557,9 +507,9 @@ export function DashboardSidebarLayout({
               maxWidth: "500px",
               background: "#FFFFFF",
               border: "1px solid #E5E7EB",
-              borderRadius: "10px",
+              borderRadius: "12px",
               overflow: "hidden",
-              boxShadow: "0 12px 32px rgba(17,24,39,0.12)",
+              boxShadow: "0 16px 40px rgba(17,24,39,0.16)",
             }}
           >
             <div
@@ -570,7 +520,7 @@ export function DashboardSidebarLayout({
                 borderBottom: "1px solid #E5E7EB",
               }}
             >
-              <Search size={15} style={{ color: "#6B7280", marginRight: "10px" }} />
+              <Search size={16} style={{ color: "#6B7280", marginRight: "10px", flexShrink: 0 }} />
               <input
                 autoFocus
                 value={searchQuery}
@@ -581,30 +531,31 @@ export function DashboardSidebarLayout({
                   background: "transparent",
                   border: "none",
                   outline: "none",
-                  padding: "13px 0",
+                  padding: "14px 0",
                   color: "#111827",
-                  fontSize: "13.5px",
+                  fontSize: "15px",
                   fontFamily: "var(--adm-font)",
                 }}
               />
               <button
                 type="button"
+                className="bc-sidebar-nav-btn"
                 onClick={() => setSearchOpen(false)}
                 style={{
                   background: "transparent",
                   border: "none",
                   color: "#6B7280",
                   cursor: "pointer",
-                  padding: "4px",
+                  padding: "6px",
                 }}
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
 
-            <div style={{ padding: "6px", maxHeight: "320px", overflowY: "auto" }}>
+            <div style={{ padding: "6px", maxHeight: "340px", overflowY: "auto" }}>
               {filteredSearchItems.length === 0 ? (
-                <div style={{ padding: "28px 16px", textAlign: "center", color: "#6B7280", fontSize: "13px" }}>
+                <div style={{ padding: "28px 16px", textAlign: "center", color: "#6B7280", fontSize: "14px" }}>
                   <Command size={20} style={{ margin: "0 auto 8px", opacity: 0.45 }} />
                   No matching sections
                 </div>
@@ -616,6 +567,7 @@ export function DashboardSidebarLayout({
                     <button
                       key={item.id}
                       type="button"
+                      className={`bc-sidebar-nav-btn${isAct ? " active" : ""}`}
                       onClick={() => {
                         onSelect(item.id);
                         setSearchOpen(false);
@@ -625,20 +577,20 @@ export function DashboardSidebarLayout({
                         width: "100%",
                         display: "flex",
                         alignItems: "center",
-                        gap: "9px",
-                        padding: "9px 10px",
-                        borderRadius: "6px",
+                        gap: "10px",
+                        padding: "10px 12px",
+                        borderRadius: "8px",
                         border: "none",
-                        background: isAct ? "#EEF4FC" : "transparent",
-                        color: isAct ? "#0756C9" : "#111827",
-                        fontSize: "13px",
+                        background: isAct ? "#F3F4F6" : "transparent",
+                        color: "#111827",
+                        fontSize: "14.5px",
                         fontWeight: isAct ? 600 : 500,
                         cursor: "pointer",
                         textAlign: "left",
                         fontFamily: "var(--adm-font)",
                       }}
                     >
-                      <Icon size={14} style={{ color: isAct ? "#0756C9" : "#6B7280" }} />
+                      <Icon size={16} style={{ color: isAct ? "#111827" : "#6B7280", flexShrink: 0 }} />
                       <span>{item.title}</span>
                     </button>
                   );

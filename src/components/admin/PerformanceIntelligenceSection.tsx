@@ -386,7 +386,7 @@ export function PerformanceIntelligenceSection({
                 value={compareQuery}
                 onChange={(e) => setCompareQuery(e.target.value)}
                 placeholder="Compare song, artist, or album across DSPs..."
-                style={{ minWidth: "260px", flex: 1 }}
+                style={{ minWidth: "0", flex: "1 1 180px", width: "100%" }}
               />
               <button type="submit" className="adm-btn adm-btn-primary">Compare</button>
             </form>
