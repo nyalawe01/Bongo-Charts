@@ -890,6 +890,7 @@ export async function syncSpotifyFullCatalog(options?: {
     daily_streams: number;
   }>;
 
+  const cachedTrackArtMap = new Map<string, string>();
   const cachedAlbumMeta = new Map<
     string,
     {
@@ -904,6 +905,7 @@ export async function syncSpotifyFullCatalog(options?: {
 
   for (const row of cachedRows) {
     if (row.entity_type === "track") {
+      if (row.artwork_url) cachedTrackArtMap.set(row.entity_id, row.artwork_url);
       const existing = trackMap.get(row.entity_id);
       if (!existing || row.total_streams > existing.totalStreams) {
         trackMap.set(row.entity_id, {
@@ -951,6 +953,25 @@ export async function syncSpotifyFullCatalog(options?: {
     }
   }
 
+  // Also load any existing artwork from `songs` and prior `all_time_entries`
+  const dbSongArtRows = db
+    .prepare("SELECT spotify_track_id, artwork_url FROM songs WHERE spotify_track_id IS NOT NULL AND artwork_url IS NOT NULL AND artwork_url != ''")
+    .all() as Array<{ spotify_track_id: string; artwork_url: string }>;
+  for (const s of dbSongArtRows) {
+    if (!cachedTrackArtMap.has(s.spotify_track_id)) {
+      cachedTrackArtMap.set(s.spotify_track_id, s.artwork_url);
+    }
+  }
+  const dbPriorSpArtRows = db
+    .prepare("SELECT entity_key, artwork_url FROM all_time_entries WHERE platform = 'spotify' AND category = 'songs' AND artwork_url IS NOT NULL AND artwork_url != ''")
+    .all() as Array<{ entity_key: string; artwork_url: string }>;
+  for (const r of dbPriorSpArtRows) {
+    const tid = r.entity_key.split("::").pop();
+    if (tid && !cachedTrackArtMap.has(tid)) {
+      cachedTrackArtMap.set(tid, r.artwork_url);
+    }
+  }
+
   // 3. Rank Top 60 All-Time Songs & Top 60 Daily Songs, then enrich metadata via free Spotify Web API
   const topAllTimeTracks = Array.from(trackMap.values())
     .sort((a, b) => b.totalStreams - a.totalStreams)
@@ -970,6 +991,31 @@ export async function syncSpotifyFullCatalog(options?: {
   const trackMetaMap = token
     ? await fetchSpotifyTrackMetadataBatch(uniqueTrackIds, token)
     : new Map();
+
+  // Public Spotify oEmbed fallback ($0, zero auth required) for any Top 50 All-Time song still missing artwork
+  const missingOembedTracks = topAllTimeTracks
+    .slice(0, 50)
+    .filter((t) => !trackMetaMap.get(t.trackId)?.artworkUrl && !cachedTrackArtMap.get(t.trackId));
+  for (let i = 0; i < missingOembedTracks.length; i += 10) {
+    const batch = missingOembedTracks.slice(i, i + 10);
+    await Promise.all(
+      batch.map(async (t) => {
+        try {
+          const res = await fetch(
+            `https://open.spotify.com/oembed?url=https://open.spotify.com/track/${encodeURIComponent(t.trackId)}`,
+            { signal: AbortSignal.timeout(5000), cache: "no-store" }
+          );
+          if (!res.ok) return;
+          const data = (await res.json()) as { thumbnail_url?: string };
+          if (data.thumbnail_url) {
+            cachedTrackArtMap.set(t.trackId, data.thumbnail_url);
+          }
+        } catch {
+          // ignore timeout
+        }
+      })
+    );
+  }
 
   // 4. Rank candidate albums & verify primary owner is Tanzanian + totalTracks >= 3
   //    (Distinct Standard & Deluxe albumIds remain separate entries by design)
@@ -1022,6 +1068,32 @@ export async function syncSpotifyFullCatalog(options?: {
   const verifiedAllTimeAlbums = candidateAlbums
     .filter((a) => isTanzanianAlbumOwner(a.albumId))
     .slice(0, 50);
+
+  // Public Spotify oEmbed fallback for any verified Top 50 album missing artwork
+  const missingOembedAlbums = verifiedAllTimeAlbums.filter(
+    (a) => !albumMetaMap.get(a.albumId)?.artworkUrl
+  );
+  for (let i = 0; i < missingOembedAlbums.length; i += 10) {
+    const batch = missingOembedAlbums.slice(i, i + 10);
+    await Promise.all(
+      batch.map(async (a) => {
+        try {
+          const res = await fetch(
+            `https://open.spotify.com/oembed?url=https://open.spotify.com/album/${encodeURIComponent(a.albumId)}`,
+            { signal: AbortSignal.timeout(5000), cache: "no-store" }
+          );
+          if (!res.ok) return;
+          const data = (await res.json()) as { thumbnail_url?: string };
+          if (data.thumbnail_url) {
+            const existing = albumMetaMap.get(a.albumId);
+            if (existing) existing.artworkUrl = data.thumbnail_url;
+          }
+        } catch {
+          // ignore
+        }
+      })
+    );
+  }
 
   const verifiedDailyAlbums = candidateDailyAlbums
     .filter((a) => isTanzanianAlbumOwner(a.albumId))
@@ -1131,7 +1203,7 @@ export async function syncSpotifyFullCatalog(options?: {
         entityKey: `spotify::songs::${t.trackId}`,
         title: meta?.title ?? t.title,
         artist: meta?.artist ?? t.sourceArtistName,
-        artworkUrl: meta?.artworkUrl ?? null,
+        artworkUrl: meta?.artworkUrl ?? cachedTrackArtMap.get(t.trackId) ?? null,
         totalStreams: t.totalStreams,
       };
     })

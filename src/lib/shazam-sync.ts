@@ -181,13 +181,61 @@ export async function syncShazamTanzaniaCharts(): Promise<{
   // Cap at Top 100 Tanzanian Shazam entries
   const filteredTracks = tzTracks.slice(0, 100);
 
-  // Build artwork lookup from existing songs table so Shazam rows get real cover art where known
-  const existingSongs = db
-    .prepare("SELECT LOWER(title) as lt, artwork_url FROM songs WHERE artwork_url IS NOT NULL AND artwork_url != ''")
-    .all() as Array<{ lt: string; artwork_url: string }>;
+  // Build artwork lookup from songs, spotify_catalog_cache, and all_time_entries + iTunes Search API fallback
   const artByTitle = new Map<string, string>();
-  for (const s of existingSongs) {
-    if (!artByTitle.has(s.lt)) artByTitle.set(s.lt, s.artwork_url);
+  const registerArt = (rawT: string | null, url: string | null) => {
+    if (!rawT || !url || !url.startsWith("http")) return;
+    const low = rawT.toLowerCase().trim();
+    const clean = low.replace(/\s*[\(\[].*?[\)\]]\s*/g, " ").replace(/\s+/g, " ").trim();
+    if (low && !artByTitle.has(low)) artByTitle.set(low, url);
+    if (clean && !artByTitle.has(clean)) artByTitle.set(clean, url);
+  };
+  for (const s of db
+    .prepare("SELECT title, artwork_url FROM songs WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+    .all() as Array<{ title: string; artwork_url: string }>) {
+    registerArt(s.title, s.artwork_url);
+  }
+  for (const c of db
+    .prepare("SELECT title, artwork_url FROM spotify_catalog_cache WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+    .all() as Array<{ title: string; artwork_url: string }>) {
+    registerArt(c.title, c.artwork_url);
+  }
+  for (const a of db
+    .prepare("SELECT title, artwork_url FROM all_time_entries WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+    .all() as Array<{ title: string; artwork_url: string }>) {
+    registerArt(a.title, a.artwork_url);
+  }
+
+  // Fetch cover art from Apple iTunes Search API ($0, public) for any Shazam track still missing cover art
+  const tracksNeedingItunes = filteredTracks.filter((t) => {
+    const low = t.title.toLowerCase().trim();
+    const clean = low.replace(/\s*[\(\[].*?[\)\]]\s*/g, " ").replace(/\s+/g, " ").trim();
+    return !artByTitle.has(low) && !artByTitle.has(clean);
+  });
+  for (let i = 0; i < tracksNeedingItunes.length; i += 6) {
+    const batch = tracksNeedingItunes.slice(i, i + 6);
+    await Promise.all(
+      batch.map(async (t) => {
+        try {
+          const q = `${t.artist.split(/[,&]/)[0].trim()} ${t.title.replace(/\s*[\(\[].*?[\)\]]\s*/g, " ").trim()}`;
+          const res = await fetch(
+            `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=tz&entity=song&limit=3`,
+            { signal: AbortSignal.timeout(5000), cache: "no-store" }
+          );
+          if (!res.ok) return;
+          const data = (await res.json()) as {
+            results?: Array<{ artworkUrl100?: string }>;
+          };
+          const rawArt = data.results?.[0]?.artworkUrl100;
+          if (rawArt) {
+            const hiRes = rawArt.replace(/100x100bb/i, "600x600bb");
+            registerArt(t.title, hiRes);
+          }
+        } catch {
+          // ignore network timeout
+        }
+      })
+    );
   }
 
   // Load previous snapshot history per (chart_slug, periodType, scope) for accurate re-entry tracking
@@ -281,10 +329,15 @@ export async function syncShazamTanzaniaCharts(): Promise<{
       const mv = resolveShazamMove(t.rank, history.hasPrior, history.byId.get(canonicalId));
       const movementType = history.hasPrior ? mv.movementType : t.movementType || "inaugural";
       const movementDelta = history.hasPrior ? mv.movementDelta : t.movementDelta;
+      const cleanKey = t.title.toLowerCase().replace(/\s*[\(\[].*?[\)\]]\s*/g, " ").replace(/\s+/g, " ").trim();
+      const matchedArtistImg =
+        t.matchedTzArtists
+          .map((ma) => tzArtistByNorm.get(ma.norm)?.imageUrl)
+          .find((u): u is string => Boolean(u)) ?? null;
       const artworkUrl =
         artByTitle.get(t.title.toLowerCase().trim()) ||
-        artByTitle.get(t.title.toLowerCase().replace(/\s*\(.*?\)\s*/g, "").trim()) ||
-        null;
+        artByTitle.get(cleanKey) ||
+        matchedArtistImg;
       const normPoints = Math.max(1, 101 - t.rank);
 
       ins.run(

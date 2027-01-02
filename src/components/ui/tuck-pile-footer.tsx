@@ -174,7 +174,7 @@ const CSS =
   ".tpf-img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;background:#f1920c;user-select:none;-webkit-user-drag:none}" +
   ".tpf-note .tpf-face{background:#0d0d0d;padding:0;box-shadow:inset 0 0 0 1px rgba(241, 146, 12,.28),0 10px 26px -8px rgba(0,0,0,.7)}" +
   ".tpf-holes{position:absolute;left:8%;right:8%;top:calc(var(--cw) * .05);display:flex;justify-content:space-between}" +
-  ".tpf-holes i{display:block;width:calc(var(--cw) * .032);height:calc(var(--cw) * .032);border-radius:50%;background:#0a033b;box-shadow:inset 0 1px 1px rgba(0,0,0,.8)}" +
+  ".tpf-holes i{display:block;width:calc(var(--cw) * .032);height:calc(var(--cw) * .032);border-radius:50%;background:#0a0a0a;box-shadow:inset 0 1px 1px rgba(0,0,0,.8)}" +
   ".tpf-hand{position:absolute;left:8%;right:5%;top:calc(var(--cw) * .2);margin:0;transform:rotate(3deg);transform-origin:0 0;" +
   "font-family:'Gochi Hand','Comic Sans MS',cursive;font-size:calc(var(--cw) * .056);line-height:1.75;color:#f1920c;text-align:left}" +
   ".tpf-hand span{display:block;white-space:nowrap}" +

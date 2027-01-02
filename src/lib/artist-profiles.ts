@@ -792,7 +792,7 @@ export async function getArtistProfileBySlug(slug: string): Promise<ArtistProfil
   const spotifyTzRank = standings.find((s) => s.chartSlug === "spotify_artists")?.rank ?? null;
   const audiomackTzRank = standings.find((s) => s.chartSlug === "audiomack_artists")?.rank ?? null;
 
-  // Build songs & albums catalog counts
+  // Build songs & albums catalog counts + cross-table artwork lookup (including featured songs, Spotify cache, All-Time, and Chart entries)
   const artistSongsRows = db
     .prepare("SELECT id, title, artwork_url FROM songs WHERE primary_artist_id = ?")
     .all(artist.id) as Array<{ id: string; title: string; artwork_url: string | null }>;
@@ -801,14 +801,68 @@ export async function getArtistProfileBySlug(slug: string): Promise<ArtistProfil
     .all(artist.id) as Array<{ id: string; title: string; artwork_url: string | null }>;
 
   const songArtByNorm = new Map<string, string>();
+  const albumArtByNorm = new Map<string, string>();
+  const trackArtById = new Map<string, string>();
+  const albumArtById = new Map<string, string>();
+
   for (const s of artistSongsRows) {
     const nt = normalizeTitle(cleanTitleForDedup(s.title));
     if (nt && s.artwork_url && !songArtByNorm.has(nt)) songArtByNorm.set(nt, s.artwork_url);
   }
-  const albumArtByNorm = new Map<string, string>();
   for (const al of artistAlbumsRows) {
     const na = stripAlbumNoise(al.title);
     if (na && al.artwork_url && !albumArtByNorm.has(na)) albumArtByNorm.set(na, al.artwork_url);
+  }
+
+  // Enrich from spotify_catalog_cache, global songs/albums, all_time_entries, and chart_entries
+  try {
+    for (const c of db
+      .prepare("SELECT entity_type, entity_id, title, artwork_url FROM spotify_catalog_cache WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+      .all() as Array<{ entity_type: string; entity_id: string; title: string; artwork_url: string }>) {
+      if (c.entity_type === "track") {
+        trackArtById.set(c.entity_id, c.artwork_url);
+        const nt = normalizeTitle(cleanTitleForDedup(c.title));
+        if (nt && !songArtByNorm.has(nt)) songArtByNorm.set(nt, c.artwork_url);
+      } else if (c.entity_type === "album") {
+        albumArtById.set(c.entity_id, c.artwork_url);
+        const na = stripAlbumNoise(c.title);
+        if (na && !albumArtByNorm.has(na)) albumArtByNorm.set(na, c.artwork_url);
+      }
+    }
+    for (const s of db
+      .prepare("SELECT spotify_track_id, title, artwork_url FROM songs WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+      .all() as Array<{ spotify_track_id: string | null; title: string; artwork_url: string }>) {
+      if (s.spotify_track_id && !trackArtById.has(s.spotify_track_id)) {
+        trackArtById.set(s.spotify_track_id, s.artwork_url);
+      }
+      const nt = normalizeTitle(cleanTitleForDedup(s.title));
+      if (nt && !songArtByNorm.has(nt)) songArtByNorm.set(nt, s.artwork_url);
+    }
+    for (const al of db
+      .prepare("SELECT spotify_album_id, title, artwork_url FROM albums WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+      .all() as Array<{ spotify_album_id: string | null; title: string; artwork_url: string }>) {
+      if (al.spotify_album_id && !albumArtById.has(al.spotify_album_id)) {
+        albumArtById.set(al.spotify_album_id, al.artwork_url);
+      }
+      const na = stripAlbumNoise(al.title);
+      if (na && !albumArtByNorm.has(na)) albumArtByNorm.set(na, al.artwork_url);
+    }
+    for (const at of db
+      .prepare("SELECT category, entity_key, title, artwork_url FROM all_time_entries WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+      .all() as Array<{ category: string; entity_key: string; title: string; artwork_url: string }>) {
+      const extId = at.entity_key.split("::").pop();
+      if (at.category === "songs") {
+        if (extId && !trackArtById.has(extId)) trackArtById.set(extId, at.artwork_url);
+        const nt = normalizeTitle(cleanTitleForDedup(at.title));
+        if (nt && !songArtByNorm.has(nt)) songArtByNorm.set(nt, at.artwork_url);
+      } else if (at.category === "albums") {
+        if (extId && !albumArtById.has(extId)) albumArtById.set(extId, at.artwork_url);
+        const na = stripAlbumNoise(at.title);
+        if (na && !albumArtByNorm.has(na)) albumArtByNorm.set(na, at.artwork_url);
+      }
+    }
+  } catch {
+    // ignore non-critical enrichment errors
   }
 
   // Helper to merge & sort Top 5 songs or albums per platform
@@ -966,14 +1020,19 @@ export async function getArtistProfileBySlug(slug: string): Promise<ArtistProfil
       for (const r of rows) {
         const match = artistCreditMatches(r.artist, norm);
         if (!match.matched) continue;
+        const extId = r.entity_key.split("::").pop() || "";
         out.push({
           id: `perf-${dsp}-${entityType}-${r.entity_key}`,
           title: r.title,
           artistCredit: r.artist,
           artworkUrl:
             entityType === "song"
-              ? songArtByNorm.get(normalizeTitle(cleanTitleForDedup(r.title))) ?? null
-              : albumArtByNorm.get(stripAlbumNoise(r.title)) ?? null,
+              ? trackArtById.get(extId) ??
+                songArtByNorm.get(normalizeTitle(cleanTitleForDedup(r.title))) ??
+                null
+              : albumArtById.get(extId) ??
+                albumArtByNorm.get(stripAlbumNoise(r.title)) ??
+                null,
           role: match.role,
           metricValue: Math.round(Number(r.metric_value)),
           metricUnit,

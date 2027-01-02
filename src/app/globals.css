@@ -120,7 +120,7 @@ select {
   background: var(--navy);
   color: var(--white);
   border-top: 2px solid var(--cobalt);
-  box-shadow: 0 -8px 28px rgba(7, 21, 45, 0.28);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
 }
 
 .cookie-banner-inner {
@@ -137,7 +137,7 @@ select {
 .cookie-banner-text {
   font-size: 0.86rem;
   line-height: 1.5;
-  color: #cbd8ec;
+  color: #d4d4d4;
   flex: 1 1 320px;
 }
 
@@ -399,7 +399,7 @@ html.nav-hidden .site-header {
   max-width: 92vw;
   background: var(--white);
   border-radius: var(--radius-md);
-  box-shadow: 0 18px 40px rgba(7, 21, 45, 0.14);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
   border: 1px solid var(--border);
   padding: 20px;
   display: grid;
@@ -500,7 +500,7 @@ html.nav-hidden .site-header {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(7, 21, 45, 0.35);
+  background: rgba(0, 0, 0, 0.55);
   z-index: 70;
   display: flex;
   justify-content: flex-start;
@@ -514,7 +514,7 @@ html.nav-hidden .site-header {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  box-shadow: 6px 0 28px rgba(7, 21, 45, 0.14);
+  box-shadow: 6px 0 28px rgba(0, 0, 0, 0.4);
 }
 
 .drawer-accordion-btn,
@@ -760,7 +760,7 @@ html.nav-hidden .site-header {
 }
 
 .status-pill.unsupported {
-  background: rgba(7, 21, 45, 0.06);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--ink-muted);
 }
 
@@ -1558,7 +1558,7 @@ html.nav-hidden .site-header {
   flex-wrap: wrap;
   gap: 10px;
   font-size: 0.78rem;
-  color: #8ca4c8;
+  color: #a3a3a3;
 }
 
 /* =========================================================
@@ -1678,7 +1678,7 @@ html.nav-hidden .site-header {
   min-width: 210px;
   background: var(--white);
   border-radius: var(--radius-md);
-  box-shadow: 0 14px 34px rgba(7, 21, 45, 0.14);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
   border: 1px solid var(--border);
   padding: 8px;
   display: flex;
@@ -2008,7 +2008,7 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
   border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 700;
-  background: rgba(7, 21, 45, 0.07);
+  background: rgba(255, 255, 255, 0.07);
   color: var(--ink-soft);
 }
 
@@ -2110,10 +2110,10 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
 }
 
 .oc-sidebar-archive {
-  background: var(--cobalt);
+  background: #0d0d0d;
   color: var(--white);
   padding: 22px 20px;
-  border-top: 8px solid #f1920c;
+  border-top: 6px solid #f1920c;
 }
 
 .oc-sidebar-heading {
@@ -2172,7 +2172,7 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
 }
 
 .oc-sidebar-timer {
-  background: var(--cobalt);
+  background: #0d0d0d;
   color: var(--white);
   padding: 20px 18px;
   border-top: 6px solid #f1920c;
@@ -2258,7 +2258,7 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
 .oc-sidebar-ad {
   width: 100%;
   min-height: 250px;
-  background: #f3f5f8;
+  background: #0d0d0d;
 }
 
 @media (max-width: 1023px) {
@@ -2474,7 +2474,7 @@ html.nav-hidden .oc-sticky-header {
   object-fit: cover;
   display: block;
   border-radius: 0;
-  background: #e8eef7;
+  background: #141414;
 }
 
 .oc-artwork-large {
@@ -2483,7 +2483,7 @@ html.nav-hidden .oc-sticky-header {
   height: 220px;
   object-fit: cover;
   border-radius: 0;
-  background: #e8eef7;
+  background: #141414;
 }
 
 .oc-artwork-fallback {
@@ -2989,7 +2989,7 @@ html.nav-hidden .oc-sticky-header {
   aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: 0;
-  background: #eaf0fb;
+  background: #141414;
   border: 1px solid var(--border);
 }
 
@@ -3113,7 +3113,7 @@ html.nav-hidden .oc-sticky-header {
   position: relative;
   width: 100%;
   height: 360vh;
-  background: #05060f;
+  background: #000000;
   z-index: 60;
 }
 
@@ -3123,7 +3123,7 @@ html.nav-hidden .oc-sticky-header {
   width: 100%;
   height: 100svh;
   overflow: hidden;
-  background: #05060f;
+  background: #000000;
 }
 
 .ci-canvas-host {
@@ -3223,7 +3223,7 @@ html.nav-hidden .oc-sticky-header {
   position: fixed;
   inset: 0;
   z-index: 65;
-  background: #05060f;
+  background: #000000;
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -3252,7 +3252,7 @@ html.nav-hidden .oc-sticky-header {
   background: linear-gradient(135deg, var(--indigo) 0%, var(--cobalt) 100%);
   color: #ffffff;
   border: 1px solid rgba(241, 146, 12, 0.45);
-  box-shadow: 0 16px 38px rgba(5, 6, 15, 0.35);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
 }
 
 .fmp-progress-track {
@@ -3513,7 +3513,7 @@ html.nav-hidden .oc-sticky-header {
 }
 
 .sk-shimmer {
-  background: linear-gradient(90deg, #e4ebf7 25%, #f2f6fd 50%, #e4ebf7 75%);
+  background: linear-gradient(90deg, #161616 25%, #242424 50%, #161616 75%);
   background-size: 200% 100%;
   animation: skShimmer 1.3s ease-in-out infinite;
 }
@@ -3540,7 +3540,7 @@ html.nav-hidden .oc-sticky-header {
   margin-top: 0;
   min-height: calc(100dvh - 84px);
   width: 100%;
-  background-color: #060a1c;
+  background-color: #000000;
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -3566,9 +3566,9 @@ html.nav-hidden .oc-sticky-header {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(6, 10, 28, 0.54) 0%,
+    rgba(0, 0, 0, 0.58) 0%,
     rgba(241, 146, 12, 0.4) 55%,
-    rgba(4, 7, 20, 0.86) 100%
+    rgba(0, 0, 0, 0.88) 100%
   );
   z-index: 1;
   pointer-events: none;
@@ -3908,7 +3908,7 @@ html.nav-hidden .oc-sticky-header {
   width: 48px;
   height: 48px;
   object-fit: cover;
-  background: #e5e9f2;
+  background: #141414;
   flex-shrink: 0;
 }
 
@@ -4155,13 +4155,13 @@ html.nav-hidden .oc-sticky-header {
    ========================================================================== */
 html,
 body {
-  background-color: #070b18 !important;
-  color: #f4f7ff !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
 }
 
 .site-header {
-  background: rgba(7, 11, 24, 0.94) !important;
-  border-bottom: 1px solid rgba(241, 146, 12, 0.22) !important;
+  background: rgba(0, 0, 0, 0.94) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
   backdrop-filter: blur(12px);
 }
 
@@ -4172,7 +4172,7 @@ body {
 .nav-link,
 .desktop-nav a,
 .desktop-nav button {
-  color: #f4f7ff !important;
+  color: #ffffff !important;
 }
 
 .nav-link:hover,
@@ -4182,8 +4182,8 @@ body {
 }
 
 .tt-top10-section {
-  background: #070b18 !important;
-  border-bottom: 1px solid rgba(241, 146, 12, 0.18) !important;
+  background: #000000 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
 .tt-top10-heading,
@@ -4199,7 +4199,7 @@ body {
 }
 
 .tt-top10-row {
-  border-bottom-color: rgba(241, 146, 12, 0.18) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
 }
 
 .tt-mc-card,
@@ -4211,13 +4211,13 @@ body {
 .oc-item-info,
 .ad-slot-default,
 .ad-slot-infeed {
-  background: #0d1326 !important;
-  color: #f4f7ff !important;
-  border-color: rgba(241, 146, 12, 0.2) !important;
+  background: #0d0d0d !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 .oc-chart-item-no1 {
-  background: #131c3a !important;
+  background: #141414 !important;
   border-left: 4px solid #f1920c !important;
 }
 
@@ -4263,7 +4263,7 @@ body {
 .oc-toolbar-date,
 .oc-stat-chip,
 .oc-stat-chip span {
-  color: #e6eeff !important;
+  color: #b3b3b3 !important;
 }
 
 .oc-rank-num,
@@ -4276,14 +4276,14 @@ body {
 .breakdown-chip,
 .oc-metric-pill,
 .oc-view-switcher {
-  background: #131b33 !important;
-  color: #f4f7ff !important;
+  background: #141414 !important;
+  color: #ffffff !important;
   border-color: rgba(241, 146, 12, 0.28) !important;
 }
 
 .oc-more-btn {
   background: transparent !important;
-  color: #e6eeff !important;
+  color: #d4d4d4 !important;
   border: none !important;
   box-shadow: none !important;
 }
@@ -4494,7 +4494,7 @@ video {
 /* High-contrast WCAG AA/AAA overrides */
 .tt-top10-sub,
 .featured-artist {
-  color: #e6eeff !important;
+  color: #b3b3b3 !important;
 }
 
 .featured-chart-link {
@@ -8598,7 +8598,7 @@ html.nav-scrolled .site-header {
   position: relative;
   width: 100%;
   overflow: hidden;
-  background: #070b18 !important;
+  background: #000000 !important;
   padding: 20px 0;
   border: none !important;
   user-select: none;
@@ -8617,12 +8617,12 @@ html.nav-scrolled .site-header {
 
 .velo-marquee::before {
   left: 0;
-  background: linear-gradient(90deg, #070b18 0%, rgba(7, 11, 24, 0) 100%);
+  background: linear-gradient(90deg, #000000 0%, rgba(0, 0, 0, 0) 100%);
 }
 
 .velo-marquee::after {
   right: 0;
-  background: linear-gradient(270deg, #070b18 0%, rgba(7, 11, 24, 0) 100%);
+  background: linear-gradient(270deg, #000000 0%, rgba(0, 0, 0, 0) 100%);
 }
 
 .velo-marquee-track {

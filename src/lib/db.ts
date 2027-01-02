@@ -602,20 +602,44 @@ function initSchema(db: DatabaseSync): void {
 }
 
 function seedInitialArtists(db: DatabaseSync): void {
-  const countRow = db.prepare("SELECT COUNT(*) as cnt FROM artists").get() as { cnt: number };
-  if (countRow && countRow.cnt > 0) return;
-
   const now = new Date().toISOString();
   const insert = db.prepare(`
     INSERT OR IGNORE INTO artists (
       id, name, normalized_name, is_tanzanian, country_code,
       apple_artist_id, youtube_handle, genres, verified_by_admin, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+  `);
+  const promoteTz = db.prepare(`
+    UPDATE artists
+    SET is_tanzanian = 1,
+        country_code = 'TZ',
+        verified_by_admin = 1,
+        apple_artist_id = COALESCE(apple_artist_id, ?),
+        youtube_handle = COALESCE(youtube_handle, ?),
+        updated_at = ?
+    WHERE normalized_name = ? AND is_tanzanian = 0
   `);
 
+  const seenNorm = new Set<string>();
   for (const artist of SEED_ARTISTS) {
     const norm = normalizeArtistName(artist.name);
-    if (!norm) continue;
+    if (!norm || seenNorm.has(norm)) continue;
+    seenNorm.add(norm);
+
+    if (artist.is_tanzanian === 1) {
+      promoteTz.run(
+        artist.apple_artist_id ?? null,
+        artist.youtube_handle ?? null,
+        now,
+        norm
+      );
+    }
+
+    const existing = db
+      .prepare("SELECT id FROM artists WHERE normalized_name = ? LIMIT 1")
+      .get(norm) as { id: string } | undefined;
+    if (existing) continue;
+
     const id = `art_${slugify(artist.name)}`;
     insert.run(
       id,
@@ -626,7 +650,6 @@ function seedInitialArtists(db: DatabaseSync): void {
       artist.apple_artist_id ?? null,
       artist.youtube_handle ?? null,
       JSON.stringify(artist.genres),
-      1,
       now,
       now
     );

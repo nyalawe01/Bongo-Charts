@@ -125,7 +125,7 @@ export function NewsletterAdminPanel() {
                 style={{
                   fontSize: "0.8rem",
                   padding: "4px 10px",
-                  background: "#edf2f9",
+                  background: "#f9fafb",
                   color: "#000",
                 }}
               >

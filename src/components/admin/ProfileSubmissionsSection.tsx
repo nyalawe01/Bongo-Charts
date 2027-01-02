@@ -417,8 +417,8 @@ export function ProfileSubmissionsSection() {
           style={{
             padding: "10px 16px",
             marginBottom: "14px",
-            background: "#EEF4FC",
-            color: "#0756C9",
+            background: "#F9FAFB",
+            color: "#111827",
             fontSize: "13px",
           }}
         >

@@ -13,9 +13,9 @@
   --adm-ink-muted: #6b7280;
   --adm-border: #e5e7eb;
   --adm-border-strong: #d1d5db;
-  --adm-accent: #0756c9;
-  --adm-accent-hover: #0648a8;
-  --adm-accent-soft: #eef4fc;
+  --adm-accent: #111827;
+  --adm-accent-hover: #1f2937;
+  --adm-accent-soft: #f3f4f6;
   --adm-success: #047857;
   --adm-success-bg: #ecfdf5;
   --adm-warn: #b45309;
@@ -25,16 +25,16 @@
   --adm-font: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Override global dark vars inside admin scope */
-  --bg: #f7f8fa;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --bg-subtle: #f3f4f6;
+  --bg-subtle: #f9fafb;
   --ink: #111827;
   --ink-soft: #4b5563;
   --ink-muted: #6b7280;
   --border: #e5e7eb;
   --border-strong: #d1d5db;
-  --cobalt: #0756c9;
-  --cobalt-bright: #0756c9;
+  --cobalt: #111827;
+  --cobalt-bright: #111827;
   --indigo: #ffffff;
   --navy: #111827;
 

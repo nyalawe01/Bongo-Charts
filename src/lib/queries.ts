@@ -513,6 +513,64 @@ export function getChartPageData(opts: {
     }
   }
 
+  // Universal cover-art safeguard: ensure no chart entry lacks artwork when any table or artist has one
+  if (entries.some((e) => !e.artwork_url)) {
+    const titleArt = new Map<string, string>();
+    const artistArt = new Map<string, string>();
+    const normKey = (s: string) =>
+      s
+        .toLowerCase()
+        .replace(/\s*[\(\[].*?[\)\]]\s*/g, " ")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+    for (const r of db
+      .prepare("SELECT title, artwork_url FROM songs WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+      .all() as Array<{ title: string; artwork_url: string }>) {
+      const k = normKey(r.title);
+      if (k && !titleArt.has(k)) titleArt.set(k, r.artwork_url);
+    }
+    for (const r of db
+      .prepare("SELECT title, artwork_url FROM albums WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+      .all() as Array<{ title: string; artwork_url: string }>) {
+      const k = normKey(r.title);
+      if (k && !titleArt.has(k)) titleArt.set(k, r.artwork_url);
+    }
+    for (const r of db
+      .prepare("SELECT title, artwork_url FROM spotify_catalog_cache WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+      .all() as Array<{ title: string; artwork_url: string }>) {
+      const k = normKey(r.title);
+      if (k && !titleArt.has(k)) titleArt.set(k, r.artwork_url);
+    }
+    for (const r of db
+      .prepare("SELECT title, artwork_url FROM all_time_entries WHERE artwork_url IS NOT NULL AND artwork_url != ''")
+      .all() as Array<{ title: string; artwork_url: string }>) {
+      const k = normKey(r.title);
+      if (k && !titleArt.has(k)) titleArt.set(k, r.artwork_url);
+    }
+    for (const r of db
+      .prepare("SELECT name, normalized_name, image_url FROM artists WHERE image_url IS NOT NULL AND image_url != ''")
+      .all() as Array<{ name: string; normalized_name: string; image_url: string }>) {
+      const k1 = normKey(r.name);
+      if (k1 && !artistArt.has(k1)) artistArt.set(k1, r.image_url);
+      if (r.normalized_name && !artistArt.has(r.normalized_name)) {
+        artistArt.set(r.normalized_name, r.image_url);
+      }
+    }
+
+    entries = entries.map((e) => {
+      if (e.artwork_url) return e;
+      const tk = normKey(e.display_title);
+      const ak = normKey((e.main_artist || e.display_artist || "").split(/\s*(?:,|&|\bfeat\.?|\bft\.?)\s*/i)[0] || "");
+      const resolved =
+        (e.entity_type === "artist" ? artistArt.get(tk) : titleArt.get(tk)) ||
+        artistArt.get(ak) ||
+        artistArt.get(tk) ||
+        null;
+      return resolved ? { ...e, artwork_url: resolved } : e;
+    });
+  }
+
   return {
     chartSlug: opts.chartSlug,
     periodType,

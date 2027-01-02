@@ -83,12 +83,12 @@ export async function syncBoomplayFullCatalog(opts?: { maxArtists?: number }): P
   }
 
   const db = getDb();
-  const maxArtists = opts?.maxArtists ?? 150;
+  const maxArtists = opts?.maxArtists ?? 300;
   const tzArtists = db
     .prepare(
       `SELECT id, name, image_url FROM artists
        WHERE is_tanzanian = 1 AND name IS NOT NULL AND name != ''
-       ORDER BY COALESCE(spotify_popularity, 0) DESC, COALESCE(spotify_followers, 0) DESC
+       ORDER BY COALESCE(spotify_popularity, 0) DESC, COALESCE(spotify_followers, 0) DESC, name ASC
        LIMIT ?`
     )
     .all(maxArtists) as Array<{ id: string; name: string; image_url: string | null }>;

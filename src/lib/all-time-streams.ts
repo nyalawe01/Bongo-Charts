@@ -1241,6 +1241,16 @@ export async function getAllTimeChartAsync(
   category: AllTimeCategory
 ): Promise<AllTimeChartResult> {
   const local = getAllTimeChart(platform, category);
+  const localArtByKey = new Map<string, string>();
+  const localArtByTitle = new Map<string, string>();
+  for (const le of local.entries) {
+    if (le.artworkUrl) {
+      localArtByKey.set(le.entityKey, le.artworkUrl);
+      localArtByTitle.set(le.title.trim().toLowerCase(), le.artworkUrl);
+    }
+  }
+
+  let result: AllTimeChartResult = local;
   const sb = getSupabaseAdmin();
   if (sb) {
     try {
@@ -1269,28 +1279,37 @@ export async function getAllTimeChartAsync(
             (String(snap.snapshot_date) >= local.snapshotDate &&
               rows.length >= local.entries.length))
         ) {
-          return {
+          result = {
             platform,
             category,
             snapshotDate: String(snap.snapshot_date),
             hasPriorSnapshot: Boolean(snap.has_prior_snapshot),
-            entries: rows.map((r) => ({
-              id: Number(r.id),
-              platform,
-              category,
-              snapshotDate: String(snap.snapshot_date),
-              rank: Number(r.rank),
-              previousRank: r.previous_rank != null ? Number(r.previous_rank) : null,
-              peakRank: Number(r.peak_rank ?? r.rank),
-              firstEntryDate: String(r.first_chart_appearance ?? snap.snapshot_date),
-              entityKey: String(r.entity_key),
-              title: String(r.title),
-              artist: String(r.artist),
-              artworkUrl: (r.artwork_url as string | null) ?? null,
-              totalStreams: Number(r.lifetime_metric_total ?? 0),
-              streamsDelta: r.weekly_metric_increment != null ? Number(r.weekly_metric_increment) : null,
-              breakdown: (r.platform_breakdown as Record<string, number>) ?? {},
-            })),
+            entries: rows.map((r) => {
+              const ek = String(r.entity_key);
+              const ttl = String(r.title);
+              const art =
+                (r.artwork_url as string | null) ||
+                localArtByKey.get(ek) ||
+                localArtByTitle.get(ttl.trim().toLowerCase()) ||
+                null;
+              return {
+                id: Number(r.id),
+                platform,
+                category,
+                snapshotDate: String(snap.snapshot_date),
+                rank: Number(r.rank),
+                previousRank: r.previous_rank != null ? Number(r.previous_rank) : null,
+                peakRank: Number(r.peak_rank ?? r.rank),
+                firstEntryDate: String(r.first_chart_appearance ?? snap.snapshot_date),
+                entityKey: ek,
+                title: ttl,
+                artist: String(r.artist),
+                artworkUrl: art,
+                totalStreams: Number(r.lifetime_metric_total ?? 0),
+                streamsDelta: r.weekly_metric_increment != null ? Number(r.weekly_metric_increment) : null,
+                breakdown: (r.platform_breakdown as Record<string, number>) ?? {},
+              };
+            }),
           };
         }
       }
@@ -1299,5 +1318,34 @@ export async function getAllTimeChartAsync(
     }
   }
 
-  return local;
+  // Final public Spotify oEmbed fallback for any Spotify song/album still missing cover art
+  if (platform === "spotify" && category !== "artists") {
+    const missing = result.entries
+      .slice(0, 50)
+      .filter((e) => !e.artworkUrl && e.entityKey.startsWith(`spotify::${category}::`));
+    if (missing.length > 0) {
+      const oembedType = category === "albums" ? "album" : "track";
+      await Promise.all(
+        missing.map(async (entry) => {
+          const spotifyId = entry.entityKey.split("::").pop();
+          if (!spotifyId) return;
+          try {
+            const res = await fetch(
+              `https://open.spotify.com/oembed?url=https://open.spotify.com/${oembedType}/${encodeURIComponent(spotifyId)}`,
+              { signal: AbortSignal.timeout(3500), next: { revalidate: 86400 } }
+            );
+            if (!res.ok) return;
+            const data = (await res.json()) as { thumbnail_url?: string };
+            if (data.thumbnail_url) {
+              entry.artworkUrl = data.thumbnail_url;
+            }
+          } catch {
+            // ignore timeout
+          }
+        })
+      );
+    }
+  }
+
+  return result;
 }

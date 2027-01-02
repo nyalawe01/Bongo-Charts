@@ -75,9 +75,9 @@ export function ContentIntelligenceSection() {
           className="adm-panel"
           style={{
             padding: "10px 16px",
-            background: "#EEF4FC",
-            borderColor: "#C7DCF8",
-            color: "#0756C9",
+            background: "#F9FAFB",
+            borderColor: "#E5E7EB",
+            color: "#111827",
             fontSize: "13px",
           }}
         >

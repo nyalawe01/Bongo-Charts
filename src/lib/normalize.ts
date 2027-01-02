@@ -23,7 +23,42 @@ const ARTIST_ALIASES: Record<string, string> = {
   mwanafa: "mwana fa",
   "platform tz": "platform",
   "mczo morfan big": "mczo morfan",
+  "mczo morfani": "mczo morfan",
   "chege chigunda": "chege",
+  "stamina shorwebwenzi": "stamina",
+  "stamina tz": "stamina",
+  babalevo: "baba levo",
+  "g nako": "gnako",
+  "g nako warawara": "gnako",
+  "mr blue": "mr blue byser",
+  "mr blue tz": "mr blue byser",
+  "young killer": "young killer msodoki",
+  "msodoki young killer": "young killer msodoki",
+  "toxic fuvu": "toxic",
+  "msomali vitamin": "msomali",
+  "msomali vitaminii": "msomali",
+  "nandy the african princess": "nandy",
+  mariooofficial: "marioo",
+  "form seven": "formseven",
+  "formseven mc": "formseven",
+  "a i c neema gospel choir": "neema gospel choir",
+  "aic neema gospel choir": "neema gospel choir",
+  "henric mruma": "henrick mruma",
+  "juma jux": "jux",
+  "roma": "roma mkatoliki",
+  "fid q": "fid q",
+  "linex sunday mjeda": "linex",
+  "inspector haroun": "inspekta haroun",
+  "professor jay": "professor jay",
+  "prof jay": "professor jay",
+  "q chief": "q chillah",
+  "q chilla": "q chillah",
+  "tid": "t i d",
+  "mnyama tid": "t i d",
+  "jay moe": "j moe",
+  "cpwaa": "c pwaa",
+  "kala jeremiah": "kala jeremiah",
+  "marco chali": "marco chali",
 };
 
 export function normalizeArtistName(name: string): string {
@@ -31,8 +66,10 @@ export function normalizeArtistName(name: string): string {
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s*-\s*topic\b/g, "")
     .replace(/\bofficial\b/g, "")
     .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
   return ARTIST_ALIASES[cleaned] ?? cleaned;
 }

@@ -119,14 +119,14 @@ jobs:
                 console.warn('Boomplay TZ Sync warning:', e);
               }
               try {
-                const bpCat = await syncBoomplayFullCatalog({ maxArtists: 150 });
+                const bpCat = await syncBoomplayFullCatalog({ maxArtists: 300 });
                 console.log('Boomplay Full TZ Catalog complete:', bpCat);
               } catch (e) {
                 console.warn('Boomplay Full TZ Catalog warning:', e);
               }
               recomputeChartsForWeek();
               try {
-                const spRes = await syncSpotifyFullCatalog({ refreshMonthlyListeners: false, maxRapidRequests: 150 });
+                const spRes = await syncSpotifyFullCatalog({ refreshMonthlyListeners: false, maxRapidRequests: 200 });
                 console.log('Spotify Full Catalog complete:', spRes);
               } catch (e) {
                 console.warn('Spotify Full Catalog warning:', e);
@@ -138,7 +138,7 @@ jobs:
                 console.warn('Spotify Monthly Listeners warning:', e);
               }
               try {
-                const amAt = await syncAudiomackAllTimeAndSnapshots({ maxArtists: 150 });
+                const amAt = await syncAudiomackAllTimeAndSnapshots({ maxArtists: 300 });
                 console.log('Audiomack All-Time & Snapshots complete:', amAt);
               } catch (e) {
                 console.warn('Audiomack All-Time warning:', e);
