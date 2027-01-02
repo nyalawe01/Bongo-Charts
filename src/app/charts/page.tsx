@@ -564,6 +564,8 @@ export default async function ChartsDirectoryPage() {
           ? "Spotify"
           : s.id === "audiomack"
           ? "Audiomack"
+          : s.id === "boomplay"
+          ? "Boomplay"
           : s.id === "shazam"
           ? "Shazam"
           : "All-Time",
