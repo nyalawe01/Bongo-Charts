@@ -140,6 +140,8 @@ export interface ArtistProfileData {
     audiomackAlbumPlays: number | null;
     audiomackFeaturedPlays: number | null;
     audiomackTzRank: number | null;
+    boomplayTotalPlays: number | null;
+    boomplayTzRank: number | null;
     trackedSongsCount: number;
     trackedAlbumsCount: number;
     activeChartingCount: number;
@@ -1494,8 +1496,30 @@ export async function getArtistProfileBySlug(slug: string): Promise<ArtistProfil
     .sort((a, b) => a.week.localeCompare(b.week))
     .slice(-12);
 
+  let boomplayTotalPlays: number | null = null;
+  let boomplayTzRank: number | null = null;
+  try {
+    const bpRow = db
+      .prepare(
+        `SELECT rank, total_streams FROM all_time_entries
+         WHERE platform = 'boomplay' AND category = 'artists'
+           AND LOWER(TRIM(title)) = LOWER(TRIM(?))
+         ORDER BY snapshot_date DESC LIMIT 1`
+      )
+      .get(artist.name) as { rank?: number; total_streams?: number } | undefined;
+    if (bpRow?.total_streams != null && bpRow.total_streams > 0) {
+      boomplayTotalPlays = Math.round(bpRow.total_streams);
+      boomplayTzRank = bpRow.rank ?? null;
+    }
+  } catch {
+    // non-fatal
+  }
+
   const combinedTrackedReach =
-    (ytSnap?.totalViews ?? 0) + (spLifetimeVal ?? 0) + (amOverallVal ?? 0);
+    (ytSnap?.totalViews ?? 0) +
+    (spLifetimeVal ?? 0) +
+    (amOverallVal ?? 0) +
+    (boomplayTotalPlays ?? 0);
 
   return {
     id: artist.id,
@@ -1536,6 +1560,8 @@ export async function getArtistProfileBySlug(slug: string): Promise<ArtistProfil
       audiomackAlbumPlays: amAlbumVal != null ? Math.round(amAlbumVal) : null,
       audiomackFeaturedPlays: amFeatVal != null ? Math.round(amFeatVal) : null,
       audiomackTzRank,
+      boomplayTotalPlays,
+      boomplayTzRank,
       trackedSongsCount: artistSongsRows.length,
       trackedAlbumsCount: artistAlbumsRows.length,
       activeChartingCount: chartingNow.filter((c) => c.entityType === "song").length,

@@ -256,10 +256,25 @@ export async function syncBoomplayFullCatalog(opts?: { maxArtists?: number }): P
       const songCount = Number(alb.song_count ?? alb.songCount ?? 0);
       const isExplicitSingle =
         relType === "single" || (Number.isFinite(songCount) && songCount > 0 && songCount < 3);
-      if (isExplicitSingle) continue;
+      const plays = extractPlayCount(alb);
+
+      if (isExplicitSingle) {
+        if (plays > 0) {
+          const existingSong = songMap.get(aid);
+          if (!existingSong || plays > existingSong.plays) {
+            songMap.set(aid, {
+              id: aid,
+              title,
+              artist: artist.name,
+              artworkUrl: extractImage(alb) ?? artist.image_url,
+              plays,
+            });
+          }
+        }
+        continue;
+      }
       if (relType && relType !== "album" && relType !== "ep" && songCount < 3) continue;
 
-      const plays = extractPlayCount(alb);
       if (plays > 0) {
         const existing = albumMap.get(aid);
         if (!existing || plays > existing.plays) {

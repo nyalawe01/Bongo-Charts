@@ -394,7 +394,7 @@ export function ArtistProfileClient({
                   >
                     <HelpCircle size={14} aria-hidden="true" />
                     <span className="ap-info-popover" role="tooltip">
-                      Combined verified lifetime streams and views across YouTube, Spotify, and Audiomack.
+                      Combined verified lifetime streams and views across YouTube, Spotify, Boomplay, and Audiomack.
                     </span>
                   </span>
                 </span>
@@ -428,6 +428,16 @@ export function ArtistProfileClient({
                     : m.spotifyTzRank != null
                     ? `#${m.spotifyTzRank} Popular in TZ`
                     : "Direct Spotify profile"}
+                </span>
+              </div>
+
+              <div className="ap-kpi-card">
+                <span className="ap-kpi-lbl">Boomplay Plays</span>
+                {renderKpiCount(m.boomplayTotalPlays)}
+                <span className="ap-kpi-sub-prominent">
+                  {m.boomplayTzRank != null
+                    ? `#${m.boomplayTzRank} All-Time TZ`
+                    : "Boomplay Tanzania"}
                 </span>
               </div>
 
